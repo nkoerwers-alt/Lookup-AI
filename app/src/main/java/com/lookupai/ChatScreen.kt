@@ -25,6 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.draw.drawBehind
+import kotlin.math.exp
+import kotlin.math.sqrt
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -91,6 +94,9 @@ fun ChatScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(FennColors.Background)
+                .fennDotGradientBackground()
+                        .fennDotGradientBackground()
+                .fennDotGradientBackground()
                 .padding(26.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -855,5 +861,37 @@ private fun ModeButton(
             fontSize = 13.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
         )
+    }
+}
+
+/**
+ * Fenn's signature micro-dot background.
+ * Tiny gray dots are subtly brighter near the center and fade toward the edges.
+ */
+private fun Modifier.fennDotGradientBackground(): Modifier = drawBehind {
+    val spacing = 8.dp.toPx()
+    val dotRadius = 0.58.dp.toPx()
+    val centerX = size.width / 2f
+    val centerY = size.height / 2f
+    val maxDistance = sqrt(centerX * centerX + centerY * centerY).coerceAtLeast(1f)
+
+    var y = spacing / 2f
+    while (y < size.height) {
+        var x = spacing / 2f
+        while (x < size.width) {
+            val dx = x - centerX
+            val dy = y - centerY
+            val distance = sqrt(dx * dx + dy * dy) / maxDistance
+            val fade = (1f - distance).coerceIn(0f, 1f)
+            val alpha = 0.018f + 0.19f * exp(-distance * 3.2f) * fade * fade
+
+            drawCircle(
+                color = Color(0xFFB8B8B8).copy(alpha = alpha),
+                radius = dotRadius,
+                center = androidx.compose.ui.geometry.Offset(x, y)
+            )
+            x += spacing
+        }
+        y += spacing
     }
 }
