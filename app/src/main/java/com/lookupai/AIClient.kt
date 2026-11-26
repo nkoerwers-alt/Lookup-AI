@@ -140,6 +140,47 @@ object AIClient {
         }
     }
 
+    private fun errorMessage(
+        response: String,
+        fallback: String,
+        statusCode: Int
+    ): String {
+        return try {
+            JSONObject(response).optString(
+                "error",
+                "$fallback HTTP $statusCode"
+            )
+        } catch (_: Exception) {
+            "$fallback HTTP $statusCode"
+        }
+    }
+
+    private fun messagesToJson(
+        messages: List<ChatMessage>,
+        includeCurrentQuestion: String? = null
+    ): JSONArray {
+        val history = JSONArray()
+
+        messages.takeLast(12).forEach { message ->
+            history.put(JSONObject().apply {
+                put(
+                    "role",
+                    if (message.isUser) "user" else "assistant"
+                )
+                put("content", message.text)
+            })
+        }
+
+        if (!includeCurrentQuestion.isNullOrBlank()) {
+            history.put(JSONObject().apply {
+                put("role", "user")
+                put("content", includeCurrentQuestion)
+            })
+        }
+
+        return history
+    }
+
     suspend fun signInWithGoogle(idToken: String): FennAccount {
         val body = JSONObject().apply {
             put("idToken", idToken)
@@ -152,16 +193,13 @@ object AIClient {
         )
 
         if (result.first !in 200..299) {
-            val message = try {
-                JSONObject(result.second).optString(
-                    "error",
-                    "Google sign-in failed."
+            throw Exception(
+                errorMessage(
+                    result.second,
+                    "Google sign-in failed.",
+                    result.first
                 )
-            } catch (_: Exception) {
-                "Google sign-in failed."
-            }
-
-            throw Exception(message)
+            )
         }
 
         val data = JSONObject(result.second)
@@ -195,6 +233,10 @@ object AIClient {
             ?: throw Exception("Please sign in with Google.")
     }
 
+    // ---------------------------------------------------------
+    // NORMAL FENN CHAT AND FENN WEB
+    // ---------------------------------------------------------
+
     suspend fun ask(
         question: String,
         conversationId: String,
@@ -208,24 +250,10 @@ object AIClient {
             put("webSearch", webSearch)
 
             if (isGuest()) {
-                val history = JSONArray()
-
-                previousMessages.takeLast(12).forEach { message ->
-                    history.put(JSONObject().apply {
-                        put(
-                            "role",
-                            if (message.isUser) "user" else "assistant"
-                        )
-                        put("content", message.text)
-                    })
-                }
-
-                history.put(JSONObject().apply {
-                    put("role", "user")
-                    put("content", question)
-                })
-
-                put("messages", history)
+                put(
+                    "messages",
+                    messagesToJson(previousMessages, question)
+                )
             }
         }
 
@@ -245,16 +273,13 @@ object AIClient {
         }
 
         if (result.first !in 200..299) {
-            val error = try {
-                JSONObject(result.second).optString(
-                    "error",
-                    "AI request failed."
+            throw Exception(
+                errorMessage(
+                    result.second,
+                    "AI request failed.",
+                    result.first
                 )
-            } catch (_: Exception) {
-                "AI request failed. HTTP ${result.first}"
-            }
-
-            throw Exception(error)
+            )
         }
 
         val data = JSONObject(result.second)
@@ -264,6 +289,160 @@ object AIClient {
             conversationId = data.getString("conversationId")
         )
     }
+
+    // ---------------------------------------------------------
+    // FENN CODE
+    // Separate endpoints and separate conversation history.
+    // Guest requests do not save conversations to the database.
+    // ---------------------------------------------------------
+
+    suspend fun askCode(
+        question: String,
+        conversationId: String,
+        previousMessages: List<ChatMessage> = emptyList()
+    ): AIReply {
+
+        val body = JSONObject().apply {
+            put("question", question)
+            put("conversationId", conversationId)
+
+            if (isGuest()) {
+                put(
+                    "messages",
+                    messagesToJson(previousMessages, question)
+                )
+            }
+        }
+
+        val result = if (isGuest()) {
+            request(
+                path = "/guest/code/chat",
+                method = "POST",
+                body = body
+            )
+        } else {
+            request(
+                path = "/code/chat",
+                method = "POST",
+                body = body,
+                token = requireGoogleToken()
+            )
+        }
+
+        if (result.first !in 200..299) {
+            throw Exception(
+                errorMessage(
+                    result.second,
+                    "Fenn Code request failed.",
+                    result.first
+                )
+            )
+        }
+
+        val data = JSONObject(result.second)
+
+        return AIReply(
+            answer = data.getString("answer"),
+            conversationId = data.getString("conversationId")
+        )
+    }
+
+    suspend fun getCodeConversations(): List<SavedConversation> {
+        if (isGuest()) return emptyList()
+
+        val result = request(
+            path = "/code/conversations",
+            token = requireGoogleToken()
+        )
+
+        if (result.first !in 200..299) {
+            throw Exception(
+                errorMessage(
+                    result.second,
+                    "Could not load Fenn Code history.",
+                    result.first
+                )
+            )
+        }
+
+        val array = JSONObject(result.second)
+            .getJSONArray("conversations")
+
+        return List(array.length()) { index ->
+            val item = array.getJSONObject(index)
+
+            SavedConversation(
+                id = item.getString("id"),
+                title = item.optString("title", "New code chat"),
+                createdAt = item.optString("created_at", "")
+            )
+        }
+    }
+
+    suspend fun getCodeConversation(id: String): LoadedConversation {
+        val encodedId = URLEncoder.encode(id, "UTF-8")
+
+        val result = request(
+            path = "/code/conversations/$encodedId",
+            token = requireGoogleToken()
+        )
+
+        if (result.first !in 200..299) {
+            throw Exception(
+                errorMessage(
+                    result.second,
+                    "Could not open Fenn Code conversation.",
+                    result.first
+                )
+            )
+        }
+
+        val data = JSONObject(result.second)
+        val conversation = data.getJSONObject("conversation")
+        val array = data.getJSONArray("messages")
+
+        val messages = mutableListOf<ChatMessage>()
+
+        for (index in 0 until array.length()) {
+            val item = array.getJSONObject(index)
+
+            messages.add(
+                ChatMessage(
+                    text = item.getString("content"),
+                    isUser = item.getString("role") == "user"
+                )
+            )
+        }
+
+        return LoadedConversation(
+            id = conversation.getString("id"),
+            messages = messages
+        )
+    }
+
+    suspend fun deleteCodeConversation(id: String) {
+        val encodedId = URLEncoder.encode(id, "UTF-8")
+
+        val result = request(
+            path = "/code/conversations/$encodedId",
+            method = "DELETE",
+            token = requireGoogleToken()
+        )
+
+        if (result.first !in 200..299) {
+            throw Exception(
+                errorMessage(
+                    result.second,
+                    "Could not delete Fenn Code conversation.",
+                    result.first
+                )
+            )
+        }
+    }
+
+    // ---------------------------------------------------------
+    // NORMAL CONVERSATION HISTORY
+    // ---------------------------------------------------------
 
     suspend fun getConversations(): List<SavedConversation> {
         if (isGuest()) return emptyList()
@@ -339,6 +518,10 @@ object AIClient {
             throw Exception("Could not delete conversation.")
         }
     }
+
+    // ---------------------------------------------------------
+    // MEMORIES
+    // ---------------------------------------------------------
 
     suspend fun getMemories(): List<String> {
         val result = request(
