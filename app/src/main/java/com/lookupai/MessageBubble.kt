@@ -89,8 +89,8 @@ private fun formatInline(text: String): AnnotatedString {
 
 @Composable
 fun MessageBubble(message: ChatMessage) {
-    val userColor = Color(0xFF7650D9)
-    val aiColor = Color(0xFF191922)
+    val userColor = Color(0xFFFF9C43)
+    val aiColor = Color(0xFFFF9C43)
     val textColor = Color(0xFFF4F2FA)
 
     Row(
