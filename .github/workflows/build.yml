@@ -2,12 +2,6 @@
 name: Build Fenn AI APK
 
 on:
-  push:
-    branches:
-      - main
-  pull_request:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
@@ -49,7 +43,7 @@ jobs:
           gradle :app:signingReport
           echo "============================================"
 
-      - name: Upload APK
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Fenn-AI-APK
@@ -58,11 +52,14 @@ jobs:
           retention-days: 14
 
       - name: Publish APK Release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: latest-build
-          name: Fenn AI Latest Build
+          tag_name: beta-${{ github.run_number }}
+          name: Fenn AI Beta #${{ github.run_number }}
+          body: |
+            Fenn AI Beta Update
+
+            Manually triggered build.
           files: app/build/outputs/apk/debug/app-debug.apk
-          make_latest: true
           prerelease: true
+          make_latest: false
