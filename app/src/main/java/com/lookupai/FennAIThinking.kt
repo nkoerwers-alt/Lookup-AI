@@ -1,4 +1,3 @@
-
 package com.lookupai
 
 import androidx.compose.animation.core.LinearEasing
@@ -7,24 +6,39 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.cos
-import kotlin.math.sin
 
+private val ThinkingInk = Color(0xFFF3EFEA)
+private val ThinkingEmber = Color(0xFFFF7A2F)
+
+// When each step of the dot's journey happens (0 = start, 1 = end of loop).
+private val KeyTimes = floatArrayOf(0f, 0.28f, 0.42f, 0.62f, 0.68f, 0.74f, 0.95f, 1f)
+
+/**
+ * Fenn's thinking animation.
+ * The "f" stays still. An orange dot arrives from the top left, bounces off
+ * the top of the "f", lands beside it like the dot in the Fenn logo,
+ * rests for a moment, fades out and starts again.
+ *
+ * "cubeSize" controls how big the animation is. "name" and "message" are
+ * kept only so existing code that calls this function keeps working.
+ */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun FennAIThinking(
     modifier: Modifier = Modifier,
@@ -32,113 +46,108 @@ fun FennAIThinking(
     name: String = "FennAI",
     message: String = " is thinking…"
 ) {
-    val color = Color.White
+    val density = LocalDensity.current
+    val fontSize = (cubeSize.value * 1.1f).sp
+    val fontPx = with(density) { fontSize.toPx() }
 
-    val transition = rememberInfiniteTransition(label = "fenn_cube")
+    val leftPad = with(density) { (fontPx * 0.9f).toDp() }
+    val topPad = with(density) { (fontPx * 0.6f).toDp() }
+    val rightPad = with(density) { (fontPx * 0.7f).toDp() }
+    val bottomPad = with(density) { (fontPx * 0.1f).toDp() }
 
-    val outerAngle by transition.animateFloat(
+    var baseline by remember { mutableStateOf(0f) }
+    var fWidth by remember { mutableStateOf(0f) }
+
+    val transition = rememberInfiniteTransition(label = "fenn_thinking")
+
+    val progress by transition.animateFloat(
         initialValue = 0f,
-        targetValue = 360f,
+        targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(5000, easing = LinearEasing)
+            animation = tween(2000, easing = LinearEasing)
         ),
-        label = "outer_rotation"
+        label = "dot_journey"
     )
 
-    val innerAngle by transition.animateFloat(
-        initialValue = 360f,
-        targetValue = 0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2500, easing = LinearEasing)
-        ),
-        label = "inner_rotation"
-    )
-
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Canvas(Modifier.size(cubeSize)) {
-            val center = Offset(size.width / 2f, size.height / 2f)
-            val radius = size.minDimension * 0.30f
-
-            fun rotate(point: Offset, angle: Float): Offset {
-                val radians = Math.toRadians(angle.toDouble())
-                return Offset(
-                    center.x + (
-                        point.x * cos(radians) -
-                        point.y * sin(radians)
-                    ).toFloat(),
-                    center.y + (
-                        point.x * sin(radians) +
-                        point.y * cos(radians)
-                    ).toFloat()
-                )
-            }
-
-            val vertices = listOf(
-                Offset(-radius, -radius),
-                Offset(radius, -radius),
-                Offset(radius, radius),
-                Offset(-radius, radius),
-                Offset(-radius * 0.55f, -radius * 1.55f),
-                Offset(radius * 1.45f, -radius * 1.55f),
-                Offset(radius * 1.45f, radius * 0.45f),
-                Offset(-radius * 0.55f, radius * 0.45f)
-            )
-
-            val edges = listOf(
-                0 to 1, 1 to 2, 2 to 3, 3 to 0,
-                4 to 5, 5 to 6, 6 to 7, 7 to 4,
-                0 to 4, 1 to 5, 2 to 6, 3 to 7
-            )
-
-            val outerVertices = vertices.map {
-                rotate(it, outerAngle)
-            }
-
-            edges.forEach { (a, b) ->
-                drawLine(
-                    color = color,
-                    start = outerVertices[a],
-                    end = outerVertices[b],
-                    strokeWidth = 1.5.dp.toPx(),
-                    cap = StrokeCap.Round
-                )
-            }
-
-            val r = radius * 0.48f
-
-            val innerVertices = listOf(
-                Offset(-r, -r),
-                Offset(r, -r),
-                Offset(r, r),
-                Offset(-r, r),
-                Offset(-r * 0.5f, -r * 1.5f),
-                Offset(r * 1.5f, -r * 1.5f),
-                Offset(r * 1.5f, r * 0.5f),
-                Offset(-r * 0.5f, r * 0.5f)
-            ).map {
-                rotate(it, innerAngle)
-            }
-
-            edges.forEach { (a, b) ->
-                drawLine(
-                    color = color,
-                    start = innerVertices[a],
-                    end = innerVertices[b],
-                    strokeWidth = 2.dp.toPx(),
-                    cap = StrokeCap.Round
-                )
-            }
-        }
-
-        Spacer(Modifier.width(10.dp))
-
+    Box(modifier = modifier) {
         Text(
-            text = name + message,
-            color = Color.White,
-            fontSize = 13.sp
+            text = "f",
+            modifier = Modifier.padding(
+                start = leftPad,
+                top = topPad,
+                end = rightPad,
+                bottom = bottomPad
+            ),
+            color = ThinkingInk,
+            fontSize = fontSize,
+            fontWeight = FontWeight.Bold,
+            onTextLayout = { layout ->
+                baseline = layout.getLineBaseline(0)
+                fWidth = layout.size.width.toFloat()
+            }
         )
+
+        Canvas(Modifier.matchParentSize()) {
+            if (fWidth <= 0f) return@Canvas
+
+            val left = leftPad.toPx()
+            val baseY = topPad.toPx() + baseline
+
+            val startX = left - 0.73f * fontPx
+            val restX = left + fWidth + 0.15f * fontPx
+
+            // Where the dot is at each key time.
+            val xs = floatArrayOf(
+                startX,
+                left + fWidth * 0.65f,
+                left + fWidth * 1.25f,
+                restX,
+                restX,
+                restX,
+                restX,
+                startX
+            )
+            val ys = floatArrayOf(
+                baseY - 1.46f * fontPx,
+                baseY - 0.85f * fontPx,
+                baseY - 1.27f * fontPx,
+                baseY - 0.10f * fontPx,
+                baseY - 0.27f * fontPx,
+                baseY - 0.10f * fontPx,
+                baseY - 0.10f * fontPx,
+                baseY - 0.10f * fontPx
+            )
+
+            val t = progress
+
+            var i = 0
+            while (i < KeyTimes.size - 2 && t >= KeyTimes[i + 1]) i++
+
+            val span = KeyTimes[i + 1] - KeyTimes[i]
+            val p = ((t - KeyTimes[i]) / span).coerceIn(0f, 1f)
+
+            // Falling steps speed up, rising steps slow down.
+            val eased = when (i) {
+                0, 2, 4 -> p * p
+                1, 3 -> 1f - (1f - p) * (1f - p)
+                else -> p
+            }
+
+            val x = xs[i] + (xs[i + 1] - xs[i]) * p
+            val y = ys[i] + (ys[i + 1] - ys[i]) * eased
+
+            val alpha = when {
+                t < 0.05f -> t / 0.05f
+                t < 0.85f -> 1f
+                t < 0.95f -> 1f - (t - 0.85f) / 0.10f
+                else -> 0f
+            }
+
+            drawCircle(
+                color = ThinkingEmber.copy(alpha = alpha),
+                radius = fontPx * 0.10f,
+                center = Offset(x, y)
+            )
+        }
     }
 }
