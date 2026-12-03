@@ -60,6 +60,7 @@ fun ChatScreen(
     val fennRoom by viewModel.fennRoom.collectAsState()
     val roomLoading by viewModel.roomLoading.collectAsState()
     val roomError by viewModel.roomError.collectAsState()
+    val roomHistory by viewModel.roomHistory.collectAsState()
 
     var input by remember { mutableStateOf("") }
     var showOwnerMode by remember { mutableStateOf(false) }
@@ -488,34 +489,49 @@ fun ChatScreen(
 
                         Spacer(Modifier.height(10.dp))
 
-                        if (fennRoom != null) {
-                            NavigationDrawerItem(
-                                label = {
-                                    Column {
-                                        Text("Room ${fennRoom?.code.orEmpty()}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                        Text("Open shared conversation", fontSize = 11.sp, color = FennColors.Muted)
-                                    }
-                                },
-                                selected = false,
-                                onClick = {
-                                    showFennRoom = true
-                                    scope.launch { drawerState.close() }
-                                },
-                                modifier = Modifier.padding(horizontal = 10.dp),
-                                shape = RoundedCornerShape(13.dp),
-                                colors = NavigationDrawerItemDefaults.colors(
-                                    unselectedContainerColor = FennColors.Surface,
-                                    unselectedTextColor = FennColors.Ink
-                                )
-                            )
-                        } else {
+                        if (roomHistory.isEmpty()) {
                             Text(
-                                "Talk to Fenn together. Everyone sees the same conversation, and Fenn labels who each answer is for.",
+                                "Your rooms will be saved here. You can create up to 2 active rooms.",
                                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                                 color = FennColors.Muted,
                                 fontSize = 13.sp,
                                 lineHeight = 19.sp
                             )
+                        } else {
+                            roomHistory.forEach { savedRoom ->
+                                NavigationDrawerItem(
+                                    label = {
+                                        Column {
+                                            Text(
+                                                "Room ${savedRoom.code}",
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                            Text(
+                                                if (savedRoom.isCreator) "Created by you" else "Joined room",
+                                                fontSize = 11.sp,
+                                                color = FennColors.Muted
+                                            )
+                                        }
+                                    },
+                                    selected = fennRoom?.code == savedRoom.code,
+                                    onClick = {
+                                        if (fennRoom?.code != savedRoom.code) {
+                                            viewModel.openFennRoom(savedRoom.code)
+                                        }
+                                        showFennRoom = true
+                                        scope.launch { drawerState.close() }
+                                    },
+                                    modifier = Modifier.padding(horizontal = 10.dp),
+                                    shape = RoundedCornerShape(13.dp),
+                                    colors = NavigationDrawerItemDefaults.colors(
+                                        selectedContainerColor = FennColors.SurfaceHigh,
+                                        selectedTextColor = FennColors.Ink,
+                                        unselectedContainerColor = FennColors.Surface,
+                                        unselectedTextColor = FennColors.Ink
+                                    )
+                                )
+                            }
                         }
 
                         Button(
@@ -642,6 +658,7 @@ fun ChatScreen(
                         if (authState == FennAuthState.GOOGLE) {
                             viewModel.loadConversations()
                         }
+                        viewModel.loadRoomHistory()
                         scope.launch { drawerState.open() }
                     }
                 ) {
