@@ -1,3 +1,4 @@
+
 package com.lookupai
 
 import androidx.compose.foundation.BorderStroke
@@ -60,6 +61,7 @@ fun ChatScreen(
     var input by remember { mutableStateOf("") }
     var showOwnerMode by remember { mutableStateOf(false) }
     var showVoiceMode by remember { mutableStateOf(false) }
+    var showFennRoom by remember { mutableStateOf(false) }
     var signingIn by remember { mutableStateOf(false) }
     var loginError by remember { mutableStateOf<String?>(null) }
 
@@ -84,6 +86,20 @@ fun ChatScreen(
         FennVoiceMode(
             viewModel = viewModel,
             onClose = { showVoiceMode = false }
+        )
+        return
+    }
+
+    if (showFennRoom) {
+        FennRoomScreen(
+            isGoogleSignedIn = authState == FennAuthState.GOOGLE,
+            onBack = { showFennRoom = false },
+            onCreateRoom = {
+                // Room creation backend will be connected here.
+            },
+            onJoinRoom = { roomCode ->
+                // Room joining backend will be connected here.
+            }
         )
         return
     }
@@ -585,6 +601,16 @@ fun ChatScreen(
                     MicIcon(color = FennColors.Ink, iconSize = 22.dp)
                 }
 
+                // Fenn Room button
+                IconButton(onClick = { showFennRoom = true }) {
+                    Text(
+                        text = "◎",
+                        color = FennColors.Ember,
+                        fontSize = 25.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
                 IconButton(
                     onClick = {
                         viewModel.clearChat()
@@ -649,7 +675,7 @@ fun ChatScreen(
 
                             Text(
                                 "TRY ASKING",
-                                color = FennColors.Muted.copy(alpha = 0.85f),
+                                color = FennColors.Muted,
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.8.sp
