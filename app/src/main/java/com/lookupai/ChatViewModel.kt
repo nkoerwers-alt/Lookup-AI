@@ -75,6 +75,7 @@ class ChatViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 _fennRoom.value = AIClient.createRoom().snapshot
+                AIClient.saveActiveRoomCode(_fennRoom.value!!.code)
                 startRoomPolling()
             } catch (e: Exception) {
                 _roomError.value = e.message ?: "Could not create room."
@@ -89,6 +90,7 @@ class ChatViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 _fennRoom.value = AIClient.joinRoom(code).snapshot
+                AIClient.saveActiveRoomCode(_fennRoom.value!!.code)
                 startRoomPolling()
             } catch (e: Exception) {
                 _roomError.value = e.message ?: "Could not join room."
@@ -138,6 +140,7 @@ class ChatViewModel : ViewModel() {
         viewModelScope.launch {
             try { if (room != null) AIClient.leaveRoom(room.code) } catch (_: Exception) { }
             _fennRoom.value = null
+            AIClient.clearActiveRoomCode()
             _roomError.value = null
             onComplete()
         }
@@ -149,6 +152,21 @@ class ChatViewModel : ViewModel() {
     init {
         if (_authState.value == FennAuthState.GOOGLE) {
             loadConversations()
+        }
+        restoreFennRoom()
+    }
+
+    private fun restoreFennRoom() {
+        val savedCode = AIClient.getActiveRoomCode() ?: return
+        viewModelScope.launch {
+            try {
+                val restored = AIClient.getRoom(savedCode)
+                _fennRoom.value = restored
+                _roomError.value = null
+                startRoomPolling()
+            } catch (e: Exception) {
+                _roomError.value = e.message ?: "Could not restore your room."
+            }
         }
     }
 
