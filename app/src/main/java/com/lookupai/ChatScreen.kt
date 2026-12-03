@@ -715,12 +715,19 @@ fun ChatScreen(
                                 letterSpacing = (-1.4).sp
                             )
                             Text(
-                                "What can we work on?",
-                                color = FennColors.Ember,
-                                fontSize = 35.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                lineHeight = 41.sp,
-                                letterSpacing = (-1.5).sp
+                                text = "What can we work on?",
+                                style = TextStyle(
+                                    brush = Brush.linearGradient(
+                                        colors = listOf(
+                                            FennColors.Ember,
+                                            FennColors.Amber
+                                        )
+                                    ),
+                                    fontSize = 35.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    lineHeight = 41.sp,
+                                    letterSpacing = (-1.5).sp
+                                )
                             )
                             Spacer(Modifier.height(12.dp))
                             Text(
