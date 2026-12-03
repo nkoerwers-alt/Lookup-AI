@@ -914,6 +914,11 @@ export default {
       }
 
 
+      if (path === "/rooms/create" || path.startsWith("/rooms/")) {
+        const roomResponse = await handleRoomRequest(request, env, path, url);
+        if (roomResponse) return roomResponse;
+      }
+
       // GOOGLE SIGN-IN
       if (path === "/auth/google" && request.method === "POST") {
         if (!env.GOOGLE_WEB_CLIENT_ID) {
