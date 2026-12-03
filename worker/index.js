@@ -716,14 +716,27 @@ function bearer(request) {
   return value.startsWith("Bearer ") ? value.slice(7) : "";
 }
 
+let roomMessageSchemaPromise = null;
+
 async function ensureRoomMessageColumns(env) {
-  const columns = await env.DB.prepare("PRAGMA table_info(fenn_room_messages)").all();
-  const names = new Set((columns.results || []).map(column => column.name));
-  if (!names.has("message_type")) {
-    await env.DB.prepare("ALTER TABLE fenn_room_messages ADD COLUMN message_type TEXT NOT NULL DEFAULT 'user'").run();
+  if (!roomMessageSchemaPromise) {
+    roomMessageSchemaPromise = (async () => {
+      const columns = await env.DB.prepare("PRAGMA table_info(fenn_room_messages)").all();
+      const names = new Set((columns.results || []).map(column => column.name));
+      if (!names.has("message_type")) {
+        await env.DB.prepare("ALTER TABLE fenn_room_messages ADD COLUMN message_type TEXT NOT NULL DEFAULT 'user'").run();
+      }
+      if (!names.has("reply_to_name")) {
+        await env.DB.prepare("ALTER TABLE fenn_room_messages ADD COLUMN reply_to_name TEXT").run();
+      }
+    })();
   }
-  if (!names.has("reply_to_name")) {
-    await env.DB.prepare("ALTER TABLE fenn_room_messages ADD COLUMN reply_to_name TEXT").run();
+
+  try {
+    await roomMessageSchemaPromise;
+  } catch (error) {
+    roomMessageSchemaPromise = null;
+    throw error;
   }
 }
 
@@ -749,7 +762,7 @@ async function roomSnapshot(env, code, participantKey) {
   ).bind(code).all();
 
   const messages = await env.DB.prepare(
-    "SELECT id, participant_id, sender_name, content, created_at, message_type, reply_to_name FROM fenn_room_messages WHERE room_code = ? ORDER BY created_at DESC LIMIT 100"
+    "SELECT id, participant_id, sender_name, content, created_at, message_type, reply_to_name FROM fenn_room_messages WHERE room_code = ? ORDER BY created_at DESC, rowid DESC LIMIT 100"
   ).bind(code).all();
 
   return {
@@ -890,7 +903,7 @@ async function handleRoomRequest(request, env, path, url) {
     ).bind(now, code, participantKey).run();
 
     const history = await env.DB.prepare(
-      "SELECT sender_name, content, message_type FROM fenn_room_messages WHERE room_code = ? ORDER BY created_at DESC LIMIT 30"
+      "SELECT sender_name, content, message_type FROM fenn_room_messages WHERE room_code = ? ORDER BY created_at DESC, rowid DESC LIMIT 30"
     ).bind(code).all();
 
     const roomMessages = (history.results || []).reverse().map(item => ({
