@@ -10,3 +10,6 @@ GOOGLE_WEB_CLIENT_ID = "221027867375-rjbep5bfv4208ercuacb2htgrvdifvkf.apps.googl
 binding = "DB"
 database_name = "fenn-memory"
 database_id = "5f6fb7a4-526e-42d9-801c-7c194fdb2890"
+
+[triggers]
+crons = ["*/5 * * * *"]
