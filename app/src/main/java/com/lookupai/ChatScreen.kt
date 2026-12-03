@@ -57,6 +57,9 @@ fun ChatScreen(
     val authState by viewModel.authState.collectAsState()
     val account by viewModel.account.collectAsState()
     val webSearch by viewModel.webSearch.collectAsState()
+    val fennRoom by viewModel.fennRoom.collectAsState()
+    val roomLoading by viewModel.roomLoading.collectAsState()
+    val roomError by viewModel.roomError.collectAsState()
 
     var input by remember { mutableStateOf("") }
     var showOwnerMode by remember { mutableStateOf(false) }
@@ -93,13 +96,17 @@ fun ChatScreen(
     if (showFennRoom) {
         FennRoomScreen(
             isGoogleSignedIn = authState == FennAuthState.GOOGLE,
-            onBack = { showFennRoom = false },
-            onCreateRoom = {
-                // Room creation backend will be connected here.
+            room = fennRoom,
+            loading = roomLoading,
+            error = roomError,
+            onBack = {
+                if (fennRoom != null) viewModel.leaveFennRoom { showFennRoom = false }
+                else showFennRoom = false
             },
-            onJoinRoom = { roomCode ->
-                // Room joining backend will be connected here.
-            }
+            onCreateRoom = { viewModel.createFennRoom() },
+            onJoinRoom = { roomCode -> viewModel.joinFennRoom(roomCode) },
+            onSendMessage = { text -> viewModel.sendFennRoomMessage(text) },
+            onLeaveRoom = { viewModel.leaveFennRoom { showFennRoom = false } }
         )
         return
     }
