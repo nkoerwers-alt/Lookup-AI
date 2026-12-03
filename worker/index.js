@@ -716,6 +716,17 @@ function bearer(request) {
   return value.startsWith("Bearer ") ? value.slice(7) : "";
 }
 
+async function ensureRoomMessageColumns(env) {
+  const columns = await env.DB.prepare("PRAGMA table_info(fenn_room_messages)").all();
+  const names = new Set((columns.results || []).map(column => column.name));
+  if (!names.has("message_type")) {
+    await env.DB.prepare("ALTER TABLE fenn_room_messages ADD COLUMN message_type TEXT NOT NULL DEFAULT 'user'").run();
+  }
+  if (!names.has("reply_to_name")) {
+    await env.DB.prepare("ALTER TABLE fenn_room_messages ADD COLUMN reply_to_name TEXT").run();
+  }
+}
+
 async function roomSnapshot(env, code, participantKey) {
   const now = Math.floor(Date.now() / 1000);
   const room = await env.DB.prepare(
@@ -738,7 +749,7 @@ async function roomSnapshot(env, code, participantKey) {
   ).bind(code).all();
 
   const messages = await env.DB.prepare(
-    "SELECT id, sender_name, content, created_at FROM fenn_room_messages WHERE room_code = ? ORDER BY created_at DESC LIMIT 100"
+    "SELECT id, participant_id, sender_name, content, created_at, message_type, reply_to_name FROM fenn_room_messages WHERE room_code = ? ORDER BY created_at DESC LIMIT 100"
   ).bind(code).all();
 
   return {
@@ -757,6 +768,10 @@ async function roomSnapshot(env, code, participantKey) {
     messages: (messages.results || []).reverse().map(m => ({
       id: m.id,
       sender: m.sender_name,
+      senderId: m.participant_id,
+      isMine: m.participant_id === me.id,
+      type: m.message_type || "user",
+      replyToName: m.reply_to_name || null,
       content: m.content,
       createdAt: m.created_at
     }))
@@ -764,6 +779,7 @@ async function roomSnapshot(env, code, participantKey) {
 }
 
 async function handleRoomRequest(request, env, path, url) {
+  await ensureRoomMessageColumns(env);
   const now = Math.floor(Date.now() / 1000);
   const token = bearer(request);
   const userId = token ? await verifyToken(token, env.SESSION_SECRET) : null;
@@ -859,17 +875,60 @@ async function handleRoomRequest(request, env, path, url) {
     const body = await request.json();
     const content = String(body.content || "").trim();
     if (!content || content.length > 2000) return json({ error: "Messages must be 1–2000 characters." }, 400);
+
     const sender = await env.DB.prepare(
-      "SELECT display_name FROM fenn_room_participants WHERE room_code = ? AND participant_key = ? AND left_at IS NULL"
+      "SELECT id, display_name FROM fenn_room_participants WHERE room_code = ? AND participant_key = ? AND left_at IS NULL"
     ).bind(code, participantKey).first();
     if (!sender) return json({ error: "You have left this room." }, 403);
+
     await env.DB.prepare(
-      "INSERT INTO fenn_room_messages (id, room_code, participant_id, sender_name, content, created_at) VALUES (?, ?, ?, ?, ?, ?)"
-    ).bind(crypto.randomUUID(), code, participant.id, sender.display_name, content, now).run();
+      "INSERT INTO fenn_room_messages (id, room_code, participant_id, sender_name, content, created_at, message_type, reply_to_name) VALUES (?, ?, ?, ?, ?, ?, 'user', NULL)"
+    ).bind(crypto.randomUUID(), code, sender.id, sender.display_name, content, now).run();
+
     await env.DB.prepare(
       "UPDATE fenn_room_participants SET last_seen = ? WHERE room_code = ? AND participant_key = ?"
     ).bind(now, code, participantKey).run();
-    return json({ ok: true });
+
+    const history = await env.DB.prepare(
+      "SELECT sender_name, content, message_type FROM fenn_room_messages WHERE room_code = ? ORDER BY created_at DESC LIMIT 30"
+    ).bind(code).all();
+
+    const roomMessages = (history.results || []).reverse().map(item => ({
+      role: item.message_type === "assistant" ? "assistant" : "user",
+      content: item.message_type === "assistant"
+        ? item.content
+        : item.sender_name + ": " + item.content
+    }));
+
+    const addressedTo = /\b(everyone|everybody|you all|the group|all of you)\b/i.test(content)
+      ? "Everyone"
+      : sender.display_name;
+
+    let answer;
+    try {
+      answer = await groq(env, [
+        fennSystemPrompt(),
+        {
+          role: "system",
+          content: `You are Fenn, participating in a shared multi-person room.
+Every user message is prefixed with that participant's display name.
+Answer the latest participant clearly. Do not confuse participants or attribute
+one person's words to another. The entire room can see your answer.
+Keep answers readable and concise unless asked for detail. If a question is
+clearly addressed to the whole group, speak to everyone.`
+        },
+        ...roomMessages
+      ]);
+    } catch (error) {
+      return json({ error: error.message || "Fenn could not respond right now." }, 502);
+    }
+
+    await env.DB.prepare(
+      "INSERT INTO fenn_room_messages (id, room_code, participant_id, sender_name, content, created_at, message_type, reply_to_name) VALUES (?, ?, 'fenn-assistant', 'Fenn', ?, ?, 'assistant', ?)"
+    ).bind(crypto.randomUUID(), code, answer, Math.floor(Date.now() / 1000), addressedTo).run();
+
+    const snapshot = await roomSnapshot(env, code, participantKey);
+    return json({ ok: true, snapshot });
   }
 
   if (action === "snapshot" && request.method === "GET") {
