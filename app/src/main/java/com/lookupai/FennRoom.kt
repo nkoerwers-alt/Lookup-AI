@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -164,6 +165,7 @@ fun FennRoomScreen(
                     .border(1.dp, RoomBorder, RoundedCornerShape(12.dp))
                     .padding(horizontal = 14.dp, vertical = 17.dp),
                 singleLine = true,
+                cursorBrush = SolidColor(RoomAmber),
                 textStyle = TextStyle(
                     color = RoomInk,
                     fontSize = 23.sp,
