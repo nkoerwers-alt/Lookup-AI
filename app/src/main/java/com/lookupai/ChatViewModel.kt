@@ -7,6 +7,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import java.util.UUID
 
 enum class FennAuthState {
@@ -54,6 +57,94 @@ class ChatViewModel : ViewModel() {
 
     private val _account = MutableStateFlow(AIClient.getAccount())
     val account: StateFlow<FennAccount?> = _account.asStateFlow()
+
+
+
+    private val _fennRoom = MutableStateFlow<FennRoomSnapshot?>(null)
+    val fennRoom: StateFlow<FennRoomSnapshot?> = _fennRoom.asStateFlow()
+    private val _roomLoading = MutableStateFlow(false)
+    val roomLoading: StateFlow<Boolean> = _roomLoading.asStateFlow()
+    private val _roomError = MutableStateFlow<String?>(null)
+    val roomError: StateFlow<String?> = _roomError.asStateFlow()
+    private var roomPollingJob: Job? = null
+
+    fun createFennRoom() {
+        if (_roomLoading.value || _authState.value != FennAuthState.GOOGLE) return
+        _roomLoading.value = true
+        _roomError.value = null
+        viewModelScope.launch {
+            try {
+                _fennRoom.value = AIClient.createRoom().snapshot
+                startRoomPolling()
+            } catch (e: Exception) {
+                _roomError.value = e.message ?: "Could not create room."
+            } finally { _roomLoading.value = false }
+        }
+    }
+
+    fun joinFennRoom(code: String) {
+        if (_roomLoading.value) return
+        _roomLoading.value = true
+        _roomError.value = null
+        viewModelScope.launch {
+            try {
+                _fennRoom.value = AIClient.joinRoom(code).snapshot
+                startRoomPolling()
+            } catch (e: Exception) {
+                _roomError.value = e.message ?: "Could not join room."
+            } finally { _roomLoading.value = false }
+        }
+    }
+
+    private fun startRoomPolling() {
+        roomPollingJob?.cancel()
+        roomPollingJob = viewModelScope.launch {
+            var heartbeat = 0
+            while (isActive) {
+                val current = _fennRoom.value ?: break
+                try {
+                    _fennRoom.value = AIClient.getRoom(current.code)
+                    heartbeat++
+                    if (heartbeat >= 5) {
+                        AIClient.heartbeatRoom(current.code)
+                        heartbeat = 0
+                    }
+                } catch (e: Exception) {
+                    _roomError.value = e.message ?: "Room connection lost."
+                }
+                delay(3000)
+            }
+        }
+    }
+
+    fun sendFennRoomMessage(content: String) {
+        val room = _fennRoom.value ?: return
+        if (content.isBlank() || _roomLoading.value) return
+        viewModelScope.launch {
+            try {
+                AIClient.sendRoomMessage(room.code, content.trim())
+                _fennRoom.value = AIClient.getRoom(room.code)
+                _roomError.value = null
+            } catch (e: Exception) {
+                _roomError.value = e.message ?: "Could not send message."
+            }
+        }
+    }
+
+    fun leaveFennRoom(onComplete: () -> Unit = {}) {
+        val room = _fennRoom.value
+        roomPollingJob?.cancel()
+        roomPollingJob = null
+        viewModelScope.launch {
+            try { if (room != null) AIClient.leaveRoom(room.code) } catch (_: Exception) { }
+            _fennRoom.value = null
+            _roomError.value = null
+            onComplete()
+        }
+    }
+
+    fun clearFennRoomError() { _roomError.value = null }
+
 
     init {
         if (_authState.value == FennAuthState.GOOGLE) {
