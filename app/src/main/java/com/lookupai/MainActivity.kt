@@ -6,8 +6,8 @@ import android.os.Bundle
 import android.graphics.Color
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.remember
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.CustomCredential
@@ -19,6 +19,8 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+
+    private val viewModel: ChatViewModel by viewModels()
 
     companion object {
         private const val GOOGLE_WEB_CLIENT_ID =
@@ -44,8 +46,6 @@ class MainActivity : ComponentActivity() {
         window.decorView.systemUiVisibility = 0
 
         setContent {
-            val viewModel = remember { ChatViewModel() }
-
             MaterialTheme {
                 ChatScreen(
                     viewModel = viewModel,
