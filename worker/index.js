@@ -797,6 +797,33 @@ async function handleRoomRequest(request, env, path, url) {
   const token = bearer(request);
   const userId = token ? await verifyToken(token, env.SESSION_SECRET) : null;
 
+  if (path === "/rooms" && request.method === "GET") {
+    const participantKey = url.searchParams.get("participantKey") || "";
+    if (!/^[a-f0-9-]{16,80}$/i.test(participantKey)) {
+      return json({ error: "Invalid participant key." }, 400);
+    }
+
+    const rooms = await env.DB.prepare(`
+      SELECT DISTINCT r.code, r.created_at, r.expires_at, r.creator_id
+      FROM fenn_rooms r
+      LEFT JOIN fenn_room_participants p ON p.room_code = r.code
+      WHERE (r.creator_id = ? OR p.participant_key = ?)
+        AND r.expires_at > ?
+        AND (r.abandoned_at IS NULL OR r.abandoned_at > ?)
+      ORDER BY r.created_at DESC
+      LIMIT 50
+    `).bind(userId || "", participantKey, now, now - ROOM_ABANDON_SECONDS).all();
+
+    return json({
+      rooms: (rooms.results || []).map(room => ({
+        code: room.code,
+        createdAt: room.created_at,
+        expiresAt: room.expires_at,
+        isCreator: !!userId && room.creator_id === userId
+      }))
+    });
+  }
+
   if (path === "/rooms/create" && request.method === "POST") {
     if (!userId || !userId.startsWith("google_")) {
       return json({ error: "Sign in with Google to create a room." }, 401);
@@ -815,9 +842,25 @@ async function handleRoomRequest(request, env, path, url) {
       code = "";
     }
     if (!code) return json({ error: "Could not create a room. Try again." }, 503);
-    await env.DB.prepare(
-      "INSERT INTO fenn_rooms (code, creator_id, created_at, expires_at, abandoned_at, plan) VALUES (?, ?, ?, ?, NULL, 'free')"
-    ).bind(code, userId, now, now + ROOM_MAX_AGE).run();
+    const created = await env.DB.prepare(`
+      INSERT INTO fenn_rooms (code, creator_id, created_at, expires_at, abandoned_at, plan)
+      SELECT ?, ?, ?, ?, NULL, 'free'
+      WHERE (
+        SELECT COUNT(*) FROM fenn_rooms
+        WHERE creator_id = ?
+          AND expires_at > ?
+          AND (abandoned_at IS NULL OR abandoned_at > ?)
+      ) < 2
+    `).bind(
+      code, userId, now, now + ROOM_MAX_AGE,
+      userId, now, now - ROOM_ABANDON_SECONDS
+    ).run();
+
+    if ((created.meta?.changes || 0) === 0) {
+      return json({
+        error: "You can have up to 2 active rooms at a time. Leave or wait for one to expire before creating another."
+      }, 409);
+    }
     await env.DB.prepare(
       "INSERT INTO fenn_room_participants (id, room_code, participant_key, display_name, joined_at, last_seen, left_at) VALUES (?, ?, ?, ?, ?, ?, NULL)"
     ).bind(crypto.randomUUID(), code, participantKey, displayName, now, now).run();
@@ -992,7 +1035,7 @@ export default {
       }
 
 
-      if (path === "/rooms/create" || path.startsWith("/rooms/")) {
+      if (path === "/rooms" || path === "/rooms/create" || path.startsWith("/rooms/")) {
         const roomResponse = await handleRoomRequest(request, env, path, url);
         if (roomResponse) return roomResponse;
       }
