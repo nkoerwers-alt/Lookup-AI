@@ -714,6 +714,9 @@ export default {
         }, 500);
       }
 
+      // Fenn Room routes are handled before authenticated chat routes.
+      if (path.startsWith("/rooms/")) return json({ error: "Room service is being prepared." }, 503);
+
       // GOOGLE SIGN-IN
       if (path === "/auth/google" && request.method === "POST") {
         if (!env.GOOGLE_WEB_CLIENT_ID) {
