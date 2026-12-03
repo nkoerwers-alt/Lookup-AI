@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -35,8 +37,18 @@ fun FennRoomScreen(
     isGoogleSignedIn: Boolean,
     onBack: () -> Unit,
     onCreateRoom: () -> Unit,
-    onJoinRoom: (String) -> Unit
+    onJoinRoom: (String) -> Unit,
+    room: FennRoomSnapshot? = null,
+    loading: Boolean = false,
+    error: String? = null,
+    onSendMessage: (String) -> Unit = {},
+    onLeaveRoom: () -> Unit = {}
 ) {
+    if (room != null) {
+        FennRoomChatScreen(room, error, onBack, onSendMessage, onLeaveRoom)
+        return
+    }
+
     var roomCode by remember { mutableStateOf("") }
 
     val validCode = roomCode.length == 6
@@ -74,6 +86,11 @@ fun FennRoomScreen(
                     fontSize = 12.sp
                 )
             }
+        }
+
+        if (error != null) {
+            Text(error, color = Color(0xFFE57373), fontSize = 12.sp)
+            Spacer(Modifier.height(12.dp))
         }
 
         Spacer(Modifier.height(38.dp))
@@ -180,8 +197,8 @@ fun FennRoomScreen(
             Spacer(Modifier.height(15.dp))
 
             RoomButton(
-                text = "Join room",
-                enabled = validCode,
+                text = if (loading) "Joining..." else "Join room",
+                enabled = validCode && !loading,
                 onClick = { onJoinRoom(roomCode) }
             )
         }
@@ -225,8 +242,8 @@ fun FennRoomScreen(
             Spacer(Modifier.height(17.dp))
 
             RoomButton(
-                text = if (isGoogleSignedIn) "Create room" else "Google login required",
-                enabled = isGoogleSignedIn,
+                text = if (!isGoogleSignedIn) "Google login required" else if (loading) "Creating..." else "Create room",
+                enabled = isGoogleSignedIn && !loading,
                 onClick = onCreateRoom
             )
 
@@ -280,5 +297,85 @@ private fun RoomButton(
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold
         )
+    }
+}
+
+
+@Composable
+private fun FennRoomChatScreen(
+    room: FennRoomSnapshot,
+    error: String?,
+    onBack: () -> Unit,
+    onSendMessage: (String) -> Unit,
+    onLeaveRoom: () -> Unit
+) {
+    var message by remember { mutableStateOf("") }
+    Column(
+        modifier = Modifier.fillMaxSize().background(RoomBackground).padding(16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("‹", color = RoomInk, fontSize = 32.sp, modifier = Modifier.clickable { onBack() })
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Fenn Room", color = RoomInk, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text(room.code, color = RoomAmber, fontSize = 12.sp, letterSpacing = 2.sp)
+            }
+            Text("LEAVE", color = RoomMuted, fontSize = 11.sp, modifier = Modifier.clickable { onLeaveRoom() }.padding(8.dp))
+        }
+        Spacer(Modifier.height(12.dp))
+        Column(Modifier.fillMaxWidth().background(RoomSurface, RoundedCornerShape(14.dp)).padding(12.dp)) {
+            Text("PEOPLE IN THIS ROOM", color = RoomMuted, fontSize = 10.sp, letterSpacing = 1.sp)
+            Spacer(Modifier.height(6.dp))
+            Text(room.participants.joinToString("  •  ") { (if (it.online) "● " else "○ ") + it.name }, color = RoomInk, fontSize = 12.sp)
+            Text("Free rooms expire after 24 hours.", color = RoomMuted, fontSize = 10.sp)
+        }
+        if (error != null) {
+            Spacer(Modifier.height(8.dp))
+            Text(error, color = Color(0xFFE57373), fontSize = 12.sp)
+        }
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (room.messages.isEmpty()) {
+                item { Text("No messages yet. Start the conversation.", color = RoomMuted, fontSize = 13.sp) }
+            }
+            items(room.messages, key = { it.id }) { item ->
+                Column(
+                    Modifier.fillMaxWidth().background(RoomSurface, RoundedCornerShape(12.dp)).padding(11.dp)
+                ) {
+                    Text(item.sender, color = RoomAmber, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(3.dp))
+                    Text(item.content, color = RoomInk, fontSize = 14.sp)
+                }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().background(RoomSurface, RoundedCornerShape(16.dp)).border(1.dp, RoomBorder, RoundedCornerShape(16.dp)).padding(7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BasicTextField(
+                value = message,
+                onValueChange = { if (it.length <= 2000) message = it },
+                modifier = Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 12.dp),
+                textStyle = TextStyle(color = RoomInk, fontSize = 14.sp),
+                decorationBox = { inner ->
+                    Box {
+                        if (message.isEmpty()) Text("Message the room...", color = RoomMuted, fontSize = 14.sp)
+                        inner()
+                    }
+                }
+            )
+            Text(
+                "SEND",
+                color = if (message.isNotBlank()) RoomAmber else RoomMuted,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.clickable(enabled = message.isNotBlank()) {
+                    onSendMessage(message.trim())
+                    message = ""
+                }.padding(12.dp)
+            )
+        }
     }
 }
