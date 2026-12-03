@@ -92,6 +92,7 @@ fun MessageBubble(message: ChatMessage) {
     val userColor = Color(0xFFFF9C43)
     val aiColor = Color(0xFF000000)
     val textColor = Color(0xFFF4F2FA)
+    val amberColor = Color(0xFFFFBF7A)
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -103,10 +104,14 @@ fun MessageBubble(message: ChatMessage) {
                 modifier = Modifier
                     .padding(end = 8.dp)
                     .size(32.dp)
-                    .background(Color(0xFF9565FF), RoundedCornerShape(10.dp)),
+                    .background(amberColor, RoundedCornerShape(10.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Text("F", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(
+                    "F",
+                    color = Color(0xFF1A0E05),
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
 
@@ -127,7 +132,7 @@ fun MessageBubble(message: ChatMessage) {
             if (!message.isUser) {
                 Text(
                     "Fenn AI",
-                    color = Color(0xFFB99CFF),
+                    color = amberColor,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -173,7 +178,11 @@ private fun FormattedText(text: String, color: Color) {
 
                 bullet != null -> {
                     Row(verticalAlignment = Alignment.Top) {
-                        Text("•  ", color = Color(0xFFB99CFF), fontSize = 15.sp)
+                        Text(
+                            "•  ",
+                            color = Color(0xFFFFBF7A),
+                            fontSize = 15.sp
+                        )
                         Text(
                             formatInline(bullet.groupValues[1]),
                             color = color,
@@ -224,14 +233,14 @@ private fun CodeBlockView(code: String, language: String) {
         ) {
             Text(
                 language.uppercase(),
-                color = Color(0xFFB99CFF),
+                color = Color(0xFFFFBF7A),
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold
             )
 
             Text(
                 if (copied) "Copied!" else "Copy code",
-                color = Color(0xFFB99CFF),
+                color = Color(0xFFFFBF7A),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
