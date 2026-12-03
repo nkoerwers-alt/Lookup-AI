@@ -65,6 +65,7 @@ fun ChatScreen(
     var showOwnerMode by remember { mutableStateOf(false) }
     var showVoiceMode by remember { mutableStateOf(false) }
     var showFennRoom by remember { mutableStateOf(false) }
+    var historyCategory by remember { mutableStateOf("Chats") }
     var signingIn by remember { mutableStateOf(false) }
     var loginError by remember { mutableStateOf<String?>(null) }
 
@@ -370,18 +371,114 @@ fun ChatScreen(
 
                     Spacer(Modifier.height(24.dp))
 
-                    if (authState == FennAuthState.GUEST) {
-                        Text(
-                            "Guest conversations are temporary and won't appear in saved history.",
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                            color = FennColors.Muted,
-                            fontSize = 13.sp,
-                            lineHeight = 19.sp
-                        )
-                        Spacer(Modifier.weight(1f))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("Chats", "Rooms").forEach { category ->
+                            NavigationDrawerItem(
+                                label = { Text(category, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) },
+                                selected = historyCategory == category,
+                                onClick = { historyCategory = category },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(13.dp),
+                                colors = NavigationDrawerItemDefaults.colors(
+                                    selectedContainerColor = FennColors.SurfaceHigh,
+                                    selectedTextColor = FennColors.Ink,
+                                    unselectedTextColor = FennColors.Muted,
+                                    selectedIconColor = FennColors.Ember
+                                )
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+
+                    if (historyCategory == "Chats") {
+                        if (authState == FennAuthState.GUEST) {
+                            Text(
+                                "Guest conversations are temporary and won't appear in saved history.",
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                                color = FennColors.Muted,
+                                fontSize = 13.sp,
+                                lineHeight = 19.sp
+                            )
+                            Spacer(Modifier.weight(1f))
+                        } else {
+                            Text(
+                                "RECENT CHATS",
+                                modifier = Modifier.padding(horizontal = 20.dp),
+                                color = FennColors.Muted,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.8.sp
+                            )
+
+                            Spacer(Modifier.height(10.dp))
+
+                            LazyColumn(
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                if (conversations.isEmpty()) {
+                                    item {
+                                        Text(
+                                            "Your conversations will appear here.",
+                                            modifier = Modifier.padding(12.dp),
+                                            color = FennColors.Muted,
+                                            fontSize = 13.sp
+                                        )
+                                    }
+                                }
+
+                                items(items = conversations, key = { it.id }) { conversation ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        NavigationDrawerItem(
+                                            label = {
+                                                Text(
+                                                    conversation.title.ifBlank { "New conversation" },
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    fontSize = 13.sp
+                                                )
+                                            },
+                                            selected = currentConversationId == conversation.id,
+                                            onClick = {
+                                                viewModel.openConversation(conversation.id)
+                                                input = ""
+                                                scope.launch { drawerState.close() }
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(13.dp),
+                                            colors = NavigationDrawerItemDefaults.colors(
+                                                selectedContainerColor = FennColors.SurfaceHigh,
+                                                selectedTextColor = FennColors.Ink,
+                                                unselectedTextColor = FennColors.Muted,
+                                                selectedIconColor = FennColors.Ember
+                                            )
+                                        )
+
+                                        IconButton(onClick = { viewModel.deleteConversation(conversation.id) }) {
+                                            Icon(
+                                                Icons.Default.Delete,
+                                                contentDescription = "Delete conversation",
+                                                tint = FennColors.Muted,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     } else {
                         Text(
-                            "RECENT",
+                            "SHARED AI ROOMS",
                             modifier = Modifier.padding(horizontal = 20.dp),
                             color = FennColors.Muted,
                             fontSize = 10.sp,
@@ -391,76 +488,54 @@ fun ChatScreen(
 
                         Spacer(Modifier.height(10.dp))
 
-                        LazyColumn(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth(),
-                            contentPadding = PaddingValues(
-                                start = 10.dp,
-                                end = 10.dp,
-                                bottom = 12.dp
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            if (conversations.isEmpty()) {
-                                item {
-                                    Text(
-                                        "Your conversations will appear here.",
-                                        modifier = Modifier.padding(12.dp),
-                                        color = FennColors.Muted,
-                                        fontSize = 13.sp
-                                    )
-                                }
-                            }
-
-                            items(
-                                items = conversations,
-                                key = { it.id }
-                            ) { conversation ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    NavigationDrawerItem(
-                                        label = {
-                                            Text(
-                                                conversation.title.ifBlank { "New conversation" },
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                fontSize = 13.sp
-                                            )
-                                        },
-                                        selected = currentConversationId == conversation.id,
-                                        onClick = {
-                                            viewModel.openConversation(conversation.id)
-                                            input = ""
-                                            scope.launch { drawerState.close() }
-                                        },
-                                        modifier = Modifier.weight(1f),
-                                        shape = RoundedCornerShape(13.dp),
-                                        colors = NavigationDrawerItemDefaults.colors(
-                                            selectedContainerColor = FennColors.SurfaceHigh,
-                                            selectedTextColor = FennColors.Ink,
-                                            unselectedTextColor = FennColors.Muted,
-                                            selectedIconColor = FennColors.Ember
-                                        )
-                                    )
-
-                                    IconButton(
-                                        onClick = {
-                                            viewModel.deleteConversation(conversation.id)
-                                        }
-                                    ) {
-                                        Icon(
-                                            Icons.Default.Delete,
-                                            contentDescription = "Delete conversation",
-                                            tint = FennColors.Muted,
-                                            modifier = Modifier.size(18.dp)
-                                        )
+                        if (fennRoom != null) {
+                            NavigationDrawerItem(
+                                label = {
+                                    Column {
+                                        Text("Room ${fennRoom.code}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                        Text("Open shared conversation", fontSize = 11.sp, color = FennColors.Muted)
                                     }
-                                }
-                            }
+                                },
+                                selected = false,
+                                onClick = {
+                                    showFennRoom = true
+                                    scope.launch { drawerState.close() }
+                                },
+                                modifier = Modifier.padding(horizontal = 10.dp),
+                                shape = RoundedCornerShape(13.dp),
+                                colors = NavigationDrawerItemDefaults.colors(
+                                    unselectedContainerColor = FennColors.Surface,
+                                    unselectedTextColor = FennColors.Ink
+                                )
+                            )
+                        } else {
+                            Text(
+                                "Talk to Fenn together. Everyone sees the same conversation, and Fenn labels who each answer is for.",
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                                color = FennColors.Muted,
+                                fontSize = 13.sp,
+                                lineHeight = 19.sp
+                            )
                         }
+
+                        Button(
+                            onClick = {
+                                showFennRoom = true
+                                scope.launch { drawerState.close() }
+                            },
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(49.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = FennColors.SurfaceHigh,
+                                contentColor = FennColors.Ink
+                            )
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(if (fennRoom != null) "Open room" else "Create or join a room")
+                        }
+
+                        Spacer(Modifier.weight(1f))
                     }
 
                     HorizontalDivider(
