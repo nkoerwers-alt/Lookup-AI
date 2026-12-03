@@ -746,7 +746,7 @@ fun ChatScreen(
                             Spacer(Modifier.height(18.dp))
 
                             Text(
-                                "What can we\\nwork on?",
+                                "What can we\nwork on?",
                                 color = FennColors.Ink,
                                 fontSize = 42.sp,
                                 fontWeight = FontWeight.SemiBold,
