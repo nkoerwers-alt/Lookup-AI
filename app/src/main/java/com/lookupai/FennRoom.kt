@@ -82,7 +82,7 @@ fun FennRoomScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Chat together",
+                    text = "Chat with Fenn together",
                     color = RoomMuted,
                     fontSize = 12.sp
                 )
@@ -98,7 +98,7 @@ fun FennRoomScreen(
 
         // Header
         Text(
-            text = "Your people.\nOne room.",
+            text = "Everyone.\nOne Fenn.",
             color = RoomInk,
             fontSize = 31.sp,
             lineHeight = 38.sp,
@@ -108,7 +108,7 @@ fun FennRoomScreen(
         Spacer(Modifier.height(9.dp))
 
         Text(
-            text = "Create a room or join a friend using their room code.",
+            text = "Invite people into one shared AI conversation. Everyone can ask Fenn, and Fenn makes it clear who each answer is for.",
             color = RoomMuted,
             fontSize = 14.sp,
             lineHeight = 21.sp
@@ -343,12 +343,57 @@ private fun FennRoomChatScreen(
                 item { Text("No messages yet. Start the conversation.", color = RoomMuted, fontSize = 13.sp) }
             }
             items(room.messages, key = { it.id }) { item ->
-                Column(
-                    Modifier.fillMaxWidth().background(RoomSurface, RoundedCornerShape(12.dp)).padding(11.dp)
+                val isFenn = item.type == "assistant" || item.sender.equals("Fenn", ignoreCase = true)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = if (item.isMine && !isFenn) Arrangement.End else Arrangement.Start,
+                    verticalAlignment = Alignment.Top
                 ) {
-                    Text(item.sender, color = RoomAmber, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(3.dp))
-                    Text(item.content, color = RoomInk, fontSize = 14.sp)
+                    if (isFenn) {
+                        Box(
+                            modifier = Modifier
+                                .padding(end = 8.dp, top = 2.dp)
+                                .size(30.dp)
+                                .background(RoomSurfaceHigh, RoundedCornerShape(10.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("✦", color = RoomAmber, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Column(
+                        modifier = Modifier
+                            .widthIn(max = 310.dp)
+                            .background(
+                                if (isFenn) RoomSurfaceHigh else if (item.isMine) Color(0xFF292522) else RoomSurface,
+                                RoundedCornerShape(15.dp)
+                            )
+                            .border(
+                                1.dp,
+                                if (isFenn) RoomAmber.copy(alpha = 0.22f) else RoomBorder,
+                                RoundedCornerShape(15.dp)
+                            )
+                            .padding(horizontal = 13.dp, vertical = 10.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                if (isFenn) "Fenn  ✦" else item.sender,
+                                color = if (isFenn) RoomAmber else if (item.isMine) RoomInk else RoomAmber,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            if (isFenn && !item.replyToName.isNullOrBlank()) {
+                                Spacer(Modifier.width(7.dp))
+                                Text(
+                                    "TO ${item.replyToName!!.uppercase()}",
+                                    color = RoomMuted,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(5.dp))
+                        Text(item.content, color = RoomInk, fontSize = 14.sp, lineHeight = 20.sp)
+                    }
                 }
             }
         }
