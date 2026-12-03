@@ -36,13 +36,6 @@ import kotlinx.coroutines.launch
 import kotlin.math.exp
 import kotlin.math.sqrt
 
-private val SuggestionPrompts = listOf(
-    "Explain something simply",
-    "Help me write a message",
-    "Brainstorm ideas with me",
-    "Plan my day"
-)
-
 @Composable
 fun ChatScreen(
     viewModel: ChatViewModel,
@@ -739,7 +732,7 @@ fun ChatScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 35.dp, bottom = 10.dp),
+                                .padding(top = 48.dp, bottom = 12.dp),
                             horizontalAlignment = Alignment.Start
                         ) {
                             Text(
@@ -750,98 +743,25 @@ fun ChatScreen(
                                 letterSpacing = 2.1.sp
                             )
 
-                            Spacer(Modifier.height(17.dp))
+                            Spacer(Modifier.height(18.dp))
 
                             Text(
-                                "What's on\nyour mind?",
+                                "What can we\\nwork on?",
                                 color = FennColors.Ink,
-                                fontSize = 41.sp,
+                                fontSize = 42.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                lineHeight = 45.sp,
-                                letterSpacing = (-1.7).sp
+                                lineHeight = 46.sp,
+                                letterSpacing = (-1.8).sp
                             )
 
-                            Spacer(Modifier.height(13.dp))
+                            Spacer(Modifier.height(12.dp))
 
                             Text(
-                                "Ideas, questions, problems.\nStart anywhere.",
+                                "Ask anything. Start anywhere.",
                                 color = FennColors.Muted,
                                 fontSize = 14.sp,
                                 lineHeight = 22.sp
                             )
-
-                            Spacer(Modifier.height(27.dp))
-
-                            Text(
-                                "TRY ASKING",
-                                color = FennColors.Muted,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.8.sp
-                            )
-
-                            Spacer(Modifier.height(11.dp))
-
-                            SuggestionPrompts.forEachIndexed { index, prompt ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(bottom = 8.dp)
-                                        .background(
-                                            FennColors.Surface.copy(alpha = 0.88f),
-                                            RoundedCornerShape(15.dp)
-                                        )
-                                        .border(
-                                            1.dp,
-                                            FennColors.Border.copy(alpha = 0.85f),
-                                            RoundedCornerShape(15.dp)
-                                        )
-                                        .clickable(enabled = !loading) {
-                                            viewModel.askAI(prompt)
-                                        }
-                                        .padding(horizontal = 15.dp, vertical = 14.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        Modifier
-                                            .size(6.dp)
-                                            .background(
-                                                if (index == 0) FennColors.Ember
-                                                else FennColors.Muted.copy(alpha = 0.55f),
-                                                CircleShape
-                                            )
-                                    )
-                                    Spacer(Modifier.width(12.dp))
-                                    Text(
-                                        prompt,
-                                        color = FennColors.Ink,
-                                        fontSize = 13.sp,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Text(
-                                        "↗",
-                                        color = FennColors.Muted,
-                                        fontSize = 16.sp
-                                    )
-                                }
-                            }
-
-                            Spacer(Modifier.height(10.dp))
-
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    Modifier
-                                        .size(6.dp)
-                                        .background(FennColors.Ember, CircleShape)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    "READY WHEN YOU ARE",
-                                    color = FennColors.Muted,
-                                    fontSize = 9.sp,
-                                    letterSpacing = 1.6.sp
-                                )
-                            }
                         }
                     }
                 }
@@ -989,6 +909,35 @@ fun ChatScreen(
                     }
                 }
 
+                if (messages.isEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 10.dp, bottom = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        HomeSuggestionCard(
+                            title = "Coding",
+                            subtitle = "Build something",
+                            symbol = "</>",
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                viewModel.askAI("Help me with a coding project.")
+                            }
+                        )
+
+                        HomeSuggestionCard(
+                            title = "Explore",
+                            subtitle = "Discover something",
+                            symbol = "↗",
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                viewModel.askAI("Help me explore an interesting topic.")
+                            }
+                        )
+                    }
+                }
+
                 Text(
                     "Fenn can make mistakes. Check important information.",
                     modifier = Modifier
@@ -1000,6 +949,49 @@ fun ChatScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun HomeSuggestionCard(
+    title: String,
+    subtitle: String,
+    symbol: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = modifier
+            .height(64.dp)
+            .background(FennColors.Surface, RoundedCornerShape(16.dp))
+            .border(1.dp, FennColors.Border, RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 13.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                title,
+                color = FennColors.Ink,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                subtitle,
+                color = FennColors.Muted,
+                fontSize = 10.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Text(
+            symbol,
+            color = FennColors.Ember,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold
+        )
     }
 }
 
