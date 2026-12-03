@@ -1,4 +1,3 @@
-
 package com.lookupai
 
 import androidx.compose.foundation.BorderStroke
@@ -22,12 +21,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.draw.drawBehind
-import kotlin.math.exp
-import kotlin.math.sqrt
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -35,6 +32,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import kotlin.math.exp
+import kotlin.math.sqrt
 
 private val SuggestionPrompts = listOf(
     "Explain something simply",
@@ -95,124 +94,174 @@ fun ChatScreen(
                 .fillMaxSize()
                 .background(FennColors.Background)
                 .fennDotGradientBackground()
-                        .fennDotGradientBackground()
-                .fennDotGradientBackground()
-                .padding(26.dp),
+                .padding(horizontal = 25.dp, vertical = 28.dp),
             contentAlignment = Alignment.Center
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 430.dp),
                 horizontalAlignment = Alignment.Start
             ) {
-                FennLogo(logoSize = 52.dp, fontSize = 34.sp)
+                FennLogo(logoSize = 54.dp, fontSize = 35.sp)
 
-                Spacer(Modifier.height(28.dp))
+                Spacer(Modifier.height(27.dp))
 
                 Text(
                     "fenn",
                     color = FennColors.Ink,
-                    fontSize = 43.sp,
+                    fontSize = 46.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = (-1.2).sp
+                    letterSpacing = (-1.8).sp
                 )
 
                 Text(
                     "A little space to think.",
                     color = FennColors.Muted,
-                    fontSize = 16.sp
-                )
-
-                Spacer(Modifier.height(40.dp))
-
-                Button(
-                    onClick = {
-                        if (!signingIn) {
-                            signingIn = true
-                            loginError = null
-                            scope.launch {
-                                try {
-                                    onGoogleSignIn()
-                                } catch (e: Exception) {
-                                    loginError =
-                                        e.message ?: "Google sign-in failed."
-                                } finally {
-                                    signingIn = false
-                                }
-                            }
-                        }
-                    },
-                    enabled = !signingIn,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = FennColors.Ink,
-                        contentColor = Color.Black,
-                        disabledContainerColor = FennColors.SurfaceHigh
-                    )
-                ) {
-                    if (signingIn) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = FennColors.Ember,
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Text(
-                            "Continue with Google",
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(12.dp))
-
-                OutlinedButton(
-                    onClick = {
-                        viewModel.continueAsGuest()
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, FennColors.Border),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = FennColors.Ink
-                    )
-                ) {
-                    Text("Continue as Guest")
-                }
-
-                if (loginError != null) {
-                    Spacer(Modifier.height(14.dp))
-                    Text(
-                        loginError ?: "",
-                        color = FennColors.Danger,
-                        fontSize = 13.sp
-                    )
-                }
-
-                Spacer(Modifier.height(25.dp))
-
-                Text(
-                    "Google accounts save your conversations and memories. Guest chats are temporary and are not saved to your account.",
-                    color = FennColors.Muted,
-                    fontSize = 12.sp,
-                    lineHeight = 19.sp
+                    fontSize = 15.sp,
+                    letterSpacing = 0.1.sp
                 )
 
                 Spacer(Modifier.height(35.dp))
 
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            FennColors.Surface.copy(alpha = 0.88f),
+                            RoundedCornerShape(25.dp)
+                        )
+                        .border(
+                            1.dp,
+                            FennColors.Border.copy(alpha = 0.9f),
+                            RoundedCornerShape(25.dp)
+                        )
+                        .padding(17.dp)
+                ) {
+                    Button(
+                        onClick = {
+                            if (!signingIn) {
+                                signingIn = true
+                                loginError = null
+                                scope.launch {
+                                    try {
+                                        onGoogleSignIn()
+                                    } catch (e: Exception) {
+                                        loginError =
+                                            e.message ?: "Google sign-in failed."
+                                    } finally {
+                                        signingIn = false
+                                    }
+                                }
+                            }
+                        },
+                        enabled = !signingIn,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = FennColors.Ink,
+                            contentColor = Color(0xFF171412),
+                            disabledContainerColor = FennColors.SurfaceHigh,
+                            disabledContentColor = FennColors.Muted
+                        )
+                    ) {
+                        if (signingIn) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(19.dp),
+                                color = FennColors.Ember,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text(
+                                "Continue with Google",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(11.dp))
+
+                    OutlinedButton(
+                        onClick = { viewModel.continueAsGuest() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, FennColors.Border),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = FennColors.Ink
+                        )
+                    ) {
+                        Text(
+                            "Continue as Guest",
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 14.sp
+                        )
+                    }
+
+                    if (loginError != null) {
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            loginError.orEmpty(),
+                            color = FennColors.Danger,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(19.dp))
+
+                Text(
+                    "Google accounts save your conversations and memories. Guest chats are temporary and are not saved to your account.",
+                    color = FennColors.Muted,
+                    fontSize = 11.sp,
+                    lineHeight = 17.sp
+                )
+
+                Spacer(Modifier.height(28.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(1.dp)
+                            .background(FennColors.Border)
+                    )
+                    Text(
+                        "  OWNER ACCESS  ",
+                        color = FennColors.Muted.copy(alpha = 0.75f),
+                        fontSize = 9.sp,
+                        letterSpacing = 1.5.sp
+                    )
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(1.dp)
+                            .background(FennColors.Border)
+                    )
+                }
+
+                Spacer(Modifier.height(13.dp))
+
                 OutlinedButton(
                     onClick = { showOwnerMode = true },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(47.dp),
+                    shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.dp, FennColors.Border),
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = FennColors.Muted
                     )
                 ) {
-                    Text("Owner login")
+                    Text("Owner login", fontSize = 13.sp)
                 }
             }
         }
@@ -221,56 +270,51 @@ fun ChatScreen(
 
     ModalNavigationDrawer(
         drawerState = drawerState,
-        scrimColor = Color.Black.copy(alpha = 0.7f),
+        scrimColor = Color.Black.copy(alpha = 0.72f),
         drawerContent = {
             ModalDrawerSheet(
-                modifier = Modifier.fillMaxHeight(),
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .widthIn(max = 340.dp),
                 drawerContainerColor = FennColors.Background,
                 drawerContentColor = FennColors.Ink,
                 drawerShape = RoundedCornerShape(
-                    topEnd = 22.dp,
-                    bottomEnd = 22.dp
+                    topEnd = 25.dp,
+                    bottomEnd = 25.dp
                 )
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(FennColors.Background)
+                        .fennDotGradientBackground()
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 22.dp),
+                            .padding(horizontal = 20.dp, vertical = 23.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                if (authState == FennAuthState.GUEST)
-                                    "GUEST MODE"
-                                else
-                                    "YOUR CHATS",
+                                if (authState == FennAuthState.GUEST) "GUEST MODE" else "YOUR SPACE",
                                 color = FennColors.Muted,
-                                fontSize = 11.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 2.sp
+                                letterSpacing = 1.9.sp
                             )
-                            Spacer(Modifier.height(4.dp))
+                            Spacer(Modifier.height(5.dp))
                             Text(
-                                if (authState == FennAuthState.GUEST)
-                                    "Temporary chat"
-                                else
-                                    "History",
+                                if (authState == FennAuthState.GUEST) "Temporary chat" else "Conversations",
                                 color = FennColors.Ink,
-                                fontSize = 25.sp,
+                                fontSize = 24.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                letterSpacing = (-0.5).sp
+                                letterSpacing = (-0.7).sp
                             )
                         }
 
                         IconButton(
-                            onClick = {
-                                scope.launch { drawerState.close() }
-                            }
+                            onClick = { scope.launch { drawerState.close() } }
                         ) {
                             Icon(
                                 Icons.Default.Close,
@@ -289,32 +333,28 @@ fun ChatScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
-                            .height(50.dp),
-                        shape = RoundedCornerShape(14.dp),
+                            .height(51.dp),
+                        shape = RoundedCornerShape(15.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = FennColors.Ink,
-                            contentColor = Color.Black
+                            contentColor = Color(0xFF171412)
                         )
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null)
                         Spacer(Modifier.width(9.dp))
-                        Text(
-                            "New conversation",
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        Text("New conversation", fontWeight = FontWeight.SemiBold)
                     }
 
-                    Spacer(Modifier.height(22.dp))
+                    Spacer(Modifier.height(24.dp))
 
                     if (authState == FennAuthState.GUEST) {
                         Text(
                             "Guest conversations are temporary and won't appear in saved history.",
-                            modifier = Modifier.padding(20.dp),
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                             color = FennColors.Muted,
                             fontSize = 13.sp,
                             lineHeight = 19.sp
                         )
-
                         Spacer(Modifier.weight(1f))
                     } else {
                         Text(
@@ -337,13 +377,13 @@ fun ChatScreen(
                                 end = 10.dp,
                                 bottom = 12.dp
                             ),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             if (conversations.isEmpty()) {
                                 item {
                                     Text(
                                         "Your conversations will appear here.",
-                                        modifier = Modifier.padding(10.dp),
+                                        modifier = Modifier.padding(12.dp),
                                         color = FennColors.Muted,
                                         fontSize = 13.sp
                                     )
@@ -361,27 +401,25 @@ fun ChatScreen(
                                     NavigationDrawerItem(
                                         label = {
                                             Text(
-                                                conversation.title.ifBlank {
-                                                    "New conversation"
-                                                },
+                                                conversation.title.ifBlank { "New conversation" },
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                                 fontSize = 13.sp
                                             )
                                         },
-                                        selected = currentConversationId ==
-                                            conversation.id,
+                                        selected = currentConversationId == conversation.id,
                                         onClick = {
                                             viewModel.openConversation(conversation.id)
                                             input = ""
                                             scope.launch { drawerState.close() }
                                         },
                                         modifier = Modifier.weight(1f),
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(13.dp),
                                         colors = NavigationDrawerItemDefaults.colors(
                                             selectedContainerColor = FennColors.SurfaceHigh,
-                                            selectedTextColor = FennColors.Amber,
-                                            unselectedTextColor = FennColors.Muted
+                                            selectedTextColor = FennColors.Ink,
+                                            unselectedTextColor = FennColors.Muted,
+                                            selectedIconColor = FennColors.Ember
                                         )
                                     )
 
@@ -394,7 +432,7 @@ fun ChatScreen(
                                             Icons.Default.Delete,
                                             contentDescription = "Delete conversation",
                                             tint = FennColors.Muted,
-                                            modifier = Modifier.size(19.dp)
+                                            modifier = Modifier.size(18.dp)
                                         )
                                     }
                                 }
@@ -411,11 +449,10 @@ fun ChatScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 18.dp, vertical = 14.dp)
+                                .padding(horizontal = 18.dp, vertical = 15.dp)
                         ) {
                             Text(
-                                account?.name?.ifBlank { "Google account" }
-                                    ?: "Google account",
+                                account?.name?.ifBlank { "Google account" } ?: "Google account",
                                 color = FennColors.Ink,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp
@@ -426,7 +463,7 @@ fun ChatScreen(
                                 fontSize = 12.sp
                             )
 
-                            Spacer(Modifier.height(10.dp))
+                            Spacer(Modifier.height(11.dp))
 
                             OutlinedButton(
                                 onClick = {
@@ -434,6 +471,7 @@ fun ChatScreen(
                                     onSignOut()
                                 },
                                 modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(13.dp),
                                 border = BorderStroke(1.dp, FennColors.Border),
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     contentColor = FennColors.Ink
@@ -453,6 +491,7 @@ fun ChatScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 14.dp),
+                            shape = RoundedCornerShape(13.dp),
                             border = BorderStroke(1.dp, FennColors.Border),
                             colors = ButtonDefaults.outlinedButtonColors(
                                 contentColor = FennColors.Ink
@@ -472,21 +511,17 @@ fun ChatScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
-                            .height(50.dp),
+                            .height(48.dp),
                         shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(1.dp, FennColors.Border),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = FennColors.Ink
+                            contentColor = FennColors.Muted
                         )
                     ) {
-                        Text(
-                            "Log in as owner",
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp
-                        )
+                        Text("Log in as owner", fontSize = 13.sp)
                     }
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(14.dp))
                 }
             }
         }
@@ -495,12 +530,13 @@ fun ChatScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(FennColors.Background)
-                .padding(horizontal = 18.dp)
+                .fennDotGradientBackground()
+                .padding(horizontal = 17.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 13.dp),
+                    .padding(top = 10.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
@@ -518,37 +554,35 @@ fun ChatScreen(
                     )
                 }
 
-                Spacer(Modifier.width(5.dp))
-
-                FennLogo(logoSize = 35.dp, fontSize = 23.sp)
-
-                Spacer(Modifier.width(11.dp))
+                Spacer(Modifier.width(3.dp))
+                FennLogo(logoSize = 34.dp, fontSize = 22.sp)
+                Spacer(Modifier.width(10.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         "fenn",
                         color = FennColors.Ink,
-                        fontSize = 21.sp,
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.7).sp
+                        letterSpacing = (-0.8).sp
                     )
-                    Text(
-                        if (authState == FennAuthState.GUEST)
-                            "Guest mode"
-                        else
-                            "AI assistant",
-                        color = FennColors.Muted,
-                        fontSize = 11.sp
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .size(5.dp)
+                                .background(FennColors.Ember, CircleShape)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            if (authState == FennAuthState.GUEST) "Guest mode" else "A little space to think",
+                            color = FennColors.Muted,
+                            fontSize = 10.sp
+                        )
+                    }
                 }
 
-                IconButton(
-                    onClick = { showVoiceMode = true }
-                ) {
-                    MicIcon(
-                        color = FennColors.Ink,
-                        iconSize = 23.dp
-                    )
+                IconButton(onClick = { showVoiceMode = true }) {
+                    MicIcon(color = FennColors.Ink, iconSize = 22.dp)
                 }
 
                 IconButton(
@@ -565,14 +599,14 @@ fun ChatScreen(
                 }
             }
 
-            HorizontalDivider(color = FennColors.Border)
+            HorizontalDivider(color = FennColors.Border.copy(alpha = 0.8f))
 
             LazyColumn(
                 state = listState,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(vertical = 22.dp),
+                contentPadding = PaddingValues(top = 22.dp, bottom = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 if (messages.isEmpty()) {
@@ -580,91 +614,107 @@ fun ChatScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 48.dp),
+                                .padding(top = 35.dp, bottom = 10.dp),
                             horizontalAlignment = Alignment.Start
                         ) {
                             Text(
-                                "A LITTLE SPACE\nTO THINK.",
+                                "A LITTLE SPACE TO THINK",
                                 color = FennColors.Muted,
-                                fontSize = 11.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 2.5.sp,
-                                lineHeight = 19.sp
+                                letterSpacing = 2.1.sp
                             )
 
-                            Spacer(Modifier.height(20.dp))
+                            Spacer(Modifier.height(17.dp))
 
                             Text(
                                 "What's on\nyour mind?",
                                 color = FennColors.Ink,
-                                fontSize = 39.sp,
+                                fontSize = 41.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                lineHeight = 44.sp,
-                                letterSpacing = (-1.5).sp
+                                lineHeight = 45.sp,
+                                letterSpacing = (-1.7).sp
                             )
 
-                            Spacer(Modifier.height(15.dp))
+                            Spacer(Modifier.height(13.dp))
 
                             Text(
                                 "Ideas, questions, problems.\nStart anywhere.",
                                 color = FennColors.Muted,
-                                fontSize = 15.sp,
-                                lineHeight = 23.sp
+                                fontSize = 14.sp,
+                                lineHeight = 22.sp
                             )
 
-                            Spacer(Modifier.height(28.dp))
+                            Spacer(Modifier.height(27.dp))
 
-                            SuggestionPrompts.forEach { prompt ->
-                                Box(
+                            Text(
+                                "TRY ASKING",
+                                color = FennColors.Muted.copy(alpha = 0.85f),
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.8.sp
+                            )
+
+                            Spacer(Modifier.height(11.dp))
+
+                            SuggestionPrompts.forEachIndexed { index, prompt ->
+                                Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(bottom = 9.dp)
+                                        .padding(bottom = 8.dp)
                                         .background(
-                                            FennColors.Surface,
-                                            RoundedCornerShape(14.dp)
+                                            FennColors.Surface.copy(alpha = 0.88f),
+                                            RoundedCornerShape(15.dp)
                                         )
                                         .border(
                                             1.dp,
-                                            FennColors.Border,
-                                            RoundedCornerShape(14.dp)
+                                            FennColors.Border.copy(alpha = 0.85f),
+                                            RoundedCornerShape(15.dp)
                                         )
                                         .clickable(enabled = !loading) {
                                             viewModel.askAI(prompt)
                                         }
-                                        .padding(
-                                            horizontal = 16.dp,
-                                            vertical = 14.dp
-                                        )
+                                        .padding(horizontal = 15.dp, vertical = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    Box(
+                                        Modifier
+                                            .size(6.dp)
+                                            .background(
+                                                if (index == 0) FennColors.Ember
+                                                else FennColors.Muted.copy(alpha = 0.55f),
+                                                CircleShape
+                                            )
+                                    )
+                                    Spacer(Modifier.width(12.dp))
                                     Text(
                                         prompt,
                                         color = FennColors.Ink,
-                                        fontSize = 14.sp
+                                        fontSize = 13.sp,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        "↗",
+                                        color = FennColors.Muted,
+                                        fontSize = 16.sp
                                     )
                                 }
                             }
 
-                            Spacer(Modifier.height(14.dp))
+                            Spacer(Modifier.height(10.dp))
 
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(
                                     Modifier
-                                        .size(7.dp)
-                                        .background(
-                                            FennColors.Ember,
-                                            CircleShape
-                                        )
+                                        .size(6.dp)
+                                        .background(FennColors.Ember, CircleShape)
                                 )
-
-                                Spacer(Modifier.width(9.dp))
-
+                                Spacer(Modifier.width(8.dp))
                                 Text(
                                     "READY WHEN YOU ARE",
                                     color = FennColors.Muted,
-                                    fontSize = 10.sp,
-                                    letterSpacing = 1.5.sp
+                                    fontSize = 9.sp,
+                                    letterSpacing = 1.6.sp
                                 )
                             }
                         }
@@ -678,142 +728,152 @@ fun ChatScreen(
                 if (loading) {
                     item(key = "fenn_thinking") {
                         FennAIThinking(
-                            cubeSize = 30.dp,
+                            cubeSize = 29.dp,
                             name = "fenn",
-                            message = if (webSearch)
-                                " is searching the web..."
-                            else
-                                " is thinking..."
+                            message = if (webSearch) " is searching the web..." else " is thinking..."
                         )
                     }
                 }
 
                 if (error != null) {
-                    item {
+                    item(key = "fenn_error") {
                         Text(
-                            error ?: "",
+                            error.orEmpty(),
                             color = FennColors.Danger,
-                            fontSize = 13.sp,
-                            modifier = Modifier.padding(8.dp)
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    FennColors.Danger.copy(alpha = 0.07f),
+                                    RoundedCornerShape(12.dp)
+                                )
+                                .border(
+                                    1.dp,
+                                    FennColors.Danger.copy(alpha = 0.2f),
+                                    RoundedCornerShape(12.dp)
+                                )
+                                .padding(12.dp)
                         )
                     }
                 }
             }
 
-            // Fenn Web / Normal Chat mode selector
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = 9.dp),
-                horizontalArrangement = Arrangement.spacedBy(9.dp)
+                    .padding(bottom = 5.dp)
             ) {
-                ModeButton(
-                    text = "Normal Chat",
-                    selected = !webSearch,
-                    enabled = !loading,
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        viewModel.setWebSearch(false)
-                    }
-                )
-
-                ModeButton(
-                    text = "Fenn Web",
-                    selected = webSearch,
-                    enabled = !loading,
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        viewModel.setWebSearch(true)
-                    }
-                )
-            }
-
-            val canSend = input.isNotBlank() && !loading
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(
-                        width = 1.dp,
-                        color = if (input.isNotBlank())
-                            FennColors.Ember.copy(alpha = 0.45f)
-                        else
-                            FennColors.Border,
-                        shape = RoundedCornerShape(20.dp)
-                    )
-                    .background(
-                        FennColors.Surface,
-                        RoundedCornerShape(20.dp)
-                    )
-                    .padding(horizontal = 10.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                BasicTextField(
-                    value = input,
-                    onValueChange = { input = it },
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 9.dp, vertical = 12.dp),
-                    textStyle = TextStyle(
-                        color = FennColors.Ink,
-                        fontSize = 15.sp
-                    ),
-                    cursorBrush = SolidColor(FennColors.Ember),
-                    decorationBox = { innerTextField ->
-                        Box {
-                            if (input.isEmpty()) {
-                                Text(
-                                    "Message Fenn...",
-                                    color = FennColors.Muted,
-                                    fontSize = 15.sp
-                                )
-                            }
-                            innerTextField()
-                        }
-                    }
-                )
-
-                IconButton(
-                    onClick = {
-                        if (input.isNotBlank() && !loading) {
-                            viewModel.askAI(input.trim())
-                            input = ""
-                        }
-                    },
-                    enabled = canSend,
-                    modifier = Modifier
-                        .size(42.dp)
-                        .background(
-                            brush = if (canSend)
-                                Brush.linearGradient(
-                                    listOf(FennColors.Ember, FennColors.Amber)
-                                )
-                            else
-                                SolidColor(FennColors.SurfaceHigh),
-                            shape = CircleShape
-                        )
+                        .fillMaxWidth()
+                        .padding(top = 7.dp, bottom = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        Icons.Default.Send,
-                        contentDescription = "Send message",
-                        tint = if (canSend)
-                            FennColors.OnAccent
-                        else
-                            FennColors.Muted,
-                        modifier = Modifier.size(18.dp)
+                    ModeButton(
+                        text = "Normal Chat",
+                        selected = !webSearch,
+                        enabled = !loading,
+                        modifier = Modifier.weight(1f),
+                        onClick = { viewModel.setWebSearch(false) }
+                    )
+
+                    ModeButton(
+                        text = "Fenn Web",
+                        selected = webSearch,
+                        enabled = !loading,
+                        modifier = Modifier.weight(1f),
+                        onClick = { viewModel.setWebSearch(true) }
                     )
                 }
-            }
 
-            Text(
-                "Fenn can make mistakes. Check important information.",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 9.dp, bottom = 9.dp),
-                color = FennColors.Muted.copy(alpha = 0.65f),
-                fontSize = 10.sp,
-                textAlign = TextAlign.Center
-            )
+                val canSend = input.isNotBlank() && !loading
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            FennColors.Surface.copy(alpha = 0.96f),
+                            RoundedCornerShape(22.dp)
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = if (input.isNotBlank()) {
+                                FennColors.Ember.copy(alpha = 0.58f)
+                            } else {
+                                FennColors.Border
+                            },
+                            shape = RoundedCornerShape(22.dp)
+                        )
+                        .padding(start = 7.dp, end = 7.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    BasicTextField(
+                        value = input,
+                        onValueChange = { input = it },
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 11.dp, vertical = 12.dp),
+                        textStyle = TextStyle(
+                            color = FennColors.Ink,
+                            fontSize = 14.sp,
+                            lineHeight = 20.sp
+                        ),
+                        cursorBrush = SolidColor(FennColors.Ember),
+                        decorationBox = { innerTextField ->
+                            Box {
+                                if (input.isEmpty()) {
+                                    Text(
+                                        "Message Fenn...",
+                                        color = FennColors.Muted,
+                                        fontSize = 14.sp
+                                    )
+                                }
+                                innerTextField()
+                            }
+                        }
+                    )
+
+                    IconButton(
+                        onClick = {
+                            if (canSend) {
+                                viewModel.askAI(input.trim())
+                                input = ""
+                            }
+                        },
+                        enabled = canSend,
+                        modifier = Modifier
+                            .size(43.dp)
+                            .background(
+                                brush = if (canSend) {
+                                    Brush.linearGradient(
+                                        listOf(FennColors.Ember, FennColors.Amber)
+                                    )
+                                } else {
+                                    SolidColor(FennColors.SurfaceHigh)
+                                },
+                                shape = CircleShape
+                            )
+                    ) {
+                        Icon(
+                            Icons.Default.Send,
+                            contentDescription = "Send message",
+                            tint = if (canSend) FennColors.OnAccent else FennColors.Muted,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
+                }
+
+                Text(
+                    "Fenn can make mistakes. Check important information.",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 9.dp, bottom = 7.dp),
+                    color = FennColors.Muted.copy(alpha = 0.62f),
+                    fontSize = 9.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }
@@ -826,29 +886,22 @@ private fun ModeButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val backgroundColor = if (selected) {
-        if (text == "Fenn Web") FennColors.Ember else FennColors.SurfaceHigh
-    } else {
-        FennColors.Surface
+    val isWeb = text == "Fenn Web"
+    val backgroundColor = when {
+        selected && isWeb -> FennColors.Ember
+        selected -> FennColors.SurfaceHigh
+        else -> FennColors.Surface.copy(alpha = 0.8f)
     }
-
-    val contentColor = if (selected && text == "Fenn Web") {
-        FennColors.OnAccent
-    } else {
-        FennColors.Ink
-    }
+    val contentColor = if (selected && isWeb) FennColors.OnAccent else FennColors.Ink
 
     Box(
         modifier = modifier
-            .height(43.dp)
-            .background(
-                backgroundColor,
-                RoundedCornerShape(13.dp)
-            )
+            .height(41.dp)
+            .background(backgroundColor, RoundedCornerShape(13.dp))
             .border(
                 width = 1.dp,
-                color = if (selected) FennColors.Ember.copy(alpha = 0.65f)
-                else FennColors.Border,
+                color = if (selected) FennColors.Ember.copy(alpha = 0.5f)
+                else FennColors.Border.copy(alpha = 0.85f),
                 shape = RoundedCornerShape(13.dp)
             )
             .clickable(enabled = enabled, onClick = onClick)
@@ -858,19 +911,36 @@ private fun ModeButton(
         Text(
             text = text,
             color = if (enabled) contentColor else FennColors.Muted,
-            fontSize = 13.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+            fontSize = 12.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
         )
     }
 }
 
 /**
- * Fenn's signature micro-dot background.
- * Tiny gray dots are subtly brighter near the center and fade toward the edges.
+ * Fenn's signature dotted atmosphere.
+ * The center has a faint warm glow, while the dots fade naturally toward the edges.
  */
 private fun Modifier.fennDotGradientBackground(): Modifier = drawBehind {
-    val spacing = 8.dp.toPx()
-    val dotRadius = 0.58.dp.toPx()
+    val center = androidx.compose.ui.geometry.Offset(
+        x = size.width * 0.72f,
+        y = size.height * 0.22f
+    )
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(
+                FennColors.Ember.copy(alpha = 0.055f),
+                Color.Transparent
+            ),
+            center = center,
+            radius = size.maxDimension * 0.72f
+        ),
+        radius = size.maxDimension * 0.72f,
+        center = center
+    )
+
+    val spacing = 9.dp.toPx()
+    val dotRadius = 0.55.dp.toPx()
     val centerX = size.width / 2f
     val centerY = size.height / 2f
     val maxDistance = sqrt(centerX * centerX + centerY * centerY).coerceAtLeast(1f)
@@ -883,7 +953,7 @@ private fun Modifier.fennDotGradientBackground(): Modifier = drawBehind {
             val dy = y - centerY
             val distance = sqrt(dx * dx + dy * dy) / maxDistance
             val fade = (1f - distance).coerceIn(0f, 1f)
-            val alpha = 0.018f + 0.19f * exp(-distance * 3.2f) * fade * fade
+            val alpha = 0.014f + 0.13f * exp(-distance * 3.2f) * fade * fade
 
             drawCircle(
                 color = Color(0xFFB8B8B8).copy(alpha = alpha),
