@@ -93,7 +93,7 @@ fun ChatScreen(
         return
     }
 
-    if (showFennRoom) {
+    if (showFennRoom || fennRoom != null) {
         FennRoomScreen(
             isGoogleSignedIn = authState == FennAuthState.GOOGLE,
             room = fennRoom,
