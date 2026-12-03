@@ -563,6 +563,18 @@ object AIClient {
 
     // FENN ROOM API
     private const val ROOM_PARTICIPANT_KEY = "room_participant_key"
+    private const val ACTIVE_ROOM_CODE_KEY = "active_room_code"
+
+    fun saveActiveRoomCode(code: String) {
+        preferences().edit().putString(ACTIVE_ROOM_CODE_KEY, code.uppercase()).apply()
+    }
+
+    fun getActiveRoomCode(): String? =
+        preferences().getString(ACTIVE_ROOM_CODE_KEY, null)
+
+    fun clearActiveRoomCode() {
+        preferences().edit().remove(ACTIVE_ROOM_CODE_KEY).apply()
+    }
 
     private fun roomParticipantKey(): String {
         val prefs = preferences()
