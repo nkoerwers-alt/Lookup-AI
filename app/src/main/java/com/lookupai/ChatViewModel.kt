@@ -67,6 +67,35 @@ class ChatViewModel : ViewModel() {
     private val _roomError = MutableStateFlow<String?>(null)
     val roomError: StateFlow<String?> = _roomError.asStateFlow()
     private var roomPollingJob: Job? = null
+    private val _roomHistory = MutableStateFlow<List<FennRoomSummary>>(emptyList())
+    val roomHistory: StateFlow<List<FennRoomSummary>> = _roomHistory.asStateFlow()
+
+    fun loadRoomHistory() {
+        viewModelScope.launch {
+            try {
+                _roomHistory.value = AIClient.listRooms()
+            } catch (e: Exception) {
+                _roomError.value = e.message ?: "Could not load room history."
+            }
+        }
+    }
+
+    fun openFennRoom(code: String) {
+        if (_roomLoading.value) return
+        _roomLoading.value = true
+        _roomError.value = null
+        viewModelScope.launch {
+            try {
+                _fennRoom.value = AIClient.joinRoom(code).snapshot
+                AIClient.saveActiveRoomCode(code)
+                startRoomPolling()
+            } catch (e: Exception) {
+                _roomError.value = e.message ?: "Could not open this room."
+            } finally {
+                _roomLoading.value = false
+            }
+        }
+    }
 
     fun createFennRoom() {
         if (_roomLoading.value || _authState.value != FennAuthState.GOOGLE) return
@@ -77,6 +106,7 @@ class ChatViewModel : ViewModel() {
                 _fennRoom.value = AIClient.createRoom().snapshot
                 AIClient.saveActiveRoomCode(_fennRoom.value!!.code)
                 startRoomPolling()
+                loadRoomHistory()
             } catch (e: Exception) {
                 _roomError.value = e.message ?: "Could not create room."
             } finally { _roomLoading.value = false }
@@ -92,6 +122,7 @@ class ChatViewModel : ViewModel() {
                 _fennRoom.value = AIClient.joinRoom(code).snapshot
                 AIClient.saveActiveRoomCode(_fennRoom.value!!.code)
                 startRoomPolling()
+                loadRoomHistory()
             } catch (e: Exception) {
                 _roomError.value = e.message ?: "Could not join room."
             } finally { _roomLoading.value = false }
@@ -142,6 +173,7 @@ class ChatViewModel : ViewModel() {
             _fennRoom.value = null
             AIClient.clearActiveRoomCode()
             _roomError.value = null
+            loadRoomHistory()
             onComplete()
         }
     }
@@ -154,6 +186,7 @@ class ChatViewModel : ViewModel() {
             loadConversations()
         }
         restoreFennRoom()
+        loadRoomHistory()
     }
 
     private fun restoreFennRoom() {
