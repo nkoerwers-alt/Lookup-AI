@@ -46,6 +46,7 @@ data class FennRoomMessage(
 )
 data class FennRoomSnapshot(val code: String, val expiresAt: Long, val participants: List<FennRoomParticipant>, val messages: List<FennRoomMessage>)
 data class FennRoomJoinResult(val participantKey: String, val snapshot: FennRoomSnapshot)
+data class FennRoomSummary(val code: String, val createdAt: Long, val expiresAt: Long, val isCreator: Boolean)
 
 
 object AIClient {
@@ -620,6 +621,29 @@ object AIClient {
                 )
             }
         )
+    }
+
+    suspend fun listRooms(): List<FennRoomSummary> {
+        val token = preferences().getString(TOKEN_KEY, null)
+        val result = request(
+            "/rooms?participantKey=" + roomParticipantKey(),
+            token = token
+        )
+        if (result.first !in 200..299) {
+            throw Exception(errorMessage(result.second, "Could not load rooms.", result.first))
+        }
+
+        val data = JSONObject(result.second)
+        val rooms = data.optJSONArray("rooms") ?: JSONArray()
+        return List(rooms.length()) { index ->
+            val item = rooms.getJSONObject(index)
+            FennRoomSummary(
+                code = item.optString("code"),
+                createdAt = item.optLong("createdAt"),
+                expiresAt = item.optLong("expiresAt"),
+                isCreator = item.optBoolean("isCreator")
+            )
+        }
     }
 
     suspend fun createRoom(): FennRoomJoinResult {
