@@ -32,6 +32,14 @@ data class FennAccount(
     val picture: String
 )
 
+
+
+data class FennRoomParticipant(val name: String, val online: Boolean, val me: Boolean)
+data class FennRoomMessage(val id: String, val sender: String, val content: String, val createdAt: Long)
+data class FennRoomSnapshot(val code: String, val expiresAt: Long, val participants: List<FennRoomParticipant>, val messages: List<FennRoomMessage>)
+data class FennRoomJoinResult(val participantKey: String, val snapshot: FennRoomSnapshot)
+
+
 object AIClient {
 
     private const val API_URL =
@@ -552,4 +560,76 @@ object AIClient {
             throw Exception("Could not delete memories.")
         }
     }
+
+    // FENN ROOM API
+    private const val ROOM_PARTICIPANT_KEY = "room_participant_key"
+
+    private fun roomParticipantKey(): String {
+        val prefs = preferences()
+        val existing = prefs.getString(ROOM_PARTICIPANT_KEY, null)
+        if (!existing.isNullOrBlank()) return existing
+        val created = java.util.UUID.randomUUID().toString()
+        prefs.edit().putString(ROOM_PARTICIPANT_KEY, created).apply()
+        return created
+    }
+
+    private fun roomDisplayName(): String =
+        getAccount()?.name?.takeIf { it.isNotBlank() } ?: "Guest"
+
+    private fun parseRoomSnapshot(value: JSONObject): FennRoomSnapshot {
+        val room = value.getJSONObject("room")
+        val people = value.optJSONArray("participants") ?: JSONArray()
+        val messages = value.optJSONArray("messages") ?: JSONArray()
+        return FennRoomSnapshot(
+            code = room.getString("code"),
+            expiresAt = room.optLong("expiresAt", 0L),
+            participants = List(people.length()) { i ->
+                val item = people.getJSONObject(i)
+                FennRoomParticipant(item.optString("name", "Guest"), item.optBoolean("online"), item.optBoolean("me"))
+            },
+            messages = List(messages.length()) { i ->
+                val item = messages.getJSONObject(i)
+                FennRoomMessage(item.optString("id", i.toString()), item.optString("sender", "Guest"), item.optString("content", ""), item.optLong("createdAt"))
+            }
+        )
+    }
+
+    suspend fun createRoom(): FennRoomJoinResult {
+        val body = JSONObject().put("participantKey", roomParticipantKey()).put("displayName", roomDisplayName())
+        val result = request("/rooms/create", "POST", body, requireGoogleToken())
+        if (result.first !in 200..299) throw Exception(errorMessage(result.second, "Could not create room.", result.first))
+        val data = JSONObject(result.second)
+        return FennRoomJoinResult(data.getString("participantKey"), parseRoomSnapshot(data.getJSONObject("snapshot")))
+    }
+
+    suspend fun joinRoom(code: String): FennRoomJoinResult {
+        val body = JSONObject().put("participantKey", roomParticipantKey()).put("displayName", roomDisplayName())
+        val result = request("/rooms/" + code.uppercase() + "/join", "POST", body)
+        if (result.first !in 200..299) throw Exception(errorMessage(result.second, "Could not join room.", result.first))
+        val data = JSONObject(result.second)
+        return FennRoomJoinResult(data.getString("participantKey"), parseRoomSnapshot(data.getJSONObject("snapshot")))
+    }
+
+    suspend fun getRoom(code: String): FennRoomSnapshot {
+        val result = request("/rooms/" + code + "?participantKey=" + roomParticipantKey())
+        if (result.first !in 200..299) throw Exception(errorMessage(result.second, "Could not refresh room.", result.first))
+        return parseRoomSnapshot(JSONObject(result.second))
+    }
+
+    suspend fun sendRoomMessage(code: String, content: String) {
+        val result = request("/rooms/" + code + "/messages?participantKey=" + roomParticipantKey(), "POST", JSONObject().put("content", content))
+        if (result.first !in 200..299) throw Exception(errorMessage(result.second, "Could not send message.", result.first))
+    }
+
+    suspend fun heartbeatRoom(code: String) {
+        val result = request("/rooms/" + code + "/heartbeat?participantKey=" + roomParticipantKey(), "POST", JSONObject())
+        if (result.first !in 200..299) throw Exception(errorMessage(result.second, "Room connection lost.", result.first))
+    }
+
+    suspend fun leaveRoom(code: String) {
+        request("/rooms/" + code + "/leave?participantKey=" + roomParticipantKey(), "POST", JSONObject())
+    }
+
+
 }
+
