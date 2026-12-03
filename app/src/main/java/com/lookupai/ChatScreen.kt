@@ -716,18 +716,11 @@ fun ChatScreen(
                             )
                             Text(
                                 text = "What can we work on?",
-                                style = TextStyle(
-                                    brush = Brush.linearGradient(
-                                        colors = listOf(
-                                            FennColors.Ember,
-                                            FennColors.Amber
-                                        )
-                                    ),
-                                    fontSize = 35.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    lineHeight = 41.sp,
-                                    letterSpacing = (-1.5).sp
-                                )
+                                color = FennColors.Ember,
+                                fontSize = 35.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                lineHeight = 41.sp,
+                                letterSpacing = (-1.5).sp
                             )
                             Spacer(Modifier.height(12.dp))
                             Text(
@@ -790,7 +783,6 @@ fun ChatScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(FennColors.Surface, RoundedCornerShape(23.dp))
-                        .border(1.dp, FennColors.Border, RoundedCornerShape(23.dp))
                         .padding(horizontal = 8.dp, vertical = 7.dp)
                 ) {
                     BasicTextField(
@@ -898,30 +890,6 @@ fun ChatScreen(
                     }
                 }
 
-                if (messages.isEmpty()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 11.dp, bottom = 5.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        HomeSuggestionCard(
-                            title = "Coding",
-                            subtitle = "Build something",
-                            symbol = "</>",
-                            modifier = Modifier.weight(1f),
-                            onClick = { viewModel.askAI("Help me with a coding project.") }
-                        )
-                        HomeSuggestionCard(
-                            title = "Explore",
-                            subtitle = "Discover something",
-                            symbol = "↗",
-                            modifier = Modifier.weight(1f),
-                            onClick = { viewModel.askAI("Help me explore an interesting topic.") }
-                        )
-                    }
-                }
-
                 Text(
                     "Fenn can make mistakes. Check important information.",
                     modifier = Modifier
@@ -962,49 +930,6 @@ fun ChatScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun HomeSuggestionCard(
-    title: String,
-    subtitle: String,
-    symbol: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = modifier
-            .height(64.dp)
-            .background(FennColors.Surface, RoundedCornerShape(16.dp))
-            .border(1.dp, FennColors.Border, RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 13.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                title,
-                color = FennColors.Ink,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(Modifier.height(3.dp))
-            Text(
-                subtitle,
-                color = FennColors.Muted,
-                fontSize = 10.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        Text(
-            symbol,
-            color = FennColors.Ember,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold
-        )
     }
 }
 
