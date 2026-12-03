@@ -492,7 +492,7 @@ fun ChatScreen(
                             NavigationDrawerItem(
                                 label = {
                                     Column {
-                                        Text("Room ${fennRoom.code}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                        Text("Room ${fennRoom?.code.orEmpty()}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                         Text("Open shared conversation", fontSize = 11.sp, color = FennColors.Muted)
                                     }
                                 },
