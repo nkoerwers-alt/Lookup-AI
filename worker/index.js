@@ -819,6 +819,12 @@ async function handleRoomRequest(request, env, path, url) {
     return json({ participantKey, snapshot: await roomSnapshot(env, code, participantKey) });
   }
 
+  const roomState = await env.DB.prepare("SELECT code, expires_at, abandoned_at FROM fenn_rooms WHERE code = ?").bind(code).first();
+  if (!roomState || (roomState.expires_at && roomState.expires_at <= now) ||
+      (roomState.abandoned_at && roomState.abandoned_at + ROOM_ABANDON_SECONDS <= now)) {
+    return json({ error: "This room has expired or does not exist." }, 404);
+  }
+
   const participantKey = url.searchParams.get("participantKey") || "";
   if (!/^[a-f0-9-]{16,80}$/i.test(participantKey)) {
     return json({ error: "Join this room first." }, 401);
