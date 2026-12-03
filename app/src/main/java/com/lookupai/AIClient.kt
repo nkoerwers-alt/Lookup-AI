@@ -35,7 +35,15 @@ data class FennAccount(
 
 
 data class FennRoomParticipant(val name: String, val online: Boolean, val me: Boolean)
-data class FennRoomMessage(val id: String, val sender: String, val content: String, val createdAt: Long)
+data class FennRoomMessage(
+    val id: String,
+    val sender: String,
+    val content: String,
+    val createdAt: Long,
+    val type: String = "user",
+    val replyToName: String? = null,
+    val isMine: Boolean = false
+)
 data class FennRoomSnapshot(val code: String, val expiresAt: Long, val participants: List<FennRoomParticipant>, val messages: List<FennRoomMessage>)
 data class FennRoomJoinResult(val participantKey: String, val snapshot: FennRoomSnapshot)
 
@@ -601,7 +609,15 @@ object AIClient {
             },
             messages = List(messages.length()) { i ->
                 val item = messages.getJSONObject(i)
-                FennRoomMessage(item.optString("id", i.toString()), item.optString("sender", "Guest"), item.optString("content", ""), item.optLong("createdAt"))
+                FennRoomMessage(
+                    id = item.optString("id", i.toString()),
+                    sender = item.optString("sender", "Guest"),
+                    content = item.optString("content", ""),
+                    createdAt = item.optLong("createdAt"),
+                    type = item.optString("type", "user"),
+                    replyToName = item.optString("replyToName").takeIf { it.isNotBlank() && it != "null" },
+                    isMine = item.optBoolean("isMine", false)
+                )
             }
         )
     }
