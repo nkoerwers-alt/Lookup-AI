@@ -278,7 +278,7 @@ async function groqVision(env, messages) {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        model: "qwen/qwen3.8-27b",
+        model: "qwen/qwen3.6-27b",
         messages,
         temperature: 0.6,
         max_completion_tokens: 2048
