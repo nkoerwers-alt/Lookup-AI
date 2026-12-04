@@ -285,12 +285,29 @@ object AIClient {
 
     private suspend fun encodeImage(uri: Uri): String = withContext(Dispatchers.IO) {
         val resolver = appContext.contentResolver
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            ?: throw Exception("Could not open this photo.")
 
+        // Read once. Some photo-picker providers expose an asset descriptor
+        // even when openInputStream() returns null.
+        val photoBytes = try {
+            resolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: resolver.openAssetFileDescriptor(uri, "r")?.use { descriptor ->
+                    descriptor.createInputStream().use { it.readBytes() }
+                }
+        } catch (error: SecurityException) {
+            throw Exception("Fenn no longer has permission to read this photo. Please select it again.")
+        } catch (error: Exception) {
+            throw Exception("Could not read the selected photo. Please choose it again.")
+        } ?: throw Exception("The photo picker did not provide readable image data. Please select the photo again.")
+
+        if (photoBytes.isEmpty()) throw Exception("The selected photo is empty. Please choose another one.")
+        if (photoBytes.size > 25 * 1024 * 1024) {
+            throw Exception("This photo is too large to process. Choose a smaller image.")
+        }
+
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(photoBytes, 0, photoBytes.size, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
-            throw Exception("This photo could not be read.")
+            throw Exception("This file is not a readable image. Choose a JPG, PNG, or WebP photo.")
         }
 
         val options = BitmapFactory.Options()
@@ -299,10 +316,8 @@ object AIClient {
             sampleSize *= 2
         }
         options.inSampleSize = sampleSize
-
-        val bitmap = resolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, options)
-        } ?: throw Exception("Could not decode this photo.")
+        val bitmap = BitmapFactory.decodeByteArray(photoBytes, 0, photoBytes.size, options)
+            ?: throw Exception("Android could not decode this photo. Please choose another image.")
 
         try {
             val output = ByteArrayOutputStream()
@@ -312,7 +327,7 @@ object AIClient {
                 bitmap.compress(Bitmap.CompressFormat.JPEG, 60, output)
             }
             if (output.size() > 4 * 1024 * 1024) {
-                throw Exception("This photo is too large. Choose a smaller image.")
+                throw Exception("This photo is too large after compression. Choose a smaller image.")
             }
             "data:image/jpeg;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
         } finally {
