@@ -50,6 +50,7 @@ fun ChatScreen(
     val authState by viewModel.authState.collectAsState()
     val account by viewModel.account.collectAsState()
     val webSearch by viewModel.webSearch.collectAsState()
+    val thinkingMode by viewModel.thinkingMode.collectAsState()
     val fennRoom by viewModel.fennRoom.collectAsState()
     val roomLoading by viewModel.roomLoading.collectAsState()
     val roomError by viewModel.roomError.collectAsState()
@@ -62,6 +63,7 @@ fun ChatScreen(
     var historyCategory by remember { mutableStateOf("Chats") }
     var signingIn by remember { mutableStateOf(false) }
     var loginError by remember { mutableStateOf<String?>(null) }
+    var thinkingMenuExpanded by remember { mutableStateOf(false) }
 
     val listState = rememberLazyListState()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -811,6 +813,92 @@ fun ChatScreen(
                             }
                         }
                     )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box {
+                            Row(
+                                modifier = Modifier
+                                    .background(
+                                        FennColors.SurfaceHigh.copy(alpha = 0.72f),
+                                        RoundedCornerShape(11.dp)
+                                    )
+                                    .clickable(enabled = !loading) {
+                                        thinkingMenuExpanded = true
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    thinkingMode.symbol,
+                                    color = FennColors.Ember,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(Modifier.width(7.dp))
+                                Text(
+                                    "${thinkingMode.label} thinking",
+                                    color = FennColors.Ink,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Spacer(Modifier.width(5.dp))
+                                Text("⌄", color = FennColors.Muted, fontSize = 12.sp)
+                            }
+
+                            DropdownMenu(
+                                expanded = thinkingMenuExpanded,
+                                onDismissRequest = { thinkingMenuExpanded = false },
+                                containerColor = FennColors.SurfaceHigh
+                            ) {
+                                FennThinkingMode.entries.forEach { mode ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Column {
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    Text(
+                                                        mode.symbol,
+                                                        color = FennColors.Ember,
+                                                        fontSize = 16.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                    Spacer(Modifier.width(9.dp))
+                                                    Text(
+                                                        "${mode.label} thinking",
+                                                        color = FennColors.Ink,
+                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.SemiBold
+                                                    )
+                                                }
+                                                Text(
+                                                    mode.description,
+                                                    color = FennColors.Muted,
+                                                    fontSize = 11.sp
+                                                )
+                                            }
+                                        },
+                                        onClick = {
+                                            viewModel.setThinkingMode(mode)
+                                            thinkingMenuExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            "REASONING",
+                            color = FennColors.Muted.copy(alpha = 0.55f),
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.sp
+                        )
+                    }
 
                     Row(
                         modifier = Modifier
