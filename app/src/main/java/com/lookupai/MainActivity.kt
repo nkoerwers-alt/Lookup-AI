@@ -8,6 +8,16 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.CustomCredential
@@ -32,6 +42,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        CrashDiagnostics.install(applicationContext)
         AIClient.initialize(applicationContext)
         credentialManager = CredentialManager.create(this)
 
@@ -46,26 +57,56 @@ class MainActivity : ComponentActivity() {
         window.decorView.systemUiVisibility = 0
 
         setContent {
-            MaterialTheme {
-                ChatScreen(
-                    viewModel = viewModel,
-                    onGoogleSignIn = {
-                        signInWithGoogle(viewModel)
-                    },
-                    onSignOut = {
-                        lifecycleScope.launch {
-                            try {
-                                credentialManager.clearCredentialState(
-                                    androidx.credentials.ClearCredentialStateRequest()
-                                )
-                            } catch (_: Exception) {
-                                // Continue with local sign-out.
-                            }
+            val clipboard = LocalClipboardManager.current
+            var crashReport by remember {
+                mutableStateOf(CrashDiagnostics.read(applicationContext))
+            }
 
-                            viewModel.signOut()
+            MaterialTheme {
+                androidx.compose.foundation.layout.Box {
+                    ChatScreen(
+                        viewModel = viewModel,
+                        onGoogleSignIn = { signInWithGoogle(viewModel) },
+                        onSignOut = {
+                            lifecycleScope.launch {
+                                try {
+                                    credentialManager.clearCredentialState(
+                                        androidx.credentials.ClearCredentialStateRequest()
+                                    )
+                                } catch (_: Exception) {
+                                    // Continue with local sign-out.
+                                }
+                                viewModel.signOut()
+                            }
                         }
+                    )
+
+                    if (!crashReport.isNullOrBlank()) {
+                        AlertDialog(
+                            onDismissRequest = {
+                                CrashDiagnostics.clear(applicationContext)
+                                crashReport = null
+                            },
+                            title = { Text("Fenn crash report") },
+                            text = {
+                                Text(crashReport.orEmpty(), maxLines = 12, overflow = TextOverflow.Ellipsis)
+                            },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    clipboard.setText(AnnotatedString(crashReport.orEmpty()))
+                                    CrashDiagnostics.clear(applicationContext)
+                                    crashReport = null
+                                }) { Text("Copy report") }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = {
+                                    CrashDiagnostics.clear(applicationContext)
+                                    crashReport = null
+                                }) { Text("Close") }
+                            }
+                        )
                     }
-                )
+                }
             }
         }
     }
