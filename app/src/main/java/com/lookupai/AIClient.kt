@@ -10,6 +10,22 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
+enum class FennThinkingMode(
+    val label: String,
+    val symbol: String,
+    val effort: String,
+    val description: String
+) {
+    FAST("Fast", "ϟ", "low", "Quick responses"),
+    MEDIUM("Medium", "◈", "medium", "Balanced reasoning"),
+    HARD("Hard", "✧", "high", "Deeper reasoning");
+
+    companion object {
+        fun fromStored(value: String?): FennThinkingMode =
+            entries.firstOrNull { it.name == value } ?: MEDIUM
+    }
+}
+
 data class AIReply(
     val answer: String,
     val conversationId: String
@@ -60,6 +76,7 @@ object AIClient {
     private const val EMAIL_KEY = "account_email"
     private const val NAME_KEY = "account_name"
     private const val PICTURE_KEY = "account_picture"
+    private const val THINKING_MODE_KEY = "thinking_mode"
 
     private lateinit var appContext: Context
 
@@ -72,6 +89,13 @@ object AIClient {
 
     fun isGuest(): Boolean =
         preferences().getBoolean(GUEST_KEY, false)
+
+    fun getThinkingMode(): FennThinkingMode =
+        FennThinkingMode.fromStored(preferences().getString(THINKING_MODE_KEY, FennThinkingMode.MEDIUM.name))
+
+    fun saveThinkingMode(mode: FennThinkingMode) {
+        preferences().edit().putString(THINKING_MODE_KEY, mode.name).apply()
+    }
 
     fun isSignedIn(): Boolean =
         !preferences().getString(TOKEN_KEY, null).isNullOrBlank()
@@ -258,13 +282,15 @@ object AIClient {
         question: String,
         conversationId: String,
         previousMessages: List<ChatMessage> = emptyList(),
-        webSearch: Boolean = false
+        webSearch: Boolean = false,
+        thinkingMode: FennThinkingMode = getThinkingMode()
     ): AIReply {
 
         val body = JSONObject().apply {
             put("question", question)
             put("conversationId", conversationId)
             put("webSearch", webSearch)
+            put("thinkingMode", thinkingMode.effort)
 
             if (isGuest()) {
                 put(
@@ -668,8 +694,15 @@ object AIClient {
         return parseRoomSnapshot(JSONObject(result.second))
     }
 
-    suspend fun sendRoomMessage(code: String, content: String) {
-        val result = request("/rooms/" + code + "/messages?participantKey=" + roomParticipantKey(), "POST", JSONObject().put("content", content))
+    suspend fun sendRoomMessage(
+        code: String,
+        content: String,
+        thinkingMode: FennThinkingMode = getThinkingMode()
+    ) {
+        val body = JSONObject()
+            .put("content", content)
+            .put("thinkingMode", thinkingMode.effort)
+        val result = request("/rooms/" + code + "/messages?participantKey=" + roomParticipantKey(), "POST", body)
         if (result.first !in 200..299) throw Exception(errorMessage(result.second, "Could not send message.", result.first))
     }
 
