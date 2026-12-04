@@ -45,6 +45,16 @@ class ChatViewModel : ViewModel() {
     val webSearch: StateFlow<Boolean> =
         _webSearch.asStateFlow()
 
+    private val _thinkingMode =
+        MutableStateFlow(AIClient.getThinkingMode())
+    val thinkingMode: StateFlow<FennThinkingMode> =
+        _thinkingMode.asStateFlow()
+
+    fun setThinkingMode(mode: FennThinkingMode) {
+        _thinkingMode.value = mode
+        AIClient.saveThinkingMode(mode)
+    }
+
     private val _authState = MutableStateFlow(
         when {
             AIClient.isSignedIn() -> FennAuthState.GOOGLE
@@ -155,7 +165,7 @@ class ChatViewModel : ViewModel() {
         if (content.isBlank() || _roomLoading.value) return
         viewModelScope.launch {
             try {
-                AIClient.sendRoomMessage(room.code, content.trim())
+                AIClient.sendRoomMessage(room.code, content.trim(), _thinkingMode.value)
                 _fennRoom.value = AIClient.getRoom(room.code)
                 _roomError.value = null
             } catch (e: Exception) {
@@ -256,6 +266,7 @@ class ChatViewModel : ViewModel() {
 
         val previousMessages = _messages.value
         val useWebSearch = _webSearch.value
+        val selectedThinkingMode = _thinkingMode.value
 
         _messages.value = previousMessages + ChatMessage(question, true)
         _loading.value = true
@@ -268,7 +279,8 @@ class ChatViewModel : ViewModel() {
                     question = question,
                     conversationId = currentId,
                     previousMessages = previousMessages,
-                    webSearch = useWebSearch
+                    webSearch = useWebSearch,
+                    thinkingMode = selectedThinkingMode
                 )
 
                 _currentConversationId.value = response.conversationId
