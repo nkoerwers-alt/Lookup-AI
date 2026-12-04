@@ -2,6 +2,11 @@
 package com.lookupai
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.util.Base64
+import java.io.ByteArrayOutputStream
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlinx.coroutines.Dispatchers
@@ -278,19 +283,64 @@ object AIClient {
     // NORMAL FENN CHAT AND FENN WEB
     // ---------------------------------------------------------
 
+    private suspend fun encodeImage(uri: Uri): String = withContext(Dispatchers.IO) {
+        val resolver = appContext.contentResolver
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            ?: throw Exception("Could not open this photo.")
+
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            throw Exception("This photo could not be read.")
+        }
+
+        val options = BitmapFactory.Options()
+        var sampleSize = 1
+        while (bounds.outWidth / sampleSize > 1440 || bounds.outHeight / sampleSize > 1440) {
+            sampleSize *= 2
+        }
+        options.inSampleSize = sampleSize
+
+        val bitmap = resolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, options)
+        } ?: throw Exception("Could not decode this photo.")
+
+        try {
+            val output = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 78, output)
+            if (output.size() > 4 * 1024 * 1024) {
+                output.reset()
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 60, output)
+            }
+            if (output.size() > 4 * 1024 * 1024) {
+                throw Exception("This photo is too large. Choose a smaller image.")
+            }
+            "data:image/jpeg;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
     suspend fun ask(
         question: String,
         conversationId: String,
         previousMessages: List<ChatMessage> = emptyList(),
         webSearch: Boolean = false,
-        thinkingMode: FennThinkingMode = getThinkingMode()
+        thinkingMode: FennThinkingMode = getThinkingMode(),
+        imageUri: Uri? = null
     ): AIReply {
+        if (imageUri != null && (isGuest() || !isSignedIn())) {
+            throw Exception("Photo recognition is available only with a Google account.")
+        }
 
         val body = JSONObject().apply {
             put("question", question)
             put("conversationId", conversationId)
             put("webSearch", webSearch)
             put("thinkingMode", thinkingMode.effort)
+
+            if (imageUri != null) {
+                put("imageDataUrl", encodeImage(imageUri))
+            }
 
             if (isGuest()) {
                 put(
