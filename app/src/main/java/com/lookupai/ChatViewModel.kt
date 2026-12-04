@@ -2,6 +2,7 @@
 package com.lookupai
 
 import androidx.lifecycle.ViewModel
+import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -258,9 +259,20 @@ class ChatViewModel : ViewModel() {
         _error.value = null
     }
 
-    fun askAI(question: String) {
-        if (question.isBlank() || _loading.value) return
+    fun askAI(question: String, imageUri: Uri? = null) {
+        if ((question.isBlank() && imageUri == null) || _loading.value) return
         if (_authState.value == FennAuthState.SIGNED_OUT) return
+        if (imageUri != null && _authState.value != FennAuthState.GOOGLE) {
+            _error.value = "Photo recognition requires a Google account."
+            return
+        }
+
+        val actualQuestion = question.trim().ifBlank {
+            if (imageUri != null) "What is in this photo?" else ""
+        }
+        val visibleQuestion = if (imageUri != null) {
+            "📷 " + actualQuestion
+        } else actualQuestion
 
         _error.value = null
 
@@ -268,7 +280,7 @@ class ChatViewModel : ViewModel() {
         val useWebSearch = _webSearch.value
         val selectedThinkingMode = _thinkingMode.value
 
-        _messages.value = previousMessages + ChatMessage(question, true)
+        _messages.value = previousMessages + ChatMessage(visibleQuestion, true)
         _loading.value = true
 
         val currentId = _currentConversationId.value
@@ -276,11 +288,12 @@ class ChatViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 val response = AIClient.ask(
-                    question = question,
+                    question = actualQuestion,
                     conversationId = currentId,
                     previousMessages = previousMessages,
                     webSearch = useWebSearch,
-                    thinkingMode = selectedThinkingMode
+                    thinkingMode = selectedThinkingMode,
+                    imageUri = imageUri
                 )
 
                 _currentConversationId.value = response.conversationId
