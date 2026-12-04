@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
@@ -841,12 +840,7 @@ fun ChatScreen(
                                 .padding(horizontal = 10.dp, vertical = 3.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                Icons.Default.Image,
-                                contentDescription = null,
-                                tint = FennColors.Ember,
-                                modifier = Modifier.size(17.dp)
-                            )
+                            Text("▧", color = FennColors.Ember, fontSize = 17.sp)
                             Spacer(Modifier.width(7.dp))
                             Text(
                                 "Photo attached",
@@ -990,12 +984,7 @@ fun ChatScreen(
                                 enabled = !loading,
                                 modifier = Modifier.size(36.dp)
                             ) {
-                                Icon(
-                                    Icons.Default.Image,
-                                    contentDescription = "Attach photo",
-                                    tint = FennColors.Muted,
-                                    modifier = Modifier.size(19.dp)
-                                )
+                                Text("▧", color = FennColors.Muted, fontSize = 20.sp)
                             }
                         }
 
