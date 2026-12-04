@@ -232,7 +232,11 @@ async function verifyGoogleIdToken(idToken, clientId) {
   return claims;
 }
 
-async function groq(env, messages) {
+function thinkingEffort(value) {
+  return ["low", "medium", "high"].includes(value) ? value : "medium";
+}
+
+async function groq(env, messages, reasoningEffort = "medium") {
   const response = await fetch(
     "https://api.groq.com/openai/v1/chat/completions",
     {
@@ -243,7 +247,8 @@ async function groq(env, messages) {
       },
       body: JSON.stringify({
         model: "openai/gpt-oss-120b",
-        messages
+        messages,
+        reasoning_effort: thinkingEffort(reasoningEffort)
       })
     }
   );
@@ -974,7 +979,7 @@ Keep answers readable and concise unless asked for detail. If a question is
 clearly addressed to the whole group, speak to everyone.`
         },
         ...roomMessages
-      ]);
+      ], thinkingEffort(body.thinkingMode));
     } catch (error) {
       return json({ error: error.message || "Fenn could not respond right now." }, 502);
     }
@@ -1110,7 +1115,7 @@ export default {
           addWebResearch(messages, sources);
         }
 
-        const answer = await groq(env, messages);
+        const answer = await groq(env, messages, thinkingEffort(body.thinkingMode));
 
         const finalAnswer = sources.length > 0
           ? appendSources(answer, sources)
@@ -1510,7 +1515,7 @@ export default {
 
       messages.push(...orderedHistory);
 
-      const answer = await groq(env, messages);
+      const answer = await groq(env, messages, thinkingEffort(body.thinkingMode));
 
       const finalAnswer = sources.length > 0
         ? appendSources(answer, sources)
