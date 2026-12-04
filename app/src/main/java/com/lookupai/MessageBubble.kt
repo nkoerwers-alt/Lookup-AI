@@ -95,7 +95,7 @@ private fun normalizeLatex(source: String): String {
     value = Regex("""\\mathbf\{([^{}]*)\}""").replace(value) { match -> match.groupValues[1] }
     value = Regex("""\\frac\{([^{}]+)\}\{([^{}]+)\}""").replace(value) { match -> "(\${match.groupValues[1]})/(\${match.groupValues[2]})" }
     value = Regex("""\\sqrt\{([^{}]+)\}""").replace(value) { match -> "√(\${match.groupValues[1]})" }
-    value = Regex("""\\(?:begin|end)\{[^}]+}""").replace(value, "")
+    value = Regex("""\\(?:begin|end)\{[^}]+\}""").replace(value, "")
     value = Regex("""\\[a-zA-Z]+""").replace(value, "")
     value = value.replace("{", "").replace("}", "")
     value = Regex("""[ \t]*&[ \t]*=""").replace(value, "  = ")
