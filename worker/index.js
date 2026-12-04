@@ -1458,7 +1458,7 @@ export default {
 
       if (hasImage && (
         imageDataUrl.length > 6_000_000 ||
-        !/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl)
+        !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl)
       )) {
         return json({ error: "This photo is too large or uses an unsupported format." }, 413);
       }
