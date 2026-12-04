@@ -268,6 +268,37 @@ async function groq(env, messages, reasoningEffort = "medium") {
   return answer;
 }
 
+async function groqVision(env, messages) {
+  const response = await fetch(
+    "https://api.groq.com/openai/v1/chat/completions",
+    {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${env.GROQ_API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: "qwen/qwen3.8-27b",
+        messages,
+        temperature: 0.6,
+        max_completion_tokens: 2048
+      })
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error?.message || "Photo recognition is temporarily unavailable.");
+  }
+
+  const answer = data.choices?.[0]?.message?.content;
+  if (typeof answer !== "string" || !answer.trim()) {
+    throw new Error("Fenn could not read this photo. Try another image.");
+  }
+  return answer;
+}
+
 // Create the additional D1 tables used for Fenn Web.
 // These tables store usage counters and shared search results,
 // not guest conversation content.
@@ -1115,7 +1146,9 @@ export default {
           addWebResearch(messages, sources);
         }
 
-        const answer = await groq(env, messages, thinkingEffort(body.thinkingMode));
+        const answer = hasImage
+        ? await groqVision(env, messages)
+        : await groq(env, messages, thinkingEffort(body.thinkingMode));
 
         const finalAnswer = sources.length > 0
           ? appendSources(answer, sources)
@@ -1411,15 +1444,23 @@ export default {
       }
 
       const body = await request.json();
-      const question = body.question;
+      const question = typeof body.question === "string" ? body.question : "";
       const conversationId = body.conversationId;
+      const imageDataUrl = body.imageDataUrl || null;
+      const hasImage = typeof imageDataUrl === "string" && imageDataUrl.length > 0;
 
       if (
-        typeof question !== "string" ||
-        !question.trim() ||
+        (!question.trim() && !hasImage) ||
         question.length > 12000
       ) {
-        return json({ error: "Invalid question." }, 400);
+        return json({ error: "Enter a message or attach a photo." }, 400);
+      }
+
+      if (hasImage && (
+        imageDataUrl.length > 6_000_000 ||
+        !/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl)
+      )) {
+        return json({ error: "This photo is too large or uses an unsupported format." }, 413);
       }
 
       if (!validateConversationId(conversationId)) {
@@ -1450,7 +1491,7 @@ export default {
         `).bind(
           conversationId,
           userId,
-          question.trim().slice(0, 80)
+          (question.trim() || "Photo conversation").slice(0, 80)
         ).run();
       }
 
@@ -1461,7 +1502,7 @@ export default {
         crypto.randomUUID(),
         conversationId,
         "user",
-        question.trim()
+        hasImage ? (question.trim() || "[Photo attached]") : question.trim()
       ).run();
 
       const history = await env.DB.prepare(`
@@ -1503,6 +1544,23 @@ export default {
           content: item.content
         }));
 
+      if (hasImage) {
+        const latestUserMessage = [...orderedHistory].reverse()
+          .find(item => item.role === "user");
+        if (latestUserMessage) {
+          latestUserMessage.content = [
+            {
+              type: "text",
+              text: question.trim() || "Please describe this photo and explain any important details you can identify."
+            },
+            {
+              type: "image_url",
+              image_url: { url: imageDataUrl }
+            }
+          ];
+        }
+      }
+
       let sources = [];
 
       if (body.webSearch === true) {
@@ -1531,7 +1589,7 @@ export default {
         finalAnswer
       ).run();
 
-      await saveMemories(env, userId, question);
+      if (question.trim()) await saveMemories(env, userId, question);
 
       return json({
         answer: finalAnswer,
