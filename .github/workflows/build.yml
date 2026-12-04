@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - feature/fenn-room
+      - feature/google-photo-recognition
 
 permissions:
   contents: write
