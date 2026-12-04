@@ -153,6 +153,21 @@ private fun FormattedText(text: String, color: Color) {
     }
 }
 
+private fun splitLongLine(line: String, maxChars: Int = 420): List<String> {
+    if (line.length <= maxChars) return listOf(line)
+    val pieces = mutableListOf<String>()
+    var start = 0
+    while (start < line.length) {
+        val limit = (start + maxChars).coerceAtMost(line.length)
+        val breakAt = if (limit < line.length) {
+            line.lastIndexOf(' ', limit).takeIf { it > start + maxChars / 2 } ?: limit
+        } else limit
+        pieces.add(line.substring(start, breakAt).trim())
+        start = if (breakAt < line.length && line[breakAt] == ' ') breakAt + 1 else breakAt
+    }
+    return pieces.filter { it.isNotEmpty() }
+}
+
 @Composable
 private fun FormattedParagraphs(text: String, color: Color) {
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
