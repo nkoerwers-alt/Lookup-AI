@@ -285,10 +285,23 @@ class ChatViewModel : ViewModel() {
 
                 _currentConversationId.value = response.conversationId
 
-                _messages.value += ChatMessage(
-                    text = response.answer,
+                // Add the assistant bubble immediately, then reveal the answer
+                // in small batches so long responses do not arrive as one huge layout pass.
+                val assistantIndex = _messages.value.size
+                _messages.value = _messages.value + ChatMessage(
+                    text = "",
                     isUser = false
                 )
+
+                response.answer.chunked(48).forEach { chunk ->
+                    val updated = _messages.value.toMutableList()
+                    val current = updated.getOrNull(assistantIndex)
+                    if (current != null && !current.isUser) {
+                        updated[assistantIndex] = current.copy(text = current.text + chunk)
+                        _messages.value = updated
+                    }
+                    delay(28)
+                }
 
                 if (_authState.value == FennAuthState.GOOGLE) {
                     loadConversations()
