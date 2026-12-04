@@ -128,9 +128,11 @@ fun MessageBubble(message: ChatMessage) {
                 Text("Fenn", color = FennColors.Ember, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp)
                 Spacer(Modifier.height(7.dp))
             }
-            splitMessage(message.text).forEach { part ->
-                if (part.isCode) CodeBlockView(part.content, part.language)
-                else FormattedText(part.content, FennColors.Ink)
+            if (message.text.isNotBlank()) {
+                splitMessage(message.text).forEach { part ->
+                    if (part.isCode) CodeBlockView(part.content, part.language)
+                    else FormattedText(part.content, FennColors.Ink)
+                }
             }
             if (!message.isUser) {
                 Spacer(Modifier.height(8.dp))
@@ -172,32 +174,65 @@ private fun splitLongLine(line: String, maxChars: Int = 420): List<String> {
 private fun FormattedParagraphs(text: String, color: Color) {
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         text.lines().forEach { line ->
-            val heading = Regex("""^(#{1,3})\s+(.+)$""").find(line)
-            val bullet = Regex("""^\s*[-*+]\s+(.+)$""").find(line)
-            val numbered = Regex("""^\s*\d+[.)]\s+(.+)$""").find(line)
+            val heading = Regex("""^(#{1,3})\\s+(.+)$""").find(line)
+            val bullet = Regex("""^\\s*[-*+]\\s+(.+)$""").find(line)
+            val numbered = Regex("""^\\s*\\d+[.)]\\s+(.+)$""").find(line)
+
             when {
                 heading != null -> {
                     val level = heading.groupValues[1].length
-                    Text(
-                        formatInline(heading.groupValues[2]),
-                        color = color,
-                        fontSize = when (level) { 1 -> 23.sp; 2 -> 20.sp; else -> 18.sp },
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 29.sp
-                    )
+                    splitLongLine(heading.groupValues[2], 320).forEach { safeLine ->
+                        Text(
+                            formatInline(safeLine),
+                            color = color,
+                            fontSize = when (level) { 1 -> 23.sp; 2 -> 20.sp; else -> 18.sp },
+                            fontWeight = FontWeight.Bold,
+                            lineHeight = 29.sp
+                        )
+                    }
                 }
-                bullet != null -> Row(verticalAlignment = Alignment.Top) {
-                    Text("•  ", color = FennColors.Ember, fontSize = 15.sp)
-                    Text(formatInline(bullet.groupValues[1]), color = color, fontSize = 15.sp, lineHeight = 23.sp)
+                bullet != null -> {
+                    splitLongLine(bullet.groupValues[1], 320).forEachIndexed { index, safeLine ->
+                        Row(verticalAlignment = Alignment.Top) {
+                            Text(
+                                if (index == 0) "•  " else "   ",
+                                color = FennColors.Ember,
+                                fontSize = 15.sp
+                            )
+                            Text(
+                                formatInline(safeLine),
+                                color = color,
+                                fontSize = 15.sp,
+                                lineHeight = 23.sp
+                            )
+                        }
+                    }
                 }
-                numbered != null -> Text(formatInline(line.trim()), color = color, fontSize = 15.sp, lineHeight = 23.sp)
+                numbered != null -> {
+                    splitLongLine(line.trim(), 320).forEach { safeLine ->
+                        Text(
+                            formatInline(safeLine),
+                            color = color,
+                            fontSize = 15.sp,
+                            lineHeight = 23.sp
+                        )
+                    }
+                }
                 line.isBlank() -> Spacer(Modifier.height(4.dp))
-                else -> Text(formatInline(line), color = color, fontSize = 15.sp, lineHeight = 23.sp)
+                else -> {
+                    splitLongLine(line, 320).forEach { safeLine ->
+                        Text(
+                            formatInline(safeLine),
+                            color = color,
+                            fontSize = 15.sp,
+                            lineHeight = 23.sp
+                        )
+                    }
+                }
             }
         }
     }
 }
-
 @Composable
 private fun MathBlockView(source: String) {
     val math = normalizeLatex(source)
