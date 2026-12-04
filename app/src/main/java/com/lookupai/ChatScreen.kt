@@ -69,11 +69,20 @@ fun ChatScreen(
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(messages.size, messages.lastOrNull()?.text?.length, loading) {
+    // Scroll when a new message arrives and only occasionally while a long
+    // answer grows. Avoid triggering a full scroll/layout pass for every update.
+    val visibleTextLength = messages.lastOrNull()?.text?.length ?: 0
+    LaunchedEffect(messages.size, visibleTextLength / 320, loading) {
         if (messages.isNotEmpty()) {
-            listState.scrollToItem(
-                if (loading && messages.last().isUser) messages.size else messages.lastIndex
-            )
+            val targetIndex = if (loading && messages.last().isUser) {
+                messages.size
+            } else {
+                messages.lastIndex
+            }
+            val lastVisibleIndex = listState.layoutInfo.totalItemsCount - 1
+            if (targetIndex >= 0 && lastVisibleIndex >= 0) {
+                listState.scrollToItem(targetIndex.coerceAtMost(lastVisibleIndex))
+            }
         }
     }
 
