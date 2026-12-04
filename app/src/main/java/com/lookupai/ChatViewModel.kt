@@ -7,6 +7,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import java.util.UUID
 
 enum class FennAuthState {
@@ -42,6 +45,16 @@ class ChatViewModel : ViewModel() {
     val webSearch: StateFlow<Boolean> =
         _webSearch.asStateFlow()
 
+    private val _thinkingMode =
+        MutableStateFlow(AIClient.getThinkingMode())
+    val thinkingMode: StateFlow<FennThinkingMode> =
+        _thinkingMode.asStateFlow()
+
+    fun setThinkingMode(mode: FennThinkingMode) {
+        _thinkingMode.value = mode
+        AIClient.saveThinkingMode(mode)
+    }
+
     private val _authState = MutableStateFlow(
         when {
             AIClient.isSignedIn() -> FennAuthState.GOOGLE
@@ -55,9 +68,148 @@ class ChatViewModel : ViewModel() {
     private val _account = MutableStateFlow(AIClient.getAccount())
     val account: StateFlow<FennAccount?> = _account.asStateFlow()
 
+
+
+    private val _fennRoom = MutableStateFlow<FennRoomSnapshot?>(null)
+    val fennRoom: StateFlow<FennRoomSnapshot?> = _fennRoom.asStateFlow()
+    private val _roomLoading = MutableStateFlow(false)
+    val roomLoading: StateFlow<Boolean> = _roomLoading.asStateFlow()
+    private val _roomError = MutableStateFlow<String?>(null)
+    val roomError: StateFlow<String?> = _roomError.asStateFlow()
+    private var roomPollingJob: Job? = null
+    private val _roomHistory = MutableStateFlow<List<FennRoomSummary>>(emptyList())
+    val roomHistory: StateFlow<List<FennRoomSummary>> = _roomHistory.asStateFlow()
+
+    fun loadRoomHistory() {
+        viewModelScope.launch {
+            try {
+                _roomHistory.value = AIClient.listRooms()
+            } catch (e: Exception) {
+                _roomError.value = e.message ?: "Could not load room history."
+            }
+        }
+    }
+
+    fun openFennRoom(code: String) {
+        if (_roomLoading.value) return
+        _roomLoading.value = true
+        _roomError.value = null
+        viewModelScope.launch {
+            try {
+                _fennRoom.value = AIClient.joinRoom(code).snapshot
+                AIClient.saveActiveRoomCode(code)
+                startRoomPolling()
+            } catch (e: Exception) {
+                _roomError.value = e.message ?: "Could not open this room."
+            } finally {
+                _roomLoading.value = false
+            }
+        }
+    }
+
+    fun createFennRoom() {
+        if (_roomLoading.value || _authState.value != FennAuthState.GOOGLE) return
+        _roomLoading.value = true
+        _roomError.value = null
+        viewModelScope.launch {
+            try {
+                _fennRoom.value = AIClient.createRoom().snapshot
+                AIClient.saveActiveRoomCode(_fennRoom.value!!.code)
+                startRoomPolling()
+                loadRoomHistory()
+            } catch (e: Exception) {
+                _roomError.value = e.message ?: "Could not create room."
+            } finally { _roomLoading.value = false }
+        }
+    }
+
+    fun joinFennRoom(code: String) {
+        if (_roomLoading.value) return
+        _roomLoading.value = true
+        _roomError.value = null
+        viewModelScope.launch {
+            try {
+                _fennRoom.value = AIClient.joinRoom(code).snapshot
+                AIClient.saveActiveRoomCode(_fennRoom.value!!.code)
+                startRoomPolling()
+                loadRoomHistory()
+            } catch (e: Exception) {
+                _roomError.value = e.message ?: "Could not join room."
+            } finally { _roomLoading.value = false }
+        }
+    }
+
+    private fun startRoomPolling() {
+        roomPollingJob?.cancel()
+        roomPollingJob = viewModelScope.launch {
+            var heartbeat = 0
+            while (isActive) {
+                val current = _fennRoom.value ?: break
+                try {
+                    _fennRoom.value = AIClient.getRoom(current.code)
+                    heartbeat++
+                    if (heartbeat >= 5) {
+                        AIClient.heartbeatRoom(current.code)
+                        heartbeat = 0
+                    }
+                } catch (e: Exception) {
+                    _roomError.value = e.message ?: "Room connection lost."
+                }
+                delay(3000)
+            }
+        }
+    }
+
+    fun sendFennRoomMessage(content: String) {
+        val room = _fennRoom.value ?: return
+        if (content.isBlank() || _roomLoading.value) return
+        viewModelScope.launch {
+            try {
+                AIClient.sendRoomMessage(room.code, content.trim(), _thinkingMode.value)
+                _fennRoom.value = AIClient.getRoom(room.code)
+                _roomError.value = null
+            } catch (e: Exception) {
+                _roomError.value = e.message ?: "Could not send message."
+            }
+        }
+    }
+
+    fun leaveFennRoom(onComplete: () -> Unit = {}) {
+        val room = _fennRoom.value
+        roomPollingJob?.cancel()
+        roomPollingJob = null
+        viewModelScope.launch {
+            try { if (room != null) AIClient.leaveRoom(room.code) } catch (_: Exception) { }
+            _fennRoom.value = null
+            AIClient.clearActiveRoomCode()
+            _roomError.value = null
+            loadRoomHistory()
+            onComplete()
+        }
+    }
+
+    fun clearFennRoomError() { _roomError.value = null }
+
+
     init {
         if (_authState.value == FennAuthState.GOOGLE) {
             loadConversations()
+        }
+        restoreFennRoom()
+        loadRoomHistory()
+    }
+
+    private fun restoreFennRoom() {
+        val savedCode = AIClient.getActiveRoomCode() ?: return
+        viewModelScope.launch {
+            try {
+                val restored = AIClient.getRoom(savedCode)
+                _fennRoom.value = restored
+                _roomError.value = null
+                startRoomPolling()
+            } catch (e: Exception) {
+                _roomError.value = e.message ?: "Could not restore your room."
+            }
         }
     }
 
@@ -114,6 +266,7 @@ class ChatViewModel : ViewModel() {
 
         val previousMessages = _messages.value
         val useWebSearch = _webSearch.value
+        val selectedThinkingMode = _thinkingMode.value
 
         _messages.value = previousMessages + ChatMessage(question, true)
         _loading.value = true
@@ -126,15 +279,31 @@ class ChatViewModel : ViewModel() {
                     question = question,
                     conversationId = currentId,
                     previousMessages = previousMessages,
-                    webSearch = useWebSearch
+                    webSearch = useWebSearch,
+                    thinkingMode = selectedThinkingMode
                 )
 
                 _currentConversationId.value = response.conversationId
 
-                _messages.value += ChatMessage(
-                    text = response.answer,
+                // Add the assistant bubble immediately, then reveal the answer
+                // in small batches so long responses do not arrive as one huge layout pass.
+                val assistantIndex = _messages.value.size
+                _messages.value = _messages.value + ChatMessage(
+                    text = "",
                     isUser = false
                 )
+
+                val visibleAnswer = StringBuilder()
+                response.answer.chunked(320).forEach { chunk ->
+                    visibleAnswer.append(chunk)
+                    val updated = _messages.value.toMutableList()
+                    val current = updated.getOrNull(assistantIndex)
+                    if (current != null && !current.isUser) {
+                        updated[assistantIndex] = current.copy(text = visibleAnswer.toString())
+                        _messages.value = updated
+                    }
+                    delay(75)
+                }
 
                 if (_authState.value == FennAuthState.GOOGLE) {
                     loadConversations()

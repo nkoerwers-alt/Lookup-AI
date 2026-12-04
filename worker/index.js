@@ -232,7 +232,11 @@ async function verifyGoogleIdToken(idToken, clientId) {
   return claims;
 }
 
-async function groq(env, messages) {
+function thinkingEffort(value) {
+  return ["low", "medium", "high"].includes(value) ? value : "medium";
+}
+
+async function groq(env, messages, reasoningEffort = "medium") {
   const response = await fetch(
     "https://api.groq.com/openai/v1/chat/completions",
     {
@@ -243,7 +247,8 @@ async function groq(env, messages) {
       },
       body: JSON.stringify({
         model: "openai/gpt-oss-120b",
-        messages
+        messages,
+        reasoning_effort: thinkingEffort(reasoningEffort)
       })
     }
   );
@@ -698,6 +703,326 @@ function validateGuestHistory(history, question) {
   });
 }
 
+
+
+const ROOM_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const ROOM_MAX_AGE = 24 * 60 * 60;
+const ROOM_ABANDON_SECONDS = 5 * 60;
+const ROOM_PRESENCE_SECONDS = 75;
+
+function roomCode() {
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, b => ROOM_CODE_CHARS[b % ROOM_CODE_CHARS.length]).join("");
+}
+
+function bearer(request) {
+  const value = request.headers.get("Authorization") || "";
+  return value.startsWith("Bearer ") ? value.slice(7) : "";
+}
+
+let roomMessageSchemaPromise = null;
+
+async function ensureRoomMessageColumns(env) {
+  if (!roomMessageSchemaPromise) {
+    roomMessageSchemaPromise = (async () => {
+      const columns = await env.DB.prepare("PRAGMA table_info(fenn_room_messages)").all();
+      const names = new Set((columns.results || []).map(column => column.name));
+      if (!names.has("message_type")) {
+        await env.DB.prepare("ALTER TABLE fenn_room_messages ADD COLUMN message_type TEXT NOT NULL DEFAULT 'user'").run();
+      }
+      if (!names.has("reply_to_name")) {
+        await env.DB.prepare("ALTER TABLE fenn_room_messages ADD COLUMN reply_to_name TEXT").run();
+      }
+    })();
+  }
+
+  try {
+    await roomMessageSchemaPromise;
+  } catch (error) {
+    roomMessageSchemaPromise = null;
+    throw error;
+  }
+}
+
+async function roomSnapshot(env, code, participantKey) {
+  const now = Math.floor(Date.now() / 1000);
+  const room = await env.DB.prepare(
+    "SELECT code, created_at, expires_at, abandoned_at FROM fenn_rooms WHERE code = ?"
+  ).bind(code).first();
+
+  if (!room || (room.expires_at && room.expires_at <= now) ||
+      (room.abandoned_at && room.abandoned_at + ROOM_ABANDON_SECONDS <= now)) {
+    return null;
+  }
+
+  const me = await env.DB.prepare(
+    "SELECT id FROM fenn_room_participants WHERE room_code = ? AND participant_key = ? AND left_at IS NULL"
+  ).bind(code, participantKey).first();
+
+  if (!me) return { forbidden: true };
+
+  const participants = await env.DB.prepare(
+    "SELECT participant_key, display_name, joined_at, last_seen, left_at FROM fenn_room_participants WHERE room_code = ? ORDER BY joined_at ASC"
+  ).bind(code).all();
+
+  const messages = await env.DB.prepare(
+    "SELECT id, participant_id, sender_name, content, created_at, message_type, reply_to_name FROM fenn_room_messages WHERE room_code = ? ORDER BY created_at DESC, rowid DESC LIMIT 100"
+  ).bind(code).all();
+
+  return {
+    room: {
+      code: room.code,
+      createdAt: room.created_at,
+      expiresAt: room.expires_at,
+      abandonedAt: room.abandoned_at
+    },
+    participants: (participants.results || []).map(p => ({
+      name: p.display_name,
+      joinedAt: p.joined_at,
+      online: !p.left_at && p.last_seen >= now - ROOM_PRESENCE_SECONDS,
+      me: p.participant_key === participantKey
+    })),
+    messages: (messages.results || []).reverse().map(m => ({
+      id: m.id,
+      sender: m.sender_name,
+      senderId: m.participant_id,
+      isMine: m.participant_id === me.id,
+      type: m.message_type || "user",
+      replyToName: m.reply_to_name || null,
+      content: m.content,
+      createdAt: m.created_at
+    }))
+  };
+}
+
+async function handleRoomRequest(request, env, path, url) {
+  await ensureRoomMessageColumns(env);
+  const now = Math.floor(Date.now() / 1000);
+  const token = bearer(request);
+  const userId = token ? await verifyToken(token, env.SESSION_SECRET) : null;
+
+  if (path === "/rooms" && request.method === "GET") {
+    const participantKey = url.searchParams.get("participantKey") || "";
+    if (!/^[a-f0-9-]{16,80}$/i.test(participantKey)) {
+      return json({ error: "Invalid participant key." }, 400);
+    }
+
+    const rooms = await env.DB.prepare(`
+      SELECT DISTINCT r.code, r.created_at, r.expires_at, r.creator_id
+      FROM fenn_rooms r
+      LEFT JOIN fenn_room_participants p ON p.room_code = r.code
+      WHERE (r.creator_id = ? OR p.participant_key = ?)
+        AND r.expires_at > ?
+        AND (r.abandoned_at IS NULL OR r.abandoned_at > ?)
+      ORDER BY r.created_at DESC
+      LIMIT 50
+    `).bind(userId || "", participantKey, now, now - ROOM_ABANDON_SECONDS).all();
+
+    return json({
+      rooms: (rooms.results || []).map(room => ({
+        code: room.code,
+        createdAt: room.created_at,
+        expiresAt: room.expires_at,
+        isCreator: !!userId && room.creator_id === userId
+      }))
+    });
+  }
+
+  if (path === "/rooms/create" && request.method === "POST") {
+    if (!userId || !userId.startsWith("google_")) {
+      return json({ error: "Sign in with Google to create a room." }, 401);
+    }
+    const body = await request.json();
+    const participantKey = String(body.participantKey || "");
+    const displayName = String(body.displayName || "Fenn user").slice(0, 40);
+    if (!/^[a-f0-9-]{16,80}$/i.test(participantKey)) {
+      return json({ error: "Invalid participant key." }, 400);
+    }
+    let code = "";
+    for (let attempt = 0; attempt < 8; attempt++) {
+      code = roomCode();
+      const exists = await env.DB.prepare("SELECT code FROM fenn_rooms WHERE code = ?").bind(code).first();
+      if (!exists) break;
+      code = "";
+    }
+    if (!code) return json({ error: "Could not create a room. Try again." }, 503);
+    const created = await env.DB.prepare(`
+      INSERT INTO fenn_rooms (code, creator_id, created_at, expires_at, abandoned_at, plan)
+      SELECT ?, ?, ?, ?, NULL, 'free'
+      WHERE (
+        SELECT COUNT(*) FROM fenn_rooms
+        WHERE creator_id = ?
+          AND expires_at > ?
+          AND (abandoned_at IS NULL OR abandoned_at > ?)
+      ) < 2
+    `).bind(
+      code, userId, now, now + ROOM_MAX_AGE,
+      userId, now, now - ROOM_ABANDON_SECONDS
+    ).run();
+
+    if ((created.meta?.changes || 0) === 0) {
+      return json({
+        error: "You can have up to 2 active rooms at a time. Leave or wait for one to expire before creating another."
+      }, 409);
+    }
+    await env.DB.prepare(
+      "INSERT INTO fenn_room_participants (id, room_code, participant_key, display_name, joined_at, last_seen, left_at) VALUES (?, ?, ?, ?, ?, ?, NULL)"
+    ).bind(crypto.randomUUID(), code, participantKey, displayName, now, now).run();
+    return json({ participantKey, snapshot: await roomSnapshot(env, code, participantKey) });
+  }
+
+  const match = path.match(/^\/rooms\/([A-HJ-NP-Z2-9]{6})(?:\/(join|heartbeat|leave|messages))?$/);
+  if (!match) return null;
+  const code = match[1];
+  const action = match[2] || "snapshot";
+
+  if (action === "join" && request.method === "POST") {
+    const body = await request.json();
+    const participantKey = String(body.participantKey || "");
+    const displayName = String(body.displayName || "Guest").trim().slice(0, 40) || "Guest";
+    if (!/^[a-f0-9-]{16,80}$/i.test(participantKey)) {
+      return json({ error: "Invalid participant key." }, 400);
+    }
+    const room = await env.DB.prepare("SELECT code, expires_at, abandoned_at FROM fenn_rooms WHERE code = ?").bind(code).first();
+    if (!room || (room.expires_at && room.expires_at <= now) ||
+        (room.abandoned_at && room.abandoned_at + ROOM_ABANDON_SECONDS <= now)) {
+      return json({ error: "This room has expired or does not exist." }, 404);
+    }
+    await env.DB.prepare(
+      "INSERT INTO fenn_room_participants (id, room_code, participant_key, display_name, joined_at, last_seen, left_at) VALUES (?, ?, ?, ?, ?, ?, NULL) ON CONFLICT(room_code, participant_key) DO UPDATE SET display_name = excluded.display_name, last_seen = excluded.last_seen, left_at = NULL"
+    ).bind(crypto.randomUUID(), code, participantKey, displayName, now, now).run();
+    await env.DB.prepare("UPDATE fenn_rooms SET abandoned_at = NULL WHERE code = ?").bind(code).run();
+    return json({ participantKey, snapshot: await roomSnapshot(env, code, participantKey) });
+  }
+
+  const roomState = await env.DB.prepare("SELECT code, expires_at, abandoned_at FROM fenn_rooms WHERE code = ?").bind(code).first();
+  if (!roomState || (roomState.expires_at && roomState.expires_at <= now) ||
+      (roomState.abandoned_at && roomState.abandoned_at + ROOM_ABANDON_SECONDS <= now)) {
+    return json({ error: "This room has expired or does not exist." }, 404);
+  }
+
+  const participantKey = url.searchParams.get("participantKey") || "";
+  if (!/^[a-f0-9-]{16,80}$/i.test(participantKey)) {
+    return json({ error: "Join this room first." }, 401);
+  }
+  const participant = await env.DB.prepare(
+    "SELECT id FROM fenn_room_participants WHERE room_code = ? AND participant_key = ?"
+  ).bind(code, participantKey).first();
+  if (!participant) return json({ error: "You are not a member of this room." }, 403);
+
+  if (action === "heartbeat" && request.method === "POST") {
+    await env.DB.prepare(
+      "UPDATE fenn_room_participants SET last_seen = ?, left_at = NULL WHERE room_code = ? AND participant_key = ?"
+    ).bind(now, code, participantKey).run();
+    await env.DB.prepare("UPDATE fenn_rooms SET abandoned_at = NULL WHERE code = ?").bind(code).run();
+    return json({ ok: true });
+  }
+
+  if (action === "leave" && request.method === "POST") {
+    await env.DB.prepare(
+      "UPDATE fenn_room_participants SET left_at = ?, last_seen = ? WHERE room_code = ? AND participant_key = ?"
+    ).bind(now, now, code, participantKey).run();
+    const active = await env.DB.prepare(
+      "SELECT COUNT(*) AS count FROM fenn_room_participants WHERE room_code = ? AND left_at IS NULL AND last_seen >= ?"
+    ).bind(code, now - ROOM_PRESENCE_SECONDS).first();
+    if (!active || active.count === 0) {
+      await env.DB.prepare("UPDATE fenn_rooms SET abandoned_at = ? WHERE code = ? AND abandoned_at IS NULL").bind(now, code).run();
+    }
+    return json({ ok: true });
+  }
+
+  if (action === "messages" && request.method === "POST") {
+    const body = await request.json();
+    const content = String(body.content || "").trim();
+    if (!content || content.length > 2000) return json({ error: "Messages must be 1–2000 characters." }, 400);
+
+    const sender = await env.DB.prepare(
+      "SELECT id, display_name FROM fenn_room_participants WHERE room_code = ? AND participant_key = ? AND left_at IS NULL"
+    ).bind(code, participantKey).first();
+    if (!sender) return json({ error: "You have left this room." }, 403);
+
+    await env.DB.prepare(
+      "INSERT INTO fenn_room_messages (id, room_code, participant_id, sender_name, content, created_at, message_type, reply_to_name) VALUES (?, ?, ?, ?, ?, ?, 'user', NULL)"
+    ).bind(crypto.randomUUID(), code, sender.id, sender.display_name, content, now).run();
+
+    await env.DB.prepare(
+      "UPDATE fenn_room_participants SET last_seen = ? WHERE room_code = ? AND participant_key = ?"
+    ).bind(now, code, participantKey).run();
+
+    const history = await env.DB.prepare(
+      "SELECT sender_name, content, message_type FROM fenn_room_messages WHERE room_code = ? ORDER BY created_at DESC, rowid DESC LIMIT 30"
+    ).bind(code).all();
+
+    const roomMessages = (history.results || []).reverse().map(item => ({
+      role: item.message_type === "assistant" ? "assistant" : "user",
+      content: item.message_type === "assistant"
+        ? item.content
+        : item.sender_name + ": " + item.content
+    }));
+
+    const addressedTo = /\b(everyone|everybody|you all|the group|all of you)\b/i.test(content)
+      ? "Everyone"
+      : sender.display_name;
+
+    let answer;
+    try {
+      answer = await groq(env, [
+        fennSystemPrompt(),
+        {
+          role: "system",
+          content: `You are Fenn, participating in a shared multi-person room.
+Every user message is prefixed with that participant's display name.
+Answer the latest participant clearly. Do not confuse participants or attribute
+one person's words to another. The entire room can see your answer.
+Keep answers readable and concise unless asked for detail. If a question is
+clearly addressed to the whole group, speak to everyone.`
+        },
+        ...roomMessages
+      ], thinkingEffort(body.thinkingMode));
+    } catch (error) {
+      return json({ error: error.message || "Fenn could not respond right now." }, 502);
+    }
+
+    await env.DB.prepare(
+      "INSERT INTO fenn_room_messages (id, room_code, participant_id, sender_name, content, created_at, message_type, reply_to_name) VALUES (?, ?, 'fenn-assistant', 'Fenn', ?, ?, 'assistant', ?)"
+    ).bind(crypto.randomUUID(), code, answer, Math.floor(Date.now() / 1000), addressedTo).run();
+
+    const snapshot = await roomSnapshot(env, code, participantKey);
+    return json({ ok: true, snapshot });
+  }
+
+  if (action === "snapshot" && request.method === "GET") {
+    await env.DB.prepare(
+      "UPDATE fenn_room_participants SET last_seen = ? WHERE room_code = ? AND participant_key = ? AND left_at IS NULL"
+    ).bind(now, code, participantKey).run();
+    const snapshot = await roomSnapshot(env, code, participantKey);
+    if (!snapshot) return json({ error: "This room has expired." }, 404);
+    if (snapshot.forbidden) return json({ error: "You have left this room." }, 403);
+    await env.DB.prepare("UPDATE fenn_rooms SET abandoned_at = NULL WHERE code = ?").bind(code).run();
+    return json(snapshot);
+  }
+
+  return json({ error: "Unsupported room request." }, 405);
+}
+
+async function cleanupRooms(env) {
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.prepare(
+    "UPDATE fenn_rooms SET abandoned_at = ? WHERE abandoned_at IS NULL AND code IN (SELECT r.code FROM fenn_rooms r LEFT JOIN fenn_room_participants p ON p.room_code = r.code GROUP BY r.code HAVING SUM(CASE WHEN p.left_at IS NULL AND p.last_seen >= ? THEN 1 ELSE 0 END) = 0)"
+  ).bind(now, now - ROOM_PRESENCE_SECONDS).run();
+
+  const expired = await env.DB.prepare(
+    "SELECT code FROM fenn_rooms WHERE (expires_at IS NOT NULL AND expires_at <= ?) OR (abandoned_at IS NOT NULL AND abandoned_at <= ?)"
+  ).bind(now, now - ROOM_ABANDON_SECONDS).all();
+
+  for (const item of (expired.results || [])) {
+    await env.DB.prepare("DELETE FROM fenn_room_messages WHERE room_code = ?").bind(item.code).run();
+    await env.DB.prepare("DELETE FROM fenn_room_participants WHERE room_code = ?").bind(item.code).run();
+    await env.DB.prepare("DELETE FROM fenn_rooms WHERE code = ?").bind(item.code).run();
+  }
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
@@ -712,6 +1037,12 @@ export default {
         return json({
           error: "Backend configuration is incomplete."
         }, 500);
+      }
+
+
+      if (path === "/rooms" || path === "/rooms/create" || path.startsWith("/rooms/")) {
+        const roomResponse = await handleRoomRequest(request, env, path, url);
+        if (roomResponse) return roomResponse;
       }
 
       // GOOGLE SIGN-IN
@@ -784,7 +1115,7 @@ export default {
           addWebResearch(messages, sources);
         }
 
-        const answer = await groq(env, messages);
+        const answer = await groq(env, messages, thinkingEffort(body.thinkingMode));
 
         const finalAnswer = sources.length > 0
           ? appendSources(answer, sources)
@@ -1184,7 +1515,7 @@ export default {
 
       messages.push(...orderedHistory);
 
-      const answer = await groq(env, messages);
+      const answer = await groq(env, messages, thinkingEffort(body.thinkingMode));
 
       const finalAnswer = sources.length > 0
         ? appendSources(answer, sources)
@@ -1218,5 +1549,9 @@ export default {
         error: error.message || "Backend error."
       }, status);
     }
+  },
+
+  async scheduled(controller, env, ctx) {
+    await cleanupRooms(env);
   }
 };

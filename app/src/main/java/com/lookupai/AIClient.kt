@@ -10,6 +10,22 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
+enum class FennThinkingMode(
+    val label: String,
+    val symbol: String,
+    val effort: String,
+    val description: String
+) {
+    FAST("Fast", "ϟ", "low", "Quick responses"),
+    MEDIUM("Medium", "◈", "medium", "Balanced reasoning"),
+    HARD("Hard", "✧", "high", "Deeper reasoning");
+
+    companion object {
+        fun fromStored(value: String?): FennThinkingMode =
+            entries.firstOrNull { it.name == value } ?: MEDIUM
+    }
+}
+
 data class AIReply(
     val answer: String,
     val conversationId: String
@@ -32,6 +48,23 @@ data class FennAccount(
     val picture: String
 )
 
+
+
+data class FennRoomParticipant(val name: String, val online: Boolean, val me: Boolean)
+data class FennRoomMessage(
+    val id: String,
+    val sender: String,
+    val content: String,
+    val createdAt: Long,
+    val type: String = "user",
+    val replyToName: String? = null,
+    val isMine: Boolean = false
+)
+data class FennRoomSnapshot(val code: String, val expiresAt: Long, val participants: List<FennRoomParticipant>, val messages: List<FennRoomMessage>)
+data class FennRoomJoinResult(val participantKey: String, val snapshot: FennRoomSnapshot)
+data class FennRoomSummary(val code: String, val createdAt: Long, val expiresAt: Long, val isCreator: Boolean)
+
+
 object AIClient {
 
     private const val API_URL =
@@ -43,6 +76,7 @@ object AIClient {
     private const val EMAIL_KEY = "account_email"
     private const val NAME_KEY = "account_name"
     private const val PICTURE_KEY = "account_picture"
+    private const val THINKING_MODE_KEY = "thinking_mode"
 
     private lateinit var appContext: Context
 
@@ -55,6 +89,13 @@ object AIClient {
 
     fun isGuest(): Boolean =
         preferences().getBoolean(GUEST_KEY, false)
+
+    fun getThinkingMode(): FennThinkingMode =
+        FennThinkingMode.fromStored(preferences().getString(THINKING_MODE_KEY, FennThinkingMode.MEDIUM.name))
+
+    fun saveThinkingMode(mode: FennThinkingMode) {
+        preferences().edit().putString(THINKING_MODE_KEY, mode.name).apply()
+    }
 
     fun isSignedIn(): Boolean =
         !preferences().getString(TOKEN_KEY, null).isNullOrBlank()
@@ -241,13 +282,15 @@ object AIClient {
         question: String,
         conversationId: String,
         previousMessages: List<ChatMessage> = emptyList(),
-        webSearch: Boolean = false
+        webSearch: Boolean = false,
+        thinkingMode: FennThinkingMode = getThinkingMode()
     ): AIReply {
 
         val body = JSONObject().apply {
             put("question", question)
             put("conversationId", conversationId)
             put("webSearch", webSearch)
+            put("thinkingMode", thinkingMode.effort)
 
             if (isGuest()) {
                 put(
@@ -552,4 +595,126 @@ object AIClient {
             throw Exception("Could not delete memories.")
         }
     }
+
+    // FENN ROOM API
+    private const val ROOM_PARTICIPANT_KEY = "room_participant_key"
+    private const val ACTIVE_ROOM_CODE_KEY = "active_room_code"
+
+    fun saveActiveRoomCode(code: String) {
+        preferences().edit().putString(ACTIVE_ROOM_CODE_KEY, code.uppercase()).apply()
+    }
+
+    fun getActiveRoomCode(): String? =
+        preferences().getString(ACTIVE_ROOM_CODE_KEY, null)
+
+    fun clearActiveRoomCode() {
+        preferences().edit().remove(ACTIVE_ROOM_CODE_KEY).apply()
+    }
+
+    private fun roomParticipantKey(): String {
+        val prefs = preferences()
+        val existing = prefs.getString(ROOM_PARTICIPANT_KEY, null)
+        if (!existing.isNullOrBlank()) return existing
+        val created = java.util.UUID.randomUUID().toString()
+        prefs.edit().putString(ROOM_PARTICIPANT_KEY, created).apply()
+        return created
+    }
+
+    private fun roomDisplayName(): String =
+        getAccount()?.name?.takeIf { it.isNotBlank() } ?: "Guest"
+
+    private fun parseRoomSnapshot(value: JSONObject): FennRoomSnapshot {
+        val room = value.getJSONObject("room")
+        val people = value.optJSONArray("participants") ?: JSONArray()
+        val messages = value.optJSONArray("messages") ?: JSONArray()
+        return FennRoomSnapshot(
+            code = room.getString("code"),
+            expiresAt = room.optLong("expiresAt", 0L),
+            participants = List(people.length()) { i ->
+                val item = people.getJSONObject(i)
+                FennRoomParticipant(item.optString("name", "Guest"), item.optBoolean("online"), item.optBoolean("me"))
+            },
+            messages = List(messages.length()) { i ->
+                val item = messages.getJSONObject(i)
+                FennRoomMessage(
+                    id = item.optString("id", i.toString()),
+                    sender = item.optString("sender", "Guest"),
+                    content = item.optString("content", ""),
+                    createdAt = item.optLong("createdAt"),
+                    type = item.optString("type", "user"),
+                    replyToName = item.optString("replyToName").takeIf { it.isNotBlank() && it != "null" },
+                    isMine = item.optBoolean("isMine", false)
+                )
+            }
+        )
+    }
+
+    suspend fun listRooms(): List<FennRoomSummary> {
+        val token = preferences().getString(TOKEN_KEY, null)
+        val result = request(
+            "/rooms?participantKey=" + roomParticipantKey(),
+            token = token
+        )
+        if (result.first !in 200..299) {
+            throw Exception(errorMessage(result.second, "Could not load rooms.", result.first))
+        }
+
+        val data = JSONObject(result.second)
+        val rooms = data.optJSONArray("rooms") ?: JSONArray()
+        return List(rooms.length()) { index ->
+            val item = rooms.getJSONObject(index)
+            FennRoomSummary(
+                code = item.optString("code"),
+                createdAt = item.optLong("createdAt"),
+                expiresAt = item.optLong("expiresAt"),
+                isCreator = item.optBoolean("isCreator")
+            )
+        }
+    }
+
+    suspend fun createRoom(): FennRoomJoinResult {
+        val body = JSONObject().put("participantKey", roomParticipantKey()).put("displayName", roomDisplayName())
+        val result = request("/rooms/create", "POST", body, requireGoogleToken())
+        if (result.first !in 200..299) throw Exception(errorMessage(result.second, "Could not create room.", result.first))
+        val data = JSONObject(result.second)
+        return FennRoomJoinResult(data.getString("participantKey"), parseRoomSnapshot(data.getJSONObject("snapshot")))
+    }
+
+    suspend fun joinRoom(code: String): FennRoomJoinResult {
+        val body = JSONObject().put("participantKey", roomParticipantKey()).put("displayName", roomDisplayName())
+        val result = request("/rooms/" + code.uppercase() + "/join", "POST", body)
+        if (result.first !in 200..299) throw Exception(errorMessage(result.second, "Could not join room.", result.first))
+        val data = JSONObject(result.second)
+        return FennRoomJoinResult(data.getString("participantKey"), parseRoomSnapshot(data.getJSONObject("snapshot")))
+    }
+
+    suspend fun getRoom(code: String): FennRoomSnapshot {
+        val result = request("/rooms/" + code + "?participantKey=" + roomParticipantKey())
+        if (result.first !in 200..299) throw Exception(errorMessage(result.second, "Could not refresh room.", result.first))
+        return parseRoomSnapshot(JSONObject(result.second))
+    }
+
+    suspend fun sendRoomMessage(
+        code: String,
+        content: String,
+        thinkingMode: FennThinkingMode = getThinkingMode()
+    ) {
+        val body = JSONObject()
+            .put("content", content)
+            .put("thinkingMode", thinkingMode.effort)
+        val result = request("/rooms/" + code + "/messages?participantKey=" + roomParticipantKey(), "POST", body)
+        if (result.first !in 200..299) throw Exception(errorMessage(result.second, "Could not send message.", result.first))
+    }
+
+    suspend fun heartbeatRoom(code: String) {
+        val result = request("/rooms/" + code + "/heartbeat?participantKey=" + roomParticipantKey(), "POST", JSONObject())
+        if (result.first !in 200..299) throw Exception(errorMessage(result.second, "Room connection lost.", result.first))
+    }
+
+    suspend fun leaveRoom(code: String) {
+        request("/rooms/" + code + "/leave?participantKey=" + roomParticipantKey(), "POST", JSONObject())
+    }
+
+
 }
+

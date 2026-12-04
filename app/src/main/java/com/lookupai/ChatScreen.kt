@@ -36,13 +36,6 @@ import kotlinx.coroutines.launch
 import kotlin.math.exp
 import kotlin.math.sqrt
 
-private val SuggestionPrompts = listOf(
-    "Explain something simply",
-    "Help me write a message",
-    "Brainstorm ideas with me",
-    "Plan my day"
-)
-
 @Composable
 fun ChatScreen(
     viewModel: ChatViewModel,
@@ -57,23 +50,39 @@ fun ChatScreen(
     val authState by viewModel.authState.collectAsState()
     val account by viewModel.account.collectAsState()
     val webSearch by viewModel.webSearch.collectAsState()
+    val thinkingMode by viewModel.thinkingMode.collectAsState()
+    val fennRoom by viewModel.fennRoom.collectAsState()
+    val roomLoading by viewModel.roomLoading.collectAsState()
+    val roomError by viewModel.roomError.collectAsState()
+    val roomHistory by viewModel.roomHistory.collectAsState()
 
     var input by remember { mutableStateOf("") }
     var showOwnerMode by remember { mutableStateOf(false) }
     var showVoiceMode by remember { mutableStateOf(false) }
     var showFennRoom by remember { mutableStateOf(false) }
+    var historyCategory by remember { mutableStateOf("Chats") }
     var signingIn by remember { mutableStateOf(false) }
     var loginError by remember { mutableStateOf<String?>(null) }
+    var thinkingMenuExpanded by remember { mutableStateOf(false) }
 
     val listState = rememberLazyListState()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(messages.size, loading) {
+    // Scroll when a new message arrives and only occasionally while a long
+    // answer grows. Avoid triggering a full scroll/layout pass for every update.
+    val visibleTextLength = messages.lastOrNull()?.text?.length ?: 0
+    LaunchedEffect(messages.size, visibleTextLength / 320, loading) {
         if (messages.isNotEmpty()) {
-            listState.animateScrollToItem(
-                if (loading) messages.size else messages.lastIndex
-            )
+            val targetIndex = if (loading && messages.last().isUser) {
+                messages.size
+            } else {
+                messages.lastIndex
+            }
+            val lastVisibleIndex = listState.layoutInfo.totalItemsCount - 1
+            if (targetIndex >= 0 && lastVisibleIndex >= 0) {
+                listState.scrollToItem(targetIndex.coerceAtMost(lastVisibleIndex))
+            }
         }
     }
 
@@ -90,16 +99,20 @@ fun ChatScreen(
         return
     }
 
-    if (showFennRoom) {
+    if (showFennRoom || fennRoom != null) {
         FennRoomScreen(
             isGoogleSignedIn = authState == FennAuthState.GOOGLE,
-            onBack = { showFennRoom = false },
-            onCreateRoom = {
-                // Room creation backend will be connected here.
+            room = fennRoom,
+            loading = roomLoading,
+            error = roomError,
+            onBack = {
+                if (fennRoom != null) viewModel.leaveFennRoom { showFennRoom = false }
+                else showFennRoom = false
             },
-            onJoinRoom = { roomCode ->
-                // Room joining backend will be connected here.
-            }
+            onCreateRoom = { viewModel.createFennRoom() },
+            onJoinRoom = { roomCode -> viewModel.joinFennRoom(roomCode) },
+            onSendMessage = { text -> viewModel.sendFennRoomMessage(text) },
+            onLeaveRoom = { viewModel.leaveFennRoom { showFennRoom = false } }
         )
         return
     }
@@ -363,18 +376,114 @@ fun ChatScreen(
 
                     Spacer(Modifier.height(24.dp))
 
-                    if (authState == FennAuthState.GUEST) {
-                        Text(
-                            "Guest conversations are temporary and won't appear in saved history.",
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                            color = FennColors.Muted,
-                            fontSize = 13.sp,
-                            lineHeight = 19.sp
-                        )
-                        Spacer(Modifier.weight(1f))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("Chats", "Rooms").forEach { category ->
+                            NavigationDrawerItem(
+                                label = { Text(category, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) },
+                                selected = historyCategory == category,
+                                onClick = { historyCategory = category },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(13.dp),
+                                colors = NavigationDrawerItemDefaults.colors(
+                                    selectedContainerColor = FennColors.SurfaceHigh,
+                                    selectedTextColor = FennColors.Ink,
+                                    unselectedTextColor = FennColors.Muted,
+                                    selectedIconColor = FennColors.Ember
+                                )
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+
+                    if (historyCategory == "Chats") {
+                        if (authState == FennAuthState.GUEST) {
+                            Text(
+                                "Guest conversations are temporary and won't appear in saved history.",
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                                color = FennColors.Muted,
+                                fontSize = 13.sp,
+                                lineHeight = 19.sp
+                            )
+                            Spacer(Modifier.weight(1f))
+                        } else {
+                            Text(
+                                "RECENT CHATS",
+                                modifier = Modifier.padding(horizontal = 20.dp),
+                                color = FennColors.Muted,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.8.sp
+                            )
+
+                            Spacer(Modifier.height(10.dp))
+
+                            LazyColumn(
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                if (conversations.isEmpty()) {
+                                    item {
+                                        Text(
+                                            "Your conversations will appear here.",
+                                            modifier = Modifier.padding(12.dp),
+                                            color = FennColors.Muted,
+                                            fontSize = 13.sp
+                                        )
+                                    }
+                                }
+
+                                items(items = conversations, key = { it.id }) { conversation ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        NavigationDrawerItem(
+                                            label = {
+                                                Text(
+                                                    conversation.title.ifBlank { "New conversation" },
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    fontSize = 13.sp
+                                                )
+                                            },
+                                            selected = currentConversationId == conversation.id,
+                                            onClick = {
+                                                viewModel.openConversation(conversation.id)
+                                                input = ""
+                                                scope.launch { drawerState.close() }
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(13.dp),
+                                            colors = NavigationDrawerItemDefaults.colors(
+                                                selectedContainerColor = FennColors.SurfaceHigh,
+                                                selectedTextColor = FennColors.Ink,
+                                                unselectedTextColor = FennColors.Muted,
+                                                selectedIconColor = FennColors.Ember
+                                            )
+                                        )
+
+                                        IconButton(onClick = { viewModel.deleteConversation(conversation.id) }) {
+                                            Icon(
+                                                Icons.Default.Delete,
+                                                contentDescription = "Delete conversation",
+                                                tint = FennColors.Muted,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     } else {
                         Text(
-                            "RECENT",
+                            "SHARED AI ROOMS",
                             modifier = Modifier.padding(horizontal = 20.dp),
                             color = FennColors.Muted,
                             fontSize = 10.sp,
@@ -384,76 +493,69 @@ fun ChatScreen(
 
                         Spacer(Modifier.height(10.dp))
 
-                        LazyColumn(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth(),
-                            contentPadding = PaddingValues(
-                                start = 10.dp,
-                                end = 10.dp,
-                                bottom = 12.dp
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            if (conversations.isEmpty()) {
-                                item {
-                                    Text(
-                                        "Your conversations will appear here.",
-                                        modifier = Modifier.padding(12.dp),
-                                        color = FennColors.Muted,
-                                        fontSize = 13.sp
-                                    )
-                                }
-                            }
-
-                            items(
-                                items = conversations,
-                                key = { it.id }
-                            ) { conversation ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    NavigationDrawerItem(
-                                        label = {
+                        if (roomHistory.isEmpty()) {
+                            Text(
+                                "Your rooms will be saved here. You can create up to 2 active rooms.",
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                                color = FennColors.Muted,
+                                fontSize = 13.sp,
+                                lineHeight = 19.sp
+                            )
+                        } else {
+                            roomHistory.forEach { savedRoom ->
+                                NavigationDrawerItem(
+                                    label = {
+                                        Column {
                                             Text(
-                                                conversation.title.ifBlank { "New conversation" },
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                fontSize = 13.sp
+                                                "Room ${savedRoom.code}",
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.SemiBold
                                             )
-                                        },
-                                        selected = currentConversationId == conversation.id,
-                                        onClick = {
-                                            viewModel.openConversation(conversation.id)
-                                            input = ""
-                                            scope.launch { drawerState.close() }
-                                        },
-                                        modifier = Modifier.weight(1f),
-                                        shape = RoundedCornerShape(13.dp),
-                                        colors = NavigationDrawerItemDefaults.colors(
-                                            selectedContainerColor = FennColors.SurfaceHigh,
-                                            selectedTextColor = FennColors.Ink,
-                                            unselectedTextColor = FennColors.Muted,
-                                            selectedIconColor = FennColors.Ember
-                                        )
-                                    )
-
-                                    IconButton(
-                                        onClick = {
-                                            viewModel.deleteConversation(conversation.id)
+                                            Text(
+                                                if (savedRoom.isCreator) "Created by you" else "Joined room",
+                                                fontSize = 11.sp,
+                                                color = FennColors.Muted
+                                            )
                                         }
-                                    ) {
-                                        Icon(
-                                            Icons.Default.Delete,
-                                            contentDescription = "Delete conversation",
-                                            tint = FennColors.Muted,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
+                                    },
+                                    selected = fennRoom?.code == savedRoom.code,
+                                    onClick = {
+                                        if (fennRoom?.code != savedRoom.code) {
+                                            viewModel.openFennRoom(savedRoom.code)
+                                        }
+                                        showFennRoom = true
+                                        scope.launch { drawerState.close() }
+                                    },
+                                    modifier = Modifier.padding(horizontal = 10.dp),
+                                    shape = RoundedCornerShape(13.dp),
+                                    colors = NavigationDrawerItemDefaults.colors(
+                                        selectedContainerColor = FennColors.SurfaceHigh,
+                                        selectedTextColor = FennColors.Ink,
+                                        unselectedContainerColor = FennColors.Surface,
+                                        unselectedTextColor = FennColors.Ink
+                                    )
+                                )
                             }
                         }
+
+                        Button(
+                            onClick = {
+                                showFennRoom = true
+                                scope.launch { drawerState.close() }
+                            },
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(49.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = FennColors.SurfaceHigh,
+                                contentColor = FennColors.Ink
+                            )
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(if (fennRoom != null) "Open room" else "Create or join a room")
+                        }
+
+                        Spacer(Modifier.weight(1f))
                     }
 
                     HorizontalDivider(
@@ -546,71 +648,38 @@ fun ChatScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(FennColors.Background)
-                .fennDotGradientBackground()
-                .padding(horizontal = 17.dp)
+                .padding(horizontal = 20.dp)
         ) {
+            // Minimal Fenn header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 10.dp, bottom = 12.dp),
+                    .padding(top = 13.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                FennLogo(logoSize = 31.dp, fontSize = 20.sp)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    "fenn",
+                    color = FennColors.Ink,
+                    fontSize = 21.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.9).sp
+                )
+                Spacer(Modifier.weight(1f))
                 IconButton(
                     onClick = {
-                        if (authState == FennAuthState.GOOGLE) {
-                            viewModel.loadConversations()
-                        }
+                        if (authState == FennAuthState.GOOGLE) viewModel.loadConversations()
+                        viewModel.loadRoomHistory()
                         scope.launch { drawerState.open() }
                     }
                 ) {
                     Icon(
                         Icons.Default.Menu,
-                        contentDescription = "Chat menu",
-                        tint = FennColors.Ink
+                        contentDescription = "Conversations",
+                        tint = FennColors.Muted
                     )
                 }
-
-                Spacer(Modifier.width(3.dp))
-                FennLogo(logoSize = 34.dp, fontSize = 22.sp)
-                Spacer(Modifier.width(10.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "fenn",
-                        color = FennColors.Ink,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.8).sp
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            Modifier
-                                .size(5.dp)
-                                .background(FennColors.Ember, CircleShape)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            if (authState == FennAuthState.GUEST) "Guest mode" else "A little space to think",
-                            color = FennColors.Muted,
-                            fontSize = 10.sp
-                        )
-                    }
-                }
-
-                IconButton(onClick = { showVoiceMode = true }) {
-                    MicIcon(color = FennColors.Ink, iconSize = 22.dp)
-                }
-
-                // Fenn Room button
-                IconButton(onClick = { showFennRoom = true }) {
-                    Text(
-                        text = "◎",
-                        color = FennColors.Ember,
-                        fontSize = 25.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
                 IconButton(
                     onClick = {
                         viewModel.clearChat()
@@ -619,20 +688,18 @@ fun ChatScreen(
                 ) {
                     Icon(
                         Icons.Default.Add,
-                        contentDescription = "New chat",
+                        contentDescription = "New conversation",
                         tint = FennColors.Ink
                     )
                 }
             }
-
-            HorizontalDivider(color = FennColors.Border.copy(alpha = 0.8f))
 
             LazyColumn(
                 state = listState,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(top = 22.dp, bottom = 20.dp),
+                contentPadding = PaddingValues(top = 18.dp, bottom = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 if (messages.isEmpty()) {
@@ -640,109 +707,39 @@ fun ChatScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 35.dp, bottom = 10.dp),
+                                .padding(top = 34.dp, bottom = 12.dp),
                             horizontalAlignment = Alignment.Start
                         ) {
                             Text(
                                 "A LITTLE SPACE TO THINK",
                                 color = FennColors.Muted,
                                 fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 2.1.sp
-                            )
-
-                            Spacer(Modifier.height(17.dp))
-
-                            Text(
-                                "What's on\nyour mind?",
-                                color = FennColors.Ink,
-                                fontSize = 41.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                lineHeight = 45.sp,
-                                letterSpacing = (-1.7).sp
+                                letterSpacing = 2.sp
                             )
-
-                            Spacer(Modifier.height(13.dp))
-
+                            Spacer(Modifier.height(18.dp))
                             Text(
-                                "Ideas, questions, problems.\nStart anywhere.",
+                                "Good evening.",
+                                color = FennColors.Ink,
+                                fontSize = 35.sp,
+                                fontWeight = FontWeight.Medium,
+                                letterSpacing = (-1.4).sp
+                            )
+                            Text(
+                                text = "What can we work on?",
+                                color = FennColors.Ember,
+                                fontSize = 35.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                lineHeight = 41.sp,
+                                letterSpacing = (-1.5).sp
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                "A little curiosity goes a long way.",
                                 color = FennColors.Muted,
                                 fontSize = 14.sp,
-                                lineHeight = 22.sp
+                                lineHeight = 21.sp
                             )
-
-                            Spacer(Modifier.height(27.dp))
-
-                            Text(
-                                "TRY ASKING",
-                                color = FennColors.Muted,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.8.sp
-                            )
-
-                            Spacer(Modifier.height(11.dp))
-
-                            SuggestionPrompts.forEachIndexed { index, prompt ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(bottom = 8.dp)
-                                        .background(
-                                            FennColors.Surface.copy(alpha = 0.88f),
-                                            RoundedCornerShape(15.dp)
-                                        )
-                                        .border(
-                                            1.dp,
-                                            FennColors.Border.copy(alpha = 0.85f),
-                                            RoundedCornerShape(15.dp)
-                                        )
-                                        .clickable(enabled = !loading) {
-                                            viewModel.askAI(prompt)
-                                        }
-                                        .padding(horizontal = 15.dp, vertical = 14.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        Modifier
-                                            .size(6.dp)
-                                            .background(
-                                                if (index == 0) FennColors.Ember
-                                                else FennColors.Muted.copy(alpha = 0.55f),
-                                                CircleShape
-                                            )
-                                    )
-                                    Spacer(Modifier.width(12.dp))
-                                    Text(
-                                        prompt,
-                                        color = FennColors.Ink,
-                                        fontSize = 13.sp,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Text(
-                                        "↗",
-                                        color = FennColors.Muted,
-                                        fontSize = 16.sp
-                                    )
-                                }
-                            }
-
-                            Spacer(Modifier.height(10.dp))
-
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    Modifier
-                                        .size(6.dp)
-                                        .background(FennColors.Ember, CircleShape)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    "READY WHEN YOU ARE",
-                                    color = FennColors.Muted,
-                                    fontSize = 9.sp,
-                                    letterSpacing = 1.6.sp
-                                )
-                            }
                         }
                     }
                 }
@@ -751,7 +748,7 @@ fun ChatScreen(
                     MessageBubble(message)
                 }
 
-                if (loading) {
+                if (loading && (messages.isEmpty() || messages.last().isUser)) {
                     item(key = "fenn_thinking") {
                         FennAIThinking(
                             cubeSize = 29.dp,
@@ -785,65 +782,31 @@ fun ChatScreen(
                 }
             }
 
+            // Composer is the primary action, with tools in its lower row.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 5.dp)
+                    .padding(bottom = 2.dp)
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 7.dp, bottom = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ModeButton(
-                        text = "Normal Chat",
-                        selected = !webSearch,
-                        enabled = !loading,
-                        modifier = Modifier.weight(1f),
-                        onClick = { viewModel.setWebSearch(false) }
-                    )
-
-                    ModeButton(
-                        text = "Fenn Web",
-                        selected = webSearch,
-                        enabled = !loading,
-                        modifier = Modifier.weight(1f),
-                        onClick = { viewModel.setWebSearch(true) }
-                    )
-                }
-
                 val canSend = input.isNotBlank() && !loading
 
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(
-                            FennColors.Surface.copy(alpha = 0.96f),
-                            RoundedCornerShape(22.dp)
-                        )
-                        .border(
-                            width = 1.dp,
-                            color = if (input.isNotBlank()) {
-                                FennColors.Ember.copy(alpha = 0.58f)
-                            } else {
-                                FennColors.Border
-                            },
-                            shape = RoundedCornerShape(22.dp)
-                        )
-                        .padding(start = 7.dp, end = 7.dp, top = 6.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .background(FennColors.Surface, RoundedCornerShape(23.dp))
+                        .padding(horizontal = 8.dp, vertical = 7.dp)
                 ) {
                     BasicTextField(
                         value = input,
                         onValueChange = { input = it },
                         modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 11.dp, vertical = 12.dp),
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 42.dp)
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
                         textStyle = TextStyle(
                             color = FennColors.Ink,
                             fontSize = 14.sp,
-                            lineHeight = 20.sp
+                            lineHeight = 21.sp
                         ),
                         cursorBrush = SolidColor(FennColors.Ember),
                         decorationBox = { innerTextField ->
@@ -860,33 +823,167 @@ fun ChatScreen(
                         }
                     )
 
-                    IconButton(
-                        onClick = {
-                            if (canSend) {
-                                viewModel.askAI(input.trim())
-                                input = ""
-                            }
-                        },
-                        enabled = canSend,
+                    Row(
                         modifier = Modifier
-                            .size(43.dp)
-                            .background(
-                                brush = if (canSend) {
-                                    Brush.linearGradient(
-                                        listOf(FennColors.Ember, FennColors.Amber)
-                                    )
-                                } else {
-                                    SolidColor(FennColors.SurfaceHigh)
-                                },
-                                shape = CircleShape
-                            )
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            Icons.Default.Send,
-                            contentDescription = "Send message",
-                            tint = if (canSend) FennColors.OnAccent else FennColors.Muted,
-                            modifier = Modifier.size(17.dp)
+                        Box {
+                            Row(
+                                modifier = Modifier
+                                    .background(
+                                        FennColors.SurfaceHigh.copy(alpha = 0.72f),
+                                        RoundedCornerShape(11.dp)
+                                    )
+                                    .clickable(enabled = !loading) {
+                                        thinkingMenuExpanded = true
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    thinkingMode.symbol,
+                                    color = FennColors.Ember,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(Modifier.width(7.dp))
+                                Text(
+                                    "${thinkingMode.label} thinking",
+                                    color = FennColors.Ink,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Spacer(Modifier.width(5.dp))
+                                Text("⌄", color = FennColors.Muted, fontSize = 12.sp)
+                            }
+
+                            DropdownMenu(
+                                expanded = thinkingMenuExpanded,
+                                onDismissRequest = { thinkingMenuExpanded = false },
+                                containerColor = FennColors.SurfaceHigh
+                            ) {
+                                FennThinkingMode.entries.forEach { mode ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Column {
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    Text(
+                                                        mode.symbol,
+                                                        color = FennColors.Ember,
+                                                        fontSize = 16.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                    Spacer(Modifier.width(9.dp))
+                                                    Text(
+                                                        "${mode.label} thinking",
+                                                        color = FennColors.Ink,
+                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.SemiBold
+                                                    )
+                                                }
+                                                Text(
+                                                    mode.description,
+                                                    color = FennColors.Muted,
+                                                    fontSize = 11.sp
+                                                )
+                                            }
+                                        },
+                                        onClick = {
+                                            viewModel.setThinkingMode(mode)
+                                            thinkingMenuExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            "REASONING",
+                            color = FennColors.Muted.copy(alpha = 0.55f),
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.sp
                         )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 3.dp, end = 2.dp, top = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = {
+                                viewModel.clearChat()
+                                input = ""
+                            },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Add,
+                                contentDescription = "New conversation",
+                                tint = FennColors.Muted,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+
+                        IconButton(
+                            onClick = { viewModel.setWebSearch(!webSearch) },
+                            enabled = !loading,
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Text(
+                                "◎",
+                                color = if (webSearch) FennColors.Ember else FennColors.Muted,
+                                fontSize = 23.sp
+                            )
+                        }
+
+                        IconButton(
+                            onClick = { showVoiceMode = true },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            MicIcon(color = FennColors.Muted, iconSize = 19.dp)
+                        }
+
+                        Spacer(Modifier.weight(1f))
+
+                        if (webSearch) {
+                            Text(
+                                "WEB ON",
+                                color = FennColors.Ember,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.sp,
+                                modifier = Modifier.padding(end = 9.dp)
+                            )
+                        }
+
+                        IconButton(
+                            onClick = {
+                                if (canSend) {
+                                    viewModel.askAI(input.trim())
+                                    input = ""
+                                }
+                            },
+                            enabled = canSend,
+                            modifier = Modifier
+                                .size(39.dp)
+                                .background(
+                                    if (canSend) FennColors.Ember else FennColors.SurfaceHigh,
+                                    CircleShape
+                                )
+                        ) {
+                            Icon(
+                                Icons.Default.Send,
+                                contentDescription = "Send message",
+                                tint = if (canSend) FennColors.OnAccent else FennColors.Muted,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                 }
 
@@ -894,11 +991,40 @@ fun ChatScreen(
                     "Fenn can make mistakes. Check important information.",
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 9.dp, bottom = 7.dp),
-                    color = FennColors.Muted.copy(alpha = 0.62f),
+                        .padding(top = 8.dp, bottom = 5.dp),
+                    color = FennColors.Muted.copy(alpha = 0.55f),
                     fontSize = 9.sp,
                     textAlign = TextAlign.Center
                 )
+            }
+
+            // Compact bottom navigation, matching the home mockup.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp, bottom = 5.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    onClick = {
+                        if (authState == FennAuthState.GOOGLE) viewModel.loadConversations()
+                        viewModel.loadRoomHistory()
+                        scope.launch { drawerState.open() }
+                    }
+                ) {
+                    Icon(
+                        Icons.Default.Menu,
+                        contentDescription = "Chats",
+                        tint = FennColors.Ember
+                    )
+                }
+                IconButton(onClick = { showFennRoom = true }) {
+                    Text("◎", color = FennColors.Muted, fontSize = 25.sp)
+                }
+                IconButton(onClick = { showVoiceMode = true }) {
+                    MicIcon(color = FennColors.Muted, iconSize = 21.dp)
+                }
             }
         }
     }

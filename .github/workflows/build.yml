@@ -3,6 +3,9 @@ name: Build Fenn AI APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/fenn-room
 
 permissions:
   contents: write
