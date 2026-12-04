@@ -69,10 +69,10 @@ fun ChatScreen(
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(messages.size, loading) {
+    LaunchedEffect(messages.size, messages.lastOrNull()?.text?.length, loading) {
         if (messages.isNotEmpty()) {
-            listState.animateScrollToItem(
-                if (loading) messages.size else messages.lastIndex
+            listState.scrollToItem(
+                if (loading && messages.last().isUser) messages.size else messages.lastIndex
             )
         }
     }
@@ -739,7 +739,7 @@ fun ChatScreen(
                     MessageBubble(message)
                 }
 
-                if (loading) {
+                if (loading && (messages.isEmpty() || messages.last().isUser)) {
                     item(key = "fenn_thinking") {
                         FennAIThinking(
                             cubeSize = 29.dp,
