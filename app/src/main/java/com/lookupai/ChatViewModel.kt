@@ -293,14 +293,16 @@ class ChatViewModel : ViewModel() {
                     isUser = false
                 )
 
-                response.answer.chunked(48).forEach { chunk ->
+                val visibleAnswer = StringBuilder()
+                response.answer.chunked(320).forEach { chunk ->
+                    visibleAnswer.append(chunk)
                     val updated = _messages.value.toMutableList()
                     val current = updated.getOrNull(assistantIndex)
                     if (current != null && !current.isUser) {
-                        updated[assistantIndex] = current.copy(text = current.text + chunk)
+                        updated[assistantIndex] = current.copy(text = visibleAnswer.toString())
                         _messages.value = updated
                     }
-                    delay(28)
+                    delay(75)
                 }
 
                 if (_authState.value == FennAuthState.GOOGLE) {
