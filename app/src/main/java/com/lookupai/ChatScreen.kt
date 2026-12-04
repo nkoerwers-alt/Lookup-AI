@@ -16,10 +16,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import android.net.Uri
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -64,6 +69,12 @@ fun ChatScreen(
     var signingIn by remember { mutableStateOf(false) }
     var loginError by remember { mutableStateOf<String?>(null) }
     var thinkingMenuExpanded by remember { mutableStateOf(false) }
+    var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        selectedImageUri = uri
+    }
 
     val listState = rememberLazyListState()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -788,7 +799,7 @@ fun ChatScreen(
                     .fillMaxWidth()
                     .padding(bottom = 2.dp)
             ) {
-                val canSend = input.isNotBlank() && !loading
+                val canSend = (input.isNotBlank() || selectedImageUri != null) && !loading
 
                 Column(
                     modifier = Modifier
@@ -822,6 +833,41 @@ fun ChatScreen(
                             }
                         }
                     )
+
+                    if (selectedImageUri != null) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.Image,
+                                contentDescription = null,
+                                tint = FennColors.Ember,
+                                modifier = Modifier.size(17.dp)
+                            )
+                            Spacer(Modifier.width(7.dp))
+                            Text(
+                                "Photo attached",
+                                color = FennColors.Ink,
+                                fontSize = 12.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(
+                                onClick = { selectedImageUri = null },
+                                enabled = !loading,
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Close,
+                                    contentDescription = "Remove photo",
+                                    tint = FennColors.Muted,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                        }
+                    }
 
                     Row(
                         modifier = Modifier
@@ -930,6 +976,29 @@ fun ChatScreen(
                             )
                         }
 
+                        if (authState == FennAuthState.GOOGLE) {
+                            IconButton(
+                                onClick = {
+                                    if (!loading) {
+                                        photoPicker.launch(
+                                            PickVisualMediaRequest(
+                                                ActivityResultContracts.PickVisualMedia.ImageOnly
+                                            )
+                                        )
+                                    }
+                                },
+                                enabled = !loading,
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Image,
+                                    contentDescription = "Attach photo",
+                                    tint = FennColors.Muted,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                        }
+
                         IconButton(
                             onClick = { viewModel.setWebSearch(!webSearch) },
                             enabled = !loading,
@@ -965,8 +1034,9 @@ fun ChatScreen(
                         IconButton(
                             onClick = {
                                 if (canSend) {
-                                    viewModel.askAI(input.trim())
+                                    viewModel.askAI(input.trim(), selectedImageUri)
                                     input = ""
+                                    selectedImageUri = null
                                 }
                             },
                             enabled = canSend,
