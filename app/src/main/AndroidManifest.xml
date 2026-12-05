@@ -12,7 +12,7 @@
 
     <application
         android:allowBackup="true"
-        android:label="Fenn AI"
+        android:label="Rift AI"
         android:supportsRtl="true"
         android:theme="@style/Theme.LookupAI">
 
