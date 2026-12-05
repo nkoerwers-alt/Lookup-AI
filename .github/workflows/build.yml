@@ -1,5 +1,5 @@
 
-name: Build Fenn AI APK
+name: Build Rift AI APK
 
 on:
   workflow_dispatch:
@@ -7,13 +7,14 @@ on:
     branches:
       - feature/fenn-room
       - feature/google-photo-recognition
+      - feature/rift-android-redesign
 
 permissions:
   contents: write
 
 jobs:
   build:
-    name: Build Fenn AI
+    name: Build Rift AI
     runs-on: ubuntu-latest
 
     steps:
@@ -43,14 +44,14 @@ jobs:
 
       - name: Print Android Signing SHA-1
         run: |
-          echo "========== FENN AI SIGNING REPORT =========="
+          echo "========== RIFT AI SIGNING REPORT =========="
           gradle :app:signingReport
           echo "============================================"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Fenn-AI-APK
+          name: Rift-AI-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -59,9 +60,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: beta-${{ github.run_number }}
-          name: Fenn AI Beta #${{ github.run_number }}
+          name: Rift AI Beta #${{ github.run_number }}
           body: |
-            Fenn AI Beta Update
+            Rift AI Beta Update
 
             Manually triggered build.
           files: app/build/outputs/apk/debug/app-debug.apk
