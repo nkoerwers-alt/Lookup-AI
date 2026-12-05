@@ -310,20 +310,24 @@ fun ChatScreen(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val wideLayout = maxWidth >= 700.dp
         Row(modifier = Modifier.fillMaxSize()) {
-            RiftSidebar(
-                compact = !wideLayout,
-                conversations = conversations,
-                currentConversationId = currentConversationId,
-                accountName = account?.name ?: if (authState == FennAuthState.GUEST) "Guest account" else "Your account",
-                onNewChat = { viewModel.clearChat(); input = "" },
-                onOpenChats = {
-                    if (authState == FennAuthState.GOOGLE) viewModel.loadConversations()
-                    viewModel.loadRoomHistory()
-                    scope.launch { drawerState.open() }
-                },
-                onOpenRooms = { showFennRoom = true },
-                onOpenOwner = { showOwnerMode = true }
-            )
+            // The permanent sidebar is for tablet/desktop widths only.
+            // Phones use the full canvas and the existing slide-out history drawer.
+            if (wideLayout) {
+                RiftSidebar(
+                    compact = false,
+                    conversations = conversations,
+                    currentConversationId = currentConversationId,
+                    accountName = account?.name ?: if (authState == FennAuthState.GUEST) "Guest account" else "Your account",
+                    onNewChat = { viewModel.clearChat(); input = "" },
+                    onOpenChats = {
+                        if (authState == FennAuthState.GOOGLE) viewModel.loadConversations()
+                        viewModel.loadRoomHistory()
+                        scope.launch { drawerState.open() }
+                    },
+                    onOpenRooms = { showFennRoom = true },
+                    onOpenOwner = { showOwnerMode = true }
+                )
+            }
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                 ModalNavigationDrawer(
         drawerState = drawerState,
@@ -1060,34 +1064,7 @@ fun ChatScreen(
                 )
             }
 
-            // Compact navigation is only needed on narrow phone layouts.
-            if (!wideLayout) Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 2.dp, bottom = 5.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = {
-                        if (authState == FennAuthState.GOOGLE) viewModel.loadConversations()
-                        viewModel.loadRoomHistory()
-                        scope.launch { drawerState.open() }
-                    }
-                ) {
-                    Icon(
-                        Icons.Default.Menu,
-                        contentDescription = "Chats",
-                        tint = FennColors.Ember
-                    )
-                }
-                IconButton(onClick = { showFennRoom = true }) {
-                    Text("◎", color = FennColors.Muted, fontSize = 25.sp)
-                }
-                IconButton(onClick = { showVoiceMode = true }) {
-                    MicIcon(color = FennColors.Muted, iconSize = 21.dp)
-                }
-            }
+
         }
                 }
             }
