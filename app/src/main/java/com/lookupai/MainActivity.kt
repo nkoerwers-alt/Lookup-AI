@@ -46,8 +46,8 @@ class MainActivity : ComponentActivity() {
         AIClient.initialize(applicationContext)
         credentialManager = CredentialManager.create(this)
 
-        window.statusBarColor = Color.BLACK
-        window.navigationBarColor = Color.BLACK
+        window.statusBarColor = Color.rgb(16, 16, 16)
+        window.navigationBarColor = Color.rgb(16, 16, 16)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
