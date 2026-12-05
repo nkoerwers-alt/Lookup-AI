@@ -34,7 +34,7 @@ private val VoiceWhite = Color(0xFFF5F5F5)
 private val VoiceMuted = Color(0xFF929292)
 
 @Composable
-fun FennVoiceMode(
+fun RiftVoiceMode(
     viewModel: ChatViewModel,
     onClose: () -> Unit
 ) {
@@ -165,7 +165,7 @@ fun FennVoiceMode(
 
                         if (!spokenText.isNullOrBlank()) {
                             waitingForReply = true
-                            status = "Fenn is thinking..."
+                            status = "Rift is thinking..."
                             viewModel.askAI(spokenText)
                         } else {
                             status = "I didn't catch that. Try again."
@@ -190,7 +190,7 @@ fun FennVoiceMode(
         }
     }
 
-    // Wait for Fenn's response before speaking it.
+    // Wait for Rift's response before speaking it.
     LaunchedEffect(messages, loading, waitingForReply, error) {
         if (!waitingForReply || loading) {
             return@LaunchedEffect
@@ -207,7 +207,7 @@ fun FennVoiceMode(
         if (latest != null && !latest.isUser) {
             waitingForReply = false
             pendingSpeech = latest.text
-            status = "Fenn replied"
+            status = "Rift replied"
         }
     }
 
@@ -220,7 +220,7 @@ fun FennVoiceMode(
                 text,
                 TextToSpeech.QUEUE_FLUSH,
                 null,
-                "fenn_reply"
+                "rift_reply"
             )
 
             pendingSpeech = null
@@ -338,7 +338,7 @@ fun FennVoiceMode(
         Spacer(Modifier.height(36.dp))
 
         Text(
-            "Talk to Fenn",
+            "Talk to Rift",
             color = VoiceWhite,
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold
