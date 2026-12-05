@@ -132,7 +132,7 @@ fun ChatScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(FennColors.Background)
-                .fennDotGradientBackground()
+                
                 .padding(horizontal = 25.dp, vertical = 28.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -147,7 +147,7 @@ fun ChatScreen(
                 Spacer(Modifier.height(27.dp))
 
                 Text(
-                    "fenn",
+                    "rift",
                     color = FennColors.Ink,
                     fontSize = 46.sp,
                     fontWeight = FontWeight.Bold,
@@ -709,7 +709,7 @@ fun ChatScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(top = 18.dp, bottom = 18.dp),
+                contentPadding = PaddingValues(top = 0.dp, bottom = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 if (messages.isEmpty()) {
@@ -717,11 +717,11 @@ fun ChatScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 34.dp, bottom = 12.dp),
+                                .padding(top = 150.dp, bottom = 12.dp),
                             horizontalAlignment = Alignment.Start
                         ) {
                             Text(
-                                "A LITTLE SPACE TO THINK",
+                                "WORKSPACE / HOME",
                                 color = FennColors.Muted,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -731,21 +731,13 @@ fun ChatScreen(
                             Text(
                                 "Good evening.",
                                 color = FennColors.Ink,
-                                fontSize = 35.sp,
+                                fontSize = 34.sp,
                                 fontWeight = FontWeight.Medium,
                                 letterSpacing = (-1.4).sp
                             )
+                            Spacer(Modifier.height(7.dp))
                             Text(
-                                text = "What can we work on?",
-                                color = FennColors.Ember,
-                                fontSize = 35.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                lineHeight = 41.sp,
-                                letterSpacing = (-1.5).sp
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            Text(
-                                "A little curiosity goes a long way.",
+                                "What would you like to work on?",
                                 color = FennColors.Muted,
                                 fontSize = 14.sp,
                                 lineHeight = 21.sp
@@ -803,7 +795,8 @@ fun ChatScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(FennColors.Surface, RoundedCornerShape(23.dp))
+                        .background(FennColors.Surface, RoundedCornerShape(20.dp))
+                        .border(1.dp, FennColors.Border, RoundedCornerShape(20.dp))
                         .padding(horizontal = 8.dp, vertical = 7.dp)
                 ) {
                     BasicTextField(
@@ -823,7 +816,7 @@ fun ChatScreen(
                             Box {
                                 if (input.isEmpty()) {
                                     Text(
-                                        "Message Fenn...",
+                                        "Message Rift...",
                                         color = FennColors.Muted,
                                         fontSize = 14.sp
                                     )
@@ -1047,7 +1040,7 @@ fun ChatScreen(
                 }
 
                 Text(
-                    "Fenn can make mistakes. Check important information.",
+                    "Rift can make mistakes. Check important information.",
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp, bottom = 5.dp),
@@ -1097,7 +1090,7 @@ private fun ModeButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val isWeb = text == "Fenn Web"
+    val isWeb = text == "Rift Web"
     val backgroundColor = when {
         selected && isWeb -> FennColors.Ember
         selected -> FennColors.SurfaceHigh
@@ -1132,47 +1125,4 @@ private fun ModeButton(
  * Fenn's signature dotted atmosphere.
  * The center has a faint warm glow, while the dots fade naturally toward the edges.
  */
-private fun Modifier.fennDotGradientBackground(): Modifier = drawBehind {
-    val center = androidx.compose.ui.geometry.Offset(
-        x = size.width * 0.72f,
-        y = size.height * 0.22f
-    )
-    drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(
-                FennColors.Ember.copy(alpha = 0.055f),
-                Color.Transparent
-            ),
-            center = center,
-            radius = size.maxDimension * 0.72f
-        ),
-        radius = size.maxDimension * 0.72f,
-        center = center
-    )
-
-    val spacing = 9.dp.toPx()
-    val dotRadius = 0.55.dp.toPx()
-    val centerX = size.width / 2f
-    val centerY = size.height / 2f
-    val maxDistance = sqrt(centerX * centerX + centerY * centerY).coerceAtLeast(1f)
-
-    var y = spacing / 2f
-    while (y < size.height) {
-        var x = spacing / 2f
-        while (x < size.width) {
-            val dx = x - centerX
-            val dy = y - centerY
-            val distance = sqrt(dx * dx + dy * dy) / maxDistance
-            val fade = (1f - distance).coerceIn(0f, 1f)
-            val alpha = 0.014f + 0.13f * exp(-distance * 3.2f) * fade * fade
-
-            drawCircle(
-                color = Color(0xFFB8B8B8).copy(alpha = alpha),
-                radius = dotRadius,
-                center = androidx.compose.ui.geometry.Offset(x, y)
-            )
-            x += spacing
-        }
-        y += spacing
-    }
-}
+private fun Modifier.fennDotGradientBackground(): Modifier = this
