@@ -1,5 +1,5 @@
 
-name: Build Rift AI APK
+name: Build Rift AI APK (redesign)
 
 on:
   workflow_dispatch:
