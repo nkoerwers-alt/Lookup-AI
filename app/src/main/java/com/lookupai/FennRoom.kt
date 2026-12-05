@@ -24,13 +24,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Text
 
-private val RoomBackground = Color(0xFF0B0B0C)
-private val RoomSurface = Color(0xFF141415)
-private val RoomSurfaceHigh = Color(0xFF1D1D1F)
-private val RoomBorder = Color(0xFF2A2A2D)
-private val RoomInk = Color(0xFFF3EFEA)
-private val RoomMuted = Color(0xFF8E8A85)
-private val RoomAmber = Color(0xFFFFBF7A)
+private val RoomBackground = Color(0xFF101010)
+private val RoomSurface = Color(0xFF151515)
+private val RoomSurfaceHigh = Color(0xFF202020)
+private val RoomBorder = Color(0xFF292929)
+private val RoomInk = Color(0xFFF4F4F4)
+private val RoomMuted = Color(0xFF929292)
+private val RoomAmber = Color(0xFFE88778)
 private val RoomOnAccent = Color(0xFF1A0E05)
 
 @Composable
