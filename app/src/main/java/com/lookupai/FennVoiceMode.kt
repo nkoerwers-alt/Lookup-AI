@@ -34,7 +34,7 @@ private val VoiceWhite = Color(0xFFF5F5F5)
 private val VoiceMuted = Color(0xFF929292)
 
 @Composable
-fun RiftVoiceMode(
+fun FennVoiceMode(
     viewModel: ChatViewModel,
     onClose: () -> Unit
 ) {
