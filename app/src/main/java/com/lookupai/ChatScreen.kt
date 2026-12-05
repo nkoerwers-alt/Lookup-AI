@@ -310,21 +310,20 @@ fun ChatScreen(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val wideLayout = maxWidth >= 700.dp
         Row(modifier = Modifier.fillMaxSize()) {
-            if (wideLayout) {
-                RiftSidebar(
-                    conversations = conversations,
-                    currentConversationId = currentConversationId,
-                    accountName = account?.name ?: if (authState == FennAuthState.GUEST) "Guest account" else "Your account",
-                    onNewChat = { viewModel.clearChat(); input = "" },
-                    onOpenChats = {
-                        if (authState == FennAuthState.GOOGLE) viewModel.loadConversations()
-                        viewModel.loadRoomHistory()
-                        scope.launch { drawerState.open() }
-                    },
-                    onOpenRooms = { showFennRoom = true },
-                    onOpenOwner = { showOwnerMode = true }
-                )
-            }
+            RiftSidebar(
+                compact = !wideLayout,
+                conversations = conversations,
+                currentConversationId = currentConversationId,
+                accountName = account?.name ?: if (authState == FennAuthState.GUEST) "Guest account" else "Your account",
+                onNewChat = { viewModel.clearChat(); input = "" },
+                onOpenChats = {
+                    if (authState == FennAuthState.GOOGLE) viewModel.loadConversations()
+                    viewModel.loadRoomHistory()
+                    scope.launch { drawerState.open() }
+                },
+                onOpenRooms = { showFennRoom = true },
+                onOpenOwner = { showOwnerMode = true }
+            )
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                 ModalNavigationDrawer(
         drawerState = drawerState,
@@ -1098,6 +1097,7 @@ fun ChatScreen(
 
 @Composable
 private fun RiftSidebar(
+    compact: Boolean,
     conversations: List<SavedConversation>,
     currentConversationId: String?,
     accountName: String,
@@ -1107,15 +1107,17 @@ private fun RiftSidebar(
     onOpenOwner: () -> Unit
 ) {
     Column(
-        modifier = Modifier.width(252.dp).fillMaxHeight()
+        modifier = Modifier.width(if (compact) 68.dp else 252.dp).fillMaxHeight()
             .background(FennColors.Surface)
             .border(1.dp, FennColors.Border)
-            .padding(horizontal = 15.dp, vertical = 18.dp)
+            .padding(horizontal = if (compact) 7.dp else 15.dp, vertical = 18.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, bottom = 27.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(bottom = 25.dp)) {
             FennLogo(logoSize = 31.dp, fontSize = 20.sp)
-            Spacer(Modifier.width(10.dp))
-            Text("rift", color = FennColors.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.8).sp)
+            if (!compact) {
+                Spacer(Modifier.height(8.dp))
+                Text("rift", color = FennColors.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.8).sp)
+            }
         }
         Button(
             onClick = onNewChat,
@@ -1124,35 +1126,39 @@ private fun RiftSidebar(
             colors = ButtonDefaults.buttonColors(containerColor = FennColors.Ember, contentColor = FennColors.OnAccent)
         ) {
             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("New chat", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            if (!compact) {
+                Spacer(Modifier.width(8.dp))
+                Text("New chat", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
         Spacer(Modifier.height(9.dp))
-        SidebarAction("⌕", "Search", onOpenChats)
-        Spacer(Modifier.height(25.dp))
-        Text("YOUR SPACE", color = FennColors.Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, modifier = Modifier.padding(start = 9.dp, bottom = 8.dp))
-        SidebarAction("▤", "Chats", onOpenChats, selected = true)
-        SidebarAction("▧", "Projects", {}, subdued = true)
-        SidebarAction("◇", "Saved", {}, subdued = true)
-        Spacer(Modifier.height(24.dp))
-        Text("RECENT", color = FennColors.Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, modifier = Modifier.padding(start = 9.dp, bottom = 8.dp))
+        SidebarAction("⌕", "Search", onOpenChats, compact = compact)
+        Spacer(Modifier.height(if (compact) 13.dp else 25.dp))
+        if (!compact) Text("YOUR SPACE", color = FennColors.Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, modifier = Modifier.padding(start = 9.dp, bottom = 8.dp))
+        SidebarAction("▤", "Chats", onOpenChats, selected = true, compact = compact)
+        SidebarAction("▧", "Projects", {}, subdued = true, compact = compact)
+        SidebarAction("◇", "Saved", {}, subdued = true, compact = compact)
+        Spacer(Modifier.height(if (compact) 13.dp else 24.dp))
+        if (!compact) Text("RECENT", color = FennColors.Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, modifier = Modifier.padding(start = 9.dp, bottom = 8.dp))
         if (conversations.isEmpty()) {
-            Text("Your recent chats will appear here.", color = FennColors.Muted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp))
+            if (!compact) Text("Your recent chats will appear here.", color = FennColors.Muted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp))
         } else {
             conversations.take(8).forEach { conversation ->
-                SidebarAction("·", conversation.title.ifBlank { "New conversation" }, onOpenChats, selected = currentConversationId == conversation.id)
+                SidebarAction("·", conversation.title.ifBlank { "New conversation" }, onOpenChats, selected = currentConversationId == conversation.id, compact = compact)
             }
         }
         Spacer(Modifier.weight(1f))
         HorizontalDivider(color = FennColors.Border)
         Spacer(Modifier.height(13.dp))
-        SidebarAction("⚙", "Settings", onOpenOwner)
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 9.dp)) {
+        SidebarAction("⚙", "Settings", onOpenOwner, compact = compact)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = if (compact) Arrangement.Center else Arrangement.Start, modifier = Modifier.fillMaxWidth().padding(horizontal = if (compact) 0.dp else 8.dp, vertical = 9.dp)) {
             Box(Modifier.size(30.dp).background(FennColors.SurfaceHigh, CircleShape), contentAlignment = Alignment.Center) {
                 Text(accountName.take(1).uppercase(), color = FennColors.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
-            Spacer(Modifier.width(9.dp))
-            Text(accountName, color = FennColors.Ink, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!compact) {
+                Spacer(Modifier.width(9.dp))
+                Text(accountName, color = FennColors.Ink, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }
@@ -1163,17 +1169,19 @@ private fun SidebarAction(
     label: String,
     onClick: () -> Unit,
     selected: Boolean = false,
-    subdued: Boolean = false
+    subdued: Boolean = false,
+    compact: Boolean = false
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp)
             .background(if (selected) FennColors.SurfaceHigh else Color.Transparent, RoundedCornerShape(9.dp))
             .clickable(enabled = !subdued, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = if (compact) 0.dp else 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (compact) Arrangement.Center else Arrangement.Start
     ) {
-        Text(symbol, color = if (selected) FennColors.Ember else FennColors.Muted, fontSize = 15.sp, modifier = Modifier.width(22.dp))
-        Text(label, color = if (subdued) FennColors.Muted.copy(alpha = 0.62f) else FennColors.Ink, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(symbol, color = if (selected) FennColors.Ember else FennColors.Muted, fontSize = 17.sp, modifier = if (compact) Modifier else Modifier.width(22.dp))
+        if (!compact) Text(label, color = if (subdued) FennColors.Muted.copy(alpha = 0.62f) else FennColors.Ink, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
