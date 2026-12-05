@@ -1098,7 +1098,7 @@ fun ChatScreen(
 
 @Composable
 private fun RiftSidebar(
-    conversations: List<Conversation>,
+    conversations: List<SavedConversation>,
     currentConversationId: String?,
     accountName: String,
     onNewChat: () -> Unit,
