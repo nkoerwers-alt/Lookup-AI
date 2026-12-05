@@ -76,13 +76,13 @@ fun FennRoomScreen(
 
             Column {
                 Text(
-                    text = "Fenn Room",
+                    text = "Rift Room",
                     color = RoomInk,
                     fontSize = 21.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Chat with Fenn together",
+                    text = "Chat with Rift together",
                     color = RoomMuted,
                     fontSize = 12.sp
                 )
@@ -98,7 +98,7 @@ fun FennRoomScreen(
 
         // Header
         Text(
-            text = "Everyone.\nOne Fenn.",
+            text = "Everyone.\nOne Rift.",
             color = RoomInk,
             fontSize = 31.sp,
             lineHeight = 38.sp,
@@ -108,7 +108,7 @@ fun FennRoomScreen(
         Spacer(Modifier.height(9.dp))
 
         Text(
-            text = "Invite people into one shared AI conversation. Everyone can ask Fenn, and Fenn makes it clear who each answer is for.",
+            text = "Invite people into one shared AI conversation. Everyone can ask Rift, and Rift makes it clear who each answer is for.",
             color = RoomMuted,
             fontSize = 14.sp,
             lineHeight = 21.sp
@@ -319,7 +319,7 @@ private fun FennRoomChatScreen(
             Text("‹", color = RoomInk, fontSize = 32.sp, modifier = Modifier.clickable { onBack() })
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Fenn Room", color = RoomInk, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text("Rift Room", color = RoomInk, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Text(room.code, color = RoomAmber, fontSize = 12.sp, letterSpacing = 2.sp)
             }
             Text("LEAVE", color = RoomMuted, fontSize = 11.sp, modifier = Modifier.clickable { onLeaveRoom() }.padding(8.dp))
@@ -343,7 +343,7 @@ private fun FennRoomChatScreen(
                 item { Text("No messages yet. Start the conversation.", color = RoomMuted, fontSize = 13.sp) }
             }
             items(room.messages, key = { it.id }) { item ->
-                val isFenn = item.type == "assistant" || item.sender.equals("Fenn", ignoreCase = true)
+                val isFenn = item.type == "assistant" || item.sender.equals("Rift", ignoreCase = true)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = if (item.isMine && !isFenn) Arrangement.End else Arrangement.Start,
