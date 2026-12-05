@@ -9,6 +9,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -56,5 +59,51 @@ fun FennLogo(logoSize: Dp, fontSize: TextUnit, modifier: Modifier = Modifier) {
             drawPath(left, Color(0xFF171111), style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
             drawPath(right, Color(0xFF171111), style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
+    }
+}
+
+@Composable
+fun MicIcon(
+    color: Color,
+    iconSize: Dp = 24.dp,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier.size(iconSize)) {
+        val w = size.width
+        val h = size.height
+        val stroke = w * 0.085f
+
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(w * 0.36f, h * 0.08f),
+            size = Size(w * 0.28f, h * 0.50f),
+            cornerRadius = CornerRadius(w * 0.14f, w * 0.14f)
+        )
+
+        drawArc(
+            color = color,
+            startAngle = 0f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = Offset(w * 0.22f, h * 0.30f),
+            size = Size(w * 0.56f, h * 0.46f),
+            style = Stroke(width = stroke, cap = StrokeCap.Round)
+        )
+
+        drawLine(
+            color = color,
+            start = Offset(w * 0.50f, h * 0.76f),
+            end = Offset(w * 0.50f, h * 0.92f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round
+        )
+
+        drawLine(
+            color = color,
+            start = Offset(w * 0.36f, h * 0.92f),
+            end = Offset(w * 0.64f, h * 0.92f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round
+        )
     }
 }
