@@ -276,7 +276,7 @@ fun OwnerMode(
                 Spacer(Modifier.height(8.dp))
 
                 Text(
-                    "Secure Fenn AI administration",
+                    "Secure Rift AI administration",
                     color = OwnerMuted,
                     fontSize = 13.sp
                 )
@@ -354,7 +354,7 @@ fun OwnerMode(
                 }
 
                 TextButton(onClick = onClose) {
-                    Text("Back to Fenn AI", color = OwnerMuted)
+                    Text("Back to Rift AI", color = OwnerMuted)
                 }
             }
         } else {
@@ -439,7 +439,7 @@ private fun OwnerDashboard(
                 )
 
                 Text(
-                    "Fenn AI • Created by Vibe",
+                    "Rift AI • Created by Vibe",
                     color = OwnerMuted,
                     fontSize = 12.sp
                 )
@@ -766,7 +766,7 @@ private fun OwnerDashboard(
             onClick = onClose,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Back to Fenn AI", color = OwnerMuted)
+            Text("Back to Rift AI", color = OwnerMuted)
         }
     }
 }
