@@ -1155,7 +1155,7 @@ private fun RiftSidebar(
             FennLogo(logoSize = 31.dp, fontSize = 20.sp)
             if (!compact) {
                 Spacer(Modifier.height(8.dp))
-                Text("lucid", color = FennColors.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.8).sp)
+                Text("LUCID", color = FennColors.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.8).sp)
             }
         }
         Button(
