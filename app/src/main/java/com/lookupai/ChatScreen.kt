@@ -172,8 +172,11 @@ fun ChatScreen(
 
     if (showVoiceMode) {
         LucidVoiceMode(
-            viewModel = viewModel,
-            onClose = { showVoiceMode = false }
+            onClose = { showVoiceMode = false },
+            onTextRecognized = { recognizedText ->
+                input = if (input.isBlank()) recognizedText else input.trimEnd() + " " + recognizedText
+                showVoiceMode = false
+            }
         )
         return
     }
