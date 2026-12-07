@@ -792,7 +792,7 @@ fun ChatScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 105.dp, bottom = 12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                            horizontalAlignment = Alignment.Start
                         ) {
                             Text(
                                 "Good evening.",
@@ -808,7 +808,7 @@ fun ChatScreen(
                                 color = FennColors.Muted,
                                 fontSize = 14.sp,
                                 lineHeight = 21.sp,
-                                textAlign = TextAlign.Center
+                                textAlign = TextAlign.Start
                             )
                         }
                     }
@@ -821,8 +821,8 @@ fun ChatScreen(
                 if (loading && (messages.isEmpty() || messages.last().isUser)) {
                     item(key = "lucid_thinking") {
                         FennAIThinking(
-                            cubeSize = 29.dp,
-                            name = "lucid",
+                            cubeSize = 26.dp,
+                            name = "LUCID",
                             message = if (webSearch) " is searching the web..." else " is thinking..."
                         )
                     }
