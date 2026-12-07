@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 
 object FennColors {
     val Background = Color(0xFF000000)
@@ -56,7 +57,7 @@ fun FennLogo(logoSize: Dp, fontSize: TextUnit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun MicIcon(color: Color, iconSize: Dp = androidx.compose.ui.unit.dp(24), modifier: Modifier = Modifier) {
+fun MicIcon(color: Color, iconSize: Dp = 24.dp, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
