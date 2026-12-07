@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Fenn"
+rootProject.name = "LUCID"
 include(":app")
