@@ -2,6 +2,12 @@
 package com.lookupai
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -1107,10 +1113,69 @@ private fun LucidBottomItem(
     Column(
         modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 9.dp, vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(symbol, color = if (selected) LucidColors.Highlight else LucidColors.Muted, fontSize = 18.sp)
+        LucidNavIcon(label = label, color = if (selected) LucidColors.Highlight else LucidColors.Muted)
         Text(label, color = if (selected) LucidColors.Ink else LucidColors.Muted, fontSize = 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+    }
+}
+
+@Composable
+private fun LucidNavIcon(label: String, color: Color) {
+    Canvas(Modifier.size(21.dp)) {
+        val w = size.width
+        val h = size.height
+        val sw = 1.8.dp.toPx()
+        val stroke = Stroke(width = sw, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+        when (label) {
+            "Chat" -> {
+                val p = Path().apply {
+                    moveTo(w * .18f, h * .20f)
+                    quadraticTo(w * .18f, h * .12f, w * .28f, h * .12f)
+                    lineTo(w * .72f, h * .12f)
+                    quadraticTo(w * .82f, h * .12f, w * .82f, h * .22f)
+                    lineTo(w * .82f, h * .65f)
+                    quadraticTo(w * .82f, h * .75f, w * .72f, h * .75f)
+                    lineTo(w * .43f, h * .75f)
+                    lineTo(w * .27f, h * .90f)
+                    lineTo(w * .29f, h * .75f)
+                    quadraticTo(w * .18f, h * .75f, w * .18f, h * .64f)
+                    close()
+                }
+                drawPath(p, color, style = stroke)
+                drawLine(color, Offset(w * .34f, h * .38f), Offset(w * .66f, h * .38f), sw, cap = StrokeCap.Round)
+                drawLine(color, Offset(w * .34f, h * .53f), Offset(w * .58f, h * .53f), sw, cap = StrokeCap.Round)
+            }
+            "Projects" -> {
+                val p = Path().apply {
+                    moveTo(w * .12f, h * .30f); lineTo(w * .43f, h * .30f)
+                    lineTo(w * .53f, h * .42f); lineTo(w * .88f, h * .42f)
+                    lineTo(w * .84f, h * .82f); lineTo(w * .14f, h * .82f); close()
+                }
+                drawPath(p, color, style = stroke)
+                drawLine(color, Offset(w * .12f, h * .30f), Offset(w * .12f, h * .22f), sw, cap = StrokeCap.Round)
+                drawLine(color, Offset(w * .12f, h * .22f), Offset(w * .42f, h * .22f), sw, cap = StrokeCap.Round)
+                drawLine(color, Offset(w * .42f, h * .22f), Offset(w * .50f, h * .30f), sw, cap = StrokeCap.Round)
+            }
+            "Saved" -> {
+                val p = Path().apply {
+                    moveTo(w * .25f, h * .12f); lineTo(w * .75f, h * .12f)
+                    lineTo(w * .75f, h * .88f); lineTo(w * .50f, h * .70f)
+                    lineTo(w * .25f, h * .88f); close()
+                }
+                drawPath(p, color, style = stroke)
+            }
+            else -> {
+                drawCircle(color, radius = w * .27f, center = Offset(w * .5f, h * .5f), style = stroke)
+                drawCircle(color, radius = w * .09f, center = Offset(w * .5f, h * .5f))
+                for (i in 0 until 8) {
+                    val a = Math.PI * i / 4.0
+                    val r1 = w * .34f
+                    val r2 = w * .46f
+                    drawLine(color, Offset(w * .5f + kotlin.math.cos(a).toFloat() * r1, h * .5f + kotlin.math.sin(a).toFloat() * r1), Offset(w * .5f + kotlin.math.cos(a).toFloat() * r2, h * .5f + kotlin.math.sin(a).toFloat() * r2), sw, cap = StrokeCap.Round)
+                }
+            }
+        }
     }
 }
 
