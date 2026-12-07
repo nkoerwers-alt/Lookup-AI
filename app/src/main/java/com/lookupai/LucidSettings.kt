@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun LucidSettingsScreen(
     viewModel: ChatViewModel,
-    authState: FennAuthState,
+    authState: LucidAuthState,
     onBack: () -> Unit,
     onSignOut: () -> Unit
 ) {
@@ -31,14 +31,14 @@ fun LucidSettingsScreen(
     var confirmDeleteMemories by remember { mutableStateOf(false) }
     val account = AIClient.getAccount()
 
-    Column(Modifier.fillMaxSize().background(FennColors.Background)) {
+    Column(Modifier.fillMaxSize().background(LucidColors.Background)) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 15.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = onBack) { Text("‹  Back", color = FennColors.Highlight) }
+            TextButton(onClick = onBack) { Text("‹  Back", color = LucidColors.Highlight) }
             Spacer(Modifier.width(8.dp))
-            Text("Settings", color = FennColors.Ink, fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
+            Text("Settings", color = LucidColors.Ink, fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
         }
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -47,16 +47,16 @@ fun LucidSettingsScreen(
         ) {
             item {
                 Row(
-                    Modifier.fillMaxWidth().background(FennColors.Surface, RoundedCornerShape(17.dp)).padding(15.dp),
+                    Modifier.fillMaxWidth().background(LucidColors.Surface, RoundedCornerShape(17.dp)).padding(15.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(Modifier.size(43.dp).background(Color(0xFF263A55), CircleShape), contentAlignment = Alignment.Center) {
-                        Text((account?.name?.firstOrNull() ?: 'U').uppercase(), color = FennColors.Ink, fontWeight = FontWeight.SemiBold)
+                        Text((account?.name?.firstOrNull() ?: 'U').uppercase(), color = LucidColors.Ink, fontWeight = FontWeight.SemiBold)
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(account?.name?.ifBlank { "Your account" } ?: if (authState == FennAuthState.GUEST) "Guest account" else "Not signed in", color = FennColors.Ink, fontWeight = FontWeight.SemiBold)
-                        Text(account?.email ?: if (authState == FennAuthState.GUEST) "Temporary guest session" else "Sign in to sync your conversations", color = FennColors.Muted, fontSize = 11.sp)
+                        Text(account?.name?.ifBlank { "Your account" } ?: if (authState == LucidAuthState.GUEST) "Guest account" else "Not signed in", color = LucidColors.Ink, fontWeight = FontWeight.SemiBold)
+                        Text(account?.email ?: if (authState == LucidAuthState.GUEST) "Temporary guest session" else "Sign in to sync your conversations", color = LucidColors.Muted, fontSize = 11.sp)
                     }
                 }
             }
@@ -83,20 +83,20 @@ fun LucidSettingsScreen(
             }
             item {
                 SettingsSection("AI & CHAT") {
-                    Text("Default thinking mode", color = FennColors.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Choose how much reasoning LUCID uses by default.", color = FennColors.Muted, fontSize = 11.sp)
+                    Text("Default thinking mode", color = LucidColors.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Choose how much reasoning LUCID uses by default.", color = LucidColors.Muted, fontSize = 11.sp)
                     Spacer(Modifier.height(5.dp))
-                    FennThinkingMode.entries.forEach { mode ->
+                    LucidThinkingMode.entries.forEach { mode ->
                         Row(Modifier.fillMaxWidth().clickable { viewModel.setThinkingMode(mode) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(
                                 selected = thinkingMode == mode,
                                 onClick = { viewModel.setThinkingMode(mode) },
-                                colors = RadioButtonDefaults.colors(selectedColor = FennColors.Highlight, unselectedColor = FennColors.Muted)
+                                colors = RadioButtonDefaults.colors(selectedColor = LucidColors.Highlight, unselectedColor = LucidColors.Muted)
                             )
                             Spacer(Modifier.width(5.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text(mode.label, color = FennColors.Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                                Text(mode.description, color = FennColors.Muted, fontSize = 10.sp)
+                                Text(mode.label, color = LucidColors.Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                Text(mode.description, color = LucidColors.Muted, fontSize = 10.sp)
                             }
                         }
                     }
@@ -108,8 +108,8 @@ fun LucidSettingsScreen(
                 SettingsSection("PRIVACY & SECURITY") {
                     SettingsRow(
                         "Delete saved memories",
-                        if (authState == FennAuthState.GOOGLE) "Remove memories saved to your account" else "Sign in with Google to manage saved memories",
-                        enabled = authState == FennAuthState.GOOGLE,
+                        if (authState == LucidAuthState.GOOGLE) "Remove memories saved to your account" else "Sign in with Google to manage saved memories",
+                        enabled = authState == LucidAuthState.GOOGLE,
                         danger = true,
                         onClick = { confirmDeleteMemories = true }
                     )
@@ -120,11 +120,11 @@ fun LucidSettingsScreen(
             item {
                 SettingsSection("ABOUT") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        FennLogo(31.dp, 18.sp)
+                        LucidLogo(31.dp, 18.sp)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("LUCID", color = FennColors.Ink, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
-                            Text("Intelligence without limits.", color = FennColors.Muted, fontSize = 11.sp)
+                            Text("LUCID", color = LucidColors.Ink, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
+                            Text("Intelligence without limits.", color = LucidColors.Muted, fontSize = 11.sp)
                         }
                     }
                     SettingsDivider()
@@ -133,7 +133,7 @@ fun LucidSettingsScreen(
                 }
             }
             item {
-                Text("LUCID  •  Intelligence without limits.", Modifier.fillMaxWidth().padding(top = 4.dp), color = FennColors.Muted.copy(alpha = .65f), fontSize = 10.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("LUCID  •  Intelligence without limits.", Modifier.fillMaxWidth().padding(top = 4.dp), color = LucidColors.Muted.copy(alpha = .65f), fontSize = 10.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
     }
@@ -141,11 +141,11 @@ fun LucidSettingsScreen(
     if (editingInstructions) {
         AlertDialog(
             onDismissRequest = { editingInstructions = false },
-            containerColor = FennColors.Surface,
-            title = { Text("Custom instructions", color = FennColors.Ink) },
+            containerColor = LucidColors.Surface,
+            title = { Text("Custom instructions", color = LucidColors.Ink) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text("Tell LUCID how you prefer responses. Maximum 2,000 characters.", color = FennColors.Muted, fontSize = 12.sp)
+                    Text("Tell LUCID how you prefer responses. Maximum 2,000 characters.", color = LucidColors.Muted, fontSize = 12.sp)
                     OutlinedTextField(
                         value = instructionsDraft,
                         onValueChange = { instructionsDraft = it.take(2000) },
@@ -153,11 +153,11 @@ fun LucidSettingsScreen(
                         minLines = 4,
                         maxLines = 7,
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = FennColors.Ink,
-                            unfocusedTextColor = FennColors.Ink,
-                            focusedBorderColor = FennColors.Highlight,
-                            unfocusedBorderColor = FennColors.Border,
-                            cursorColor = FennColors.Highlight
+                            focusedTextColor = LucidColors.Ink,
+                            unfocusedTextColor = LucidColors.Ink,
+                            focusedBorderColor = LucidColors.Highlight,
+                            unfocusedBorderColor = LucidColors.Border,
+                            cursorColor = LucidColors.Highlight
                         )
                     )
                 }
@@ -167,24 +167,24 @@ fun LucidSettingsScreen(
                     customInstructions = instructionsDraft.trim()
                     AIClient.saveCustomInstructions(customInstructions)
                     editingInstructions = false
-                }) { Text("Save", color = FennColors.Highlight) }
+                }) { Text("Save", color = LucidColors.Highlight) }
             },
-            dismissButton = { TextButton(onClick = { editingInstructions = false }) { Text("Cancel", color = FennColors.Muted) } }
+            dismissButton = { TextButton(onClick = { editingInstructions = false }) { Text("Cancel", color = LucidColors.Muted) } }
         )
     }
 
     if (confirmDeleteMemories) {
         AlertDialog(
             onDismissRequest = { confirmDeleteMemories = false },
-            containerColor = FennColors.Surface,
-            title = { Text("Delete saved memories?", color = FennColors.Ink) },
-            text = { Text("This permanently deletes the memories saved to your LUCID account.", color = FennColors.Muted) },
+            containerColor = LucidColors.Surface,
+            title = { Text("Delete saved memories?", color = LucidColors.Ink) },
+            text = { Text("This permanently deletes the memories saved to your LUCID account.", color = LucidColors.Muted) },
             confirmButton = {
                 TextButton(onClick = { viewModel.deleteMemories(); confirmDeleteMemories = false }) {
-                    Text("Delete", color = FennColors.Danger)
+                    Text("Delete", color = LucidColors.Danger)
                 }
             },
-            dismissButton = { TextButton(onClick = { confirmDeleteMemories = false }) { Text("Cancel", color = FennColors.Muted) } }
+            dismissButton = { TextButton(onClick = { confirmDeleteMemories = false }) { Text("Cancel", color = LucidColors.Muted) } }
         )
     }
 }
@@ -192,10 +192,10 @@ fun LucidSettingsScreen(
 @Composable
 private fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxWidth().background(FennColors.Surface, RoundedCornerShape(17.dp)).padding(15.dp),
+        Modifier.fillMaxWidth().background(LucidColors.Surface, RoundedCornerShape(17.dp)).padding(15.dp),
         verticalArrangement = Arrangement.spacedBy(11.dp)
     ) {
-        Text(title, color = FennColors.Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.25.sp)
+        Text(title, color = LucidColors.Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.25.sp)
         content()
     }
 }
@@ -214,11 +214,11 @@ private fun SettingsRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, color = if (danger) FennColors.Danger else if (enabled) FennColors.Ink else FennColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            Text(description, color = FennColors.Muted, fontSize = 10.sp, lineHeight = 15.sp)
+            Text(title, color = if (danger) LucidColors.Danger else if (enabled) LucidColors.Ink else LucidColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(description, color = LucidColors.Muted, fontSize = 10.sp, lineHeight = 15.sp)
         }
-        if (trailing != null) Text(trailing, color = FennColors.Muted, fontSize = 11.sp)
-        if (onClick != null) Text("›", color = FennColors.Muted, fontSize = 22.sp)
+        if (trailing != null) Text(trailing, color = LucidColors.Muted, fontSize = 11.sp)
+        if (onClick != null) Text("›", color = LucidColors.Muted, fontSize = 22.sp)
     }
 }
 
@@ -226,18 +226,18 @@ private fun SettingsRow(
 private fun SettingsSwitch(title: String, description: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, color = FennColors.Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            Text(description, color = FennColors.Muted, fontSize = 10.sp, lineHeight = 15.sp)
+            Text(title, color = LucidColors.Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(description, color = LucidColors.Muted, fontSize = 10.sp, lineHeight = 15.sp)
         }
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = FennColors.Ember, uncheckedThumbColor = FennColors.Muted, uncheckedTrackColor = FennColors.SurfaceHigh)
+            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = LucidColors.Ember, uncheckedThumbColor = LucidColors.Muted, uncheckedTrackColor = LucidColors.SurfaceHigh)
         )
     }
 }
 
 @Composable
 private fun SettingsDivider() {
-    HorizontalDivider(color = FennColors.Border.copy(alpha = .8f))
+    HorizontalDivider(color = LucidColors.Border.copy(alpha = .8f))
 }
