@@ -1,110 +1,69 @@
 package com.lookupai
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.TextUnit
 
-/** Rift's shared visual system. */
 object FennColors {
-    val Background = Color(0xFF101010)
-    val Surface = Color(0xFF151515)
-    val SurfaceHigh = Color(0xFF202020)
-    val Border = Color(0xFF292929)
-    val Ink = Color(0xFFF4F4F4)
-    val Muted = Color(0xFF929292)
-    val Ember = Color(0xFFE88778)
-    val Amber = Color(0xFFE88778)
-    val OnAccent = Color(0xFF171111)
+    val Background = Color(0xFF000000)
+    val Surface = Color(0xFF15181E)
+    val SurfaceHigh = Color(0xFF202B3A)
+    val Border = Color(0xFF292F38)
+    val Ink = Color(0xFFE8EDF5)
+    val Muted = Color(0xFF8294A8)
+    val Ember = Color(0xFF526B8B)
+    val Amber = Color(0xFF526B8B)
+    val OnAccent = Color(0xFFFFFFFF)
     val Danger = Color(0xFFE57373)
+    val Highlight = Color(0xFF91B1D9)
 }
 
-/** Abstract Rift symbol in its coral rounded-square container. */
-@Suppress("UNUSED_PARAMETER")
+/** LUCID's continuous impossible-loop mark, drawn on a transparent canvas. */
 @Composable
 fun FennLogo(logoSize: Dp, fontSize: TextUnit, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier.size(logoSize)
-            .background(FennColors.Ember, RoundedCornerShape(logoSize * 0.30f)),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(Modifier.size(logoSize * 0.68f)) {
-            val w = size.width
-            val h = size.height
-            val stroke = w * 0.105f
-            val left = Path().apply {
-                moveTo(w * 0.25f, h * 0.25f)
-                cubicTo(w * 0.46f, h * 0.18f, w * 0.65f, h * 0.37f, w * 0.52f, h * 0.53f)
-                lineTo(w * 0.38f, h * 0.78f)
-            }
-            val right = Path().apply {
-                moveTo(w * 0.75f, h * 0.25f)
-                cubicTo(w * 0.60f, h * 0.32f, w * 0.48f, h * 0.45f, w * 0.50f, h * 0.58f)
-                cubicTo(w * 0.51f, h * 0.69f, w * 0.63f, h * 0.77f, w * 0.73f, h * 0.80f)
-            }
-            drawPath(left, Color(0xFF171111), style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            drawPath(right, Color(0xFF171111), style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        if (w <= 0f || h <= 0f) return@Canvas
+        val loop = Path().apply {
+            moveTo(w * .51f, h * .09f)
+            cubicTo(w * .73f, h * .09f, w * .90f, h * .25f, w * .90f, h * .45f)
+            cubicTo(w * .90f, h * .61f, w * .77f, h * .72f, w * .62f, h * .80f)
+            lineTo(w * .40f, h * .92f)
+            cubicTo(w * .22f, h * 1.01f, w * .08f, h * .87f, w * .08f, h * .69f)
+            cubicTo(w * .08f, h * .55f, w * .18f, h * .47f, w * .32f, h * .39f)
+            lineTo(w * .64f, h * .20f)
+            cubicTo(w * .72f, h * .15f, w * .72f, h * .10f, w * .64f, h * .08f)
         }
+        val stroke = w * .155f
+        drawPath(loop, Color(0xFF263B56), style = Stroke(stroke * 1.28f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(loop, Brush.linearGradient(listOf(Color(0xFFC5D7EC), Color(0xFF819FC3), Color(0xFF405D82))), style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        val crossing = Path().apply { moveTo(w * .32f, h * .39f); lineTo(w * .64f, h * .20f) }
+        drawPath(crossing, Color(0xFFD0DDED), style = Stroke(stroke * .94f, cap = StrokeCap.Round))
+        drawPath(crossing, Color.White.copy(alpha = .22f), style = Stroke(stroke * .13f, cap = StrokeCap.Round))
     }
 }
 
 @Composable
-fun MicIcon(
-    color: Color,
-    iconSize: Dp = 24.dp,
-    modifier: Modifier = Modifier
-) {
-    Canvas(modifier.size(iconSize)) {
+fun MicIcon(color: Color, iconSize: Dp = androidx.compose.ui.unit.dp(24), modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-        val stroke = w * 0.085f
-
-        drawRoundRect(
-            color = color,
-            topLeft = Offset(w * 0.36f, h * 0.08f),
-            size = Size(w * 0.28f, h * 0.50f),
-            cornerRadius = CornerRadius(w * 0.14f, w * 0.14f)
-        )
-
-        drawArc(
-            color = color,
-            startAngle = 0f,
-            sweepAngle = 180f,
-            useCenter = false,
-            topLeft = Offset(w * 0.22f, h * 0.30f),
-            size = Size(w * 0.56f, h * 0.46f),
-            style = Stroke(width = stroke, cap = StrokeCap.Round)
-        )
-
-        drawLine(
-            color = color,
-            start = Offset(w * 0.50f, h * 0.76f),
-            end = Offset(w * 0.50f, h * 0.92f),
-            strokeWidth = stroke,
-            cap = StrokeCap.Round
-        )
-
-        drawLine(
-            color = color,
-            start = Offset(w * 0.36f, h * 0.92f),
-            end = Offset(w * 0.64f, h * 0.92f),
-            strokeWidth = stroke,
-            cap = StrokeCap.Round
-        )
+        val stroke = w * .085f
+        drawRoundRect(color, Offset(w * .36f, h * .08f), Size(w * .28f, h * .50f), CornerRadius(w * .14f, w * .14f))
+        drawArc(color, 0f, 180f, false, Offset(w * .22f, h * .30f), Size(w * .56f, h * .46f), style = Stroke(stroke, cap = StrokeCap.Round))
+        drawLine(color, Offset(w * .50f, h * .76f), Offset(w * .50f, h * .92f), stroke, cap = StrokeCap.Round)
+        drawLine(color, Offset(w * .36f, h * .92f), Offset(w * .64f, h * .92f), stroke, cap = StrokeCap.Round)
     }
 }
