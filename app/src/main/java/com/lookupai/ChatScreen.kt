@@ -58,7 +58,7 @@ fun ChatScreen(
     val account by viewModel.account.collectAsState()
     val webSearch by viewModel.webSearch.collectAsState()
     val thinkingMode by viewModel.thinkingMode.collectAsState()
-    val fennRoom by viewModel.fennRoom.collectAsState()
+    val lucidRoom by viewModel.lucidRoom.collectAsState()
     val roomLoading by viewModel.roomLoading.collectAsState()
     val roomError by viewModel.roomError.collectAsState()
     val roomHistory by viewModel.roomHistory.collectAsState()
@@ -77,27 +77,27 @@ fun ChatScreen(
     if (showProviderIntro) {
         AlertDialog(
             onDismissRequest = { dismissProviderIntro() },
-            containerColor = FennColors.Surface,
+            containerColor = LucidColors.Surface,
             title = { Row(verticalAlignment = Alignment.CenterVertically) {
-                FennLogo(logoSize = 31.dp, fontSize = 18.sp)
+                LucidLogo(logoSize = 31.dp, fontSize = 18.sp)
                 Spacer(Modifier.width(10.dp))
-                Text("LUCID", color = FennColors.Ink, fontWeight = FontWeight.SemiBold)
+                Text("LUCID", color = LucidColors.Ink, fontWeight = FontWeight.SemiBold)
             } },
             text = { Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text("Intelligence without limits.", color = FennColors.Muted, fontSize = 13.sp)
-                Text("Powered by NVIDIA API", color = FennColors.Highlight, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text("Built to think. Designed to help.", color = FennColors.Muted, fontSize = 12.sp)
+                Text("Intelligence without limits.", color = LucidColors.Muted, fontSize = 13.sp)
+                Text("Powered by NVIDIA API", color = LucidColors.Highlight, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text("Built to think. Designed to help.", color = LucidColors.Muted, fontSize = 12.sp)
             } },
-            confirmButton = { TextButton(onClick = { dismissProviderIntro() }) { Text("Continue", color = FennColors.Highlight) } }
+            confirmButton = { TextButton(onClick = { dismissProviderIntro() }) { Text("Continue", color = LucidColors.Highlight) } }
         )
     }
     if (workspaceNotice != null) {
         AlertDialog(
             onDismissRequest = { workspaceNotice = null },
-            containerColor = FennColors.Surface,
-            title = { Text(workspaceNotice!!.substringBefore(":"), color = FennColors.Ink) },
-            text = { Text(workspaceNotice!!.substringAfter(":", ""), color = FennColors.Muted) },
-            confirmButton = { TextButton(onClick = { workspaceNotice = null }) { Text("Close", color = FennColors.Highlight) } }
+            containerColor = LucidColors.Surface,
+            title = { Text(workspaceNotice!!.substringBefore(":"), color = LucidColors.Ink) },
+            text = { Text(workspaceNotice!!.substringAfter(":", ""), color = LucidColors.Muted) },
+            confirmButton = { TextButton(onClick = { workspaceNotice = null }) { Text("Close", color = LucidColors.Highlight) } }
         )
     }
     if (showSettings) {
@@ -108,7 +108,7 @@ fun ChatScreen(
         return
     }
     var showVoiceMode by remember { mutableStateOf(false) }
-    var showFennRoom by remember { mutableStateOf(false) }
+    var showLucidRoom by remember { mutableStateOf(false) }
     var historyCategory by remember { mutableStateOf("Chats") }
     var signingIn by remember { mutableStateOf(false) }
     var loginError by remember { mutableStateOf<String?>(null) }
@@ -147,36 +147,36 @@ fun ChatScreen(
     }
 
     if (showVoiceMode) {
-        FennVoiceMode(
+        LucidVoiceMode(
             viewModel = viewModel,
             onClose = { showVoiceMode = false }
         )
         return
     }
 
-    if (showFennRoom || fennRoom != null) {
-        FennRoomScreen(
-            isGoogleSignedIn = authState == FennAuthState.GOOGLE,
-            room = fennRoom,
+    if (showLucidRoom || lucidRoom != null) {
+        LucidRoomScreen(
+            isGoogleSignedIn = authState == LucidAuthState.GOOGLE,
+            room = lucidRoom,
             loading = roomLoading,
             error = roomError,
             onBack = {
-                if (fennRoom != null) viewModel.leaveFennRoom { showFennRoom = false }
-                else showFennRoom = false
+                if (lucidRoom != null) viewModel.leaveLucidRoom { showLucidRoom = false }
+                else showLucidRoom = false
             },
-            onCreateRoom = { viewModel.createFennRoom() },
-            onJoinRoom = { roomCode -> viewModel.joinFennRoom(roomCode) },
-            onSendMessage = { text -> viewModel.sendFennRoomMessage(text) },
-            onLeaveRoom = { viewModel.leaveFennRoom { showFennRoom = false } }
+            onCreateRoom = { viewModel.createLucidRoom() },
+            onJoinRoom = { roomCode -> viewModel.joinLucidRoom(roomCode) },
+            onSendMessage = { text -> viewModel.sendLucidRoomMessage(text) },
+            onLeaveRoom = { viewModel.leaveLucidRoom { showLucidRoom = false } }
         )
         return
     }
 
-    if (authState == FennAuthState.SIGNED_OUT) {
+    if (authState == LucidAuthState.SIGNED_OUT) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(FennColors.Background)
+                .background(LucidColors.Background)
                 
                 .padding(horizontal = 25.dp, vertical = 28.dp),
             contentAlignment = Alignment.Center
@@ -187,13 +187,13 @@ fun ChatScreen(
                     .widthIn(max = 430.dp),
                 horizontalAlignment = Alignment.Start
             ) {
-                FennLogo(logoSize = 54.dp, fontSize = 35.sp)
+                LucidLogo(logoSize = 54.dp, fontSize = 35.sp)
 
                 Spacer(Modifier.height(27.dp))
 
                 Text(
                     "lucid",
-                    color = FennColors.Ink,
+                    color = LucidColors.Ink,
                     fontSize = 46.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-1.8).sp
@@ -201,7 +201,7 @@ fun ChatScreen(
 
                 Text(
                     "A little space to think.",
-                    color = FennColors.Muted,
+                    color = LucidColors.Muted,
                     fontSize = 15.sp,
                     letterSpacing = 0.1.sp
                 )
@@ -212,12 +212,12 @@ fun ChatScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(
-                            FennColors.Surface.copy(alpha = 0.88f),
+                            LucidColors.Surface.copy(alpha = 0.88f),
                             RoundedCornerShape(25.dp)
                         )
                         .border(
                             1.dp,
-                            FennColors.Border.copy(alpha = 0.9f),
+                            LucidColors.Border.copy(alpha = 0.9f),
                             RoundedCornerShape(25.dp)
                         )
                         .padding(17.dp)
@@ -245,16 +245,16 @@ fun ChatScreen(
                             .height(56.dp),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = FennColors.Ink,
+                            containerColor = LucidColors.Ink,
                             contentColor = Color(0xFF171412),
-                            disabledContainerColor = FennColors.SurfaceHigh,
-                            disabledContentColor = FennColors.Muted
+                            disabledContainerColor = LucidColors.SurfaceHigh,
+                            disabledContentColor = LucidColors.Muted
                         )
                     ) {
                         if (signingIn) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(19.dp),
-                                color = FennColors.Highlight,
+                                color = LucidColors.Highlight,
                                 strokeWidth = 2.dp
                             )
                         } else {
@@ -274,9 +274,9 @@ fun ChatScreen(
                             .fillMaxWidth()
                             .height(54.dp),
                         shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, FennColors.Border),
+                        border = BorderStroke(1.dp, LucidColors.Border),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = FennColors.Ink
+                            contentColor = LucidColors.Ink
                         )
                     ) {
                         Text(
@@ -290,7 +290,7 @@ fun ChatScreen(
                         Spacer(Modifier.height(12.dp))
                         Text(
                             loginError.orEmpty(),
-                            color = FennColors.Danger,
+                            color = LucidColors.Danger,
                             fontSize = 12.sp,
                             lineHeight = 17.sp
                         )
@@ -301,7 +301,7 @@ fun ChatScreen(
 
                 Text(
                     "Google accounts save your conversations and memories. Guest chats are temporary and are not saved to your account.",
-                    color = FennColors.Muted,
+                    color = LucidColors.Muted,
                     fontSize = 11.sp,
                     lineHeight = 17.sp
                 )
@@ -316,11 +316,11 @@ fun ChatScreen(
                         Modifier
                             .weight(1f)
                             .height(1.dp)
-                            .background(FennColors.Border)
+                            .background(LucidColors.Border)
                     )
                     Text(
                         "  OWNER ACCESS  ",
-                        color = FennColors.Muted.copy(alpha = 0.75f),
+                        color = LucidColors.Muted.copy(alpha = 0.75f),
                         fontSize = 9.sp,
                         letterSpacing = 1.5.sp
                     )
@@ -328,7 +328,7 @@ fun ChatScreen(
                         Modifier
                             .weight(1f)
                             .height(1.dp)
-                            .background(FennColors.Border)
+                            .background(LucidColors.Border)
                     )
                 }
 
@@ -340,9 +340,9 @@ fun ChatScreen(
                         .fillMaxWidth()
                         .height(47.dp),
                     shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, FennColors.Border),
+                    border = BorderStroke(1.dp, LucidColors.Border),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = FennColors.Muted
+                        contentColor = LucidColors.Muted
                     )
                 ) {
                     Text("Owner login", fontSize = 13.sp)
@@ -358,18 +358,18 @@ fun ChatScreen(
             // The permanent sidebar is for tablet/desktop widths only.
             // Phones use the full canvas and the existing slide-out history drawer.
             if (wideLayout) {
-                RiftSidebar(
+                LucidSidebar(
                     compact = false,
                     conversations = conversations,
                     currentConversationId = currentConversationId,
-                    accountName = account?.name ?: if (authState == FennAuthState.GUEST) "Guest account" else "Your account",
+                    accountName = account?.name ?: if (authState == LucidAuthState.GUEST) "Guest account" else "Your account",
                     onNewChat = { viewModel.clearChat(); input = "" },
                     onOpenChats = {
-                        if (authState == FennAuthState.GOOGLE) viewModel.loadConversations()
+                        if (authState == LucidAuthState.GOOGLE) viewModel.loadConversations()
                         viewModel.loadRoomHistory()
                         scope.launch { drawerState.open() }
                     },
-                    onOpenRooms = { showFennRoom = true },
+                    onOpenRooms = { showLucidRoom = true },
                     onOpenSettings = { showSettings = true }
                 )
             }
@@ -382,8 +382,8 @@ fun ChatScreen(
                 modifier = Modifier
                     .fillMaxHeight()
                     .widthIn(max = 340.dp),
-                drawerContainerColor = FennColors.Background,
-                drawerContentColor = FennColors.Ink,
+                drawerContainerColor = LucidColors.Background,
+                drawerContentColor = LucidColors.Ink,
                 drawerShape = RoundedCornerShape(
                     topEnd = 25.dp,
                     bottomEnd = 25.dp
@@ -392,8 +392,8 @@ fun ChatScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(FennColors.Background)
-                        .fennDotGradientBackground()
+                        .background(LucidColors.Background)
+                        .lucidDotGradientBackground()
                 ) {
                     Row(
                         modifier = Modifier
@@ -403,16 +403,16 @@ fun ChatScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                if (authState == FennAuthState.GUEST) "GUEST MODE" else "YOUR SPACE",
-                                color = FennColors.Muted,
+                                if (authState == LucidAuthState.GUEST) "GUEST MODE" else "YOUR SPACE",
+                                color = LucidColors.Muted,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.9.sp
                             )
                             Spacer(Modifier.height(5.dp))
                             Text(
-                                if (authState == FennAuthState.GUEST) "Temporary chat" else "Conversations",
-                                color = FennColors.Ink,
+                                if (authState == LucidAuthState.GUEST) "Temporary chat" else "Conversations",
+                                color = LucidColors.Ink,
                                 fontSize = 24.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 letterSpacing = (-0.7).sp
@@ -425,7 +425,7 @@ fun ChatScreen(
                             Icon(
                                 Icons.Default.Close,
                                 contentDescription = "Close menu",
-                                tint = FennColors.Muted
+                                tint = LucidColors.Muted
                             )
                         }
                     }
@@ -442,7 +442,7 @@ fun ChatScreen(
                             .height(51.dp),
                         shape = RoundedCornerShape(15.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = FennColors.Ink,
+                            containerColor = LucidColors.Ink,
                             contentColor = Color(0xFF171412)
                         )
                     ) {
@@ -467,10 +467,10 @@ fun ChatScreen(
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(13.dp),
                                 colors = NavigationDrawerItemDefaults.colors(
-                                    selectedContainerColor = FennColors.SurfaceHigh,
-                                    selectedTextColor = FennColors.Ink,
-                                    unselectedTextColor = FennColors.Muted,
-                                    selectedIconColor = FennColors.Ember
+                                    selectedContainerColor = LucidColors.SurfaceHigh,
+                                    selectedTextColor = LucidColors.Ink,
+                                    unselectedTextColor = LucidColors.Muted,
+                                    selectedIconColor = LucidColors.Ember
                                 )
                             )
                         }
@@ -479,11 +479,11 @@ fun ChatScreen(
                     Spacer(Modifier.height(14.dp))
 
                     if (historyCategory == "Chats") {
-                        if (authState == FennAuthState.GUEST) {
+                        if (authState == LucidAuthState.GUEST) {
                             Text(
                                 "Guest conversations are temporary and won't appear in saved history.",
                                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                                color = FennColors.Muted,
+                                color = LucidColors.Muted,
                                 fontSize = 13.sp,
                                 lineHeight = 19.sp
                             )
@@ -492,7 +492,7 @@ fun ChatScreen(
                             Text(
                                 "RECENT CHATS",
                                 modifier = Modifier.padding(horizontal = 20.dp),
-                                color = FennColors.Muted,
+                                color = LucidColors.Muted,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.8.sp
@@ -510,7 +510,7 @@ fun ChatScreen(
                                         Text(
                                             "Your conversations will appear here.",
                                             modifier = Modifier.padding(12.dp),
-                                            color = FennColors.Muted,
+                                            color = LucidColors.Muted,
                                             fontSize = 13.sp
                                         )
                                     }
@@ -539,10 +539,10 @@ fun ChatScreen(
                                             modifier = Modifier.weight(1f),
                                             shape = RoundedCornerShape(13.dp),
                                             colors = NavigationDrawerItemDefaults.colors(
-                                                selectedContainerColor = FennColors.SurfaceHigh,
-                                                selectedTextColor = FennColors.Ink,
-                                                unselectedTextColor = FennColors.Muted,
-                                                selectedIconColor = FennColors.Ember
+                                                selectedContainerColor = LucidColors.SurfaceHigh,
+                                                selectedTextColor = LucidColors.Ink,
+                                                unselectedTextColor = LucidColors.Muted,
+                                                selectedIconColor = LucidColors.Ember
                                             )
                                         )
 
@@ -550,7 +550,7 @@ fun ChatScreen(
                                             Icon(
                                                 Icons.Default.Delete,
                                                 contentDescription = "Delete conversation",
-                                                tint = FennColors.Muted,
+                                                tint = LucidColors.Muted,
                                                 modifier = Modifier.size(18.dp)
                                             )
                                         }
@@ -562,7 +562,7 @@ fun ChatScreen(
                         Text(
                             "SHARED AI ROOMS",
                             modifier = Modifier.padding(horizontal = 20.dp),
-                            color = FennColors.Muted,
+                            color = LucidColors.Muted,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.8.sp
@@ -574,7 +574,7 @@ fun ChatScreen(
                             Text(
                                 "Your rooms will be saved here. You can create up to 2 active rooms.",
                                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                                color = FennColors.Muted,
+                                color = LucidColors.Muted,
                                 fontSize = 13.sp,
                                 lineHeight = 19.sp
                             )
@@ -591,25 +591,25 @@ fun ChatScreen(
                                             Text(
                                                 if (savedRoom.isCreator) "Created by you" else "Joined room",
                                                 fontSize = 11.sp,
-                                                color = FennColors.Muted
+                                                color = LucidColors.Muted
                                             )
                                         }
                                     },
-                                    selected = fennRoom?.code == savedRoom.code,
+                                    selected = lucidRoom?.code == savedRoom.code,
                                     onClick = {
-                                        if (fennRoom?.code != savedRoom.code) {
-                                            viewModel.openFennRoom(savedRoom.code)
+                                        if (lucidRoom?.code != savedRoom.code) {
+                                            viewModel.openLucidRoom(savedRoom.code)
                                         }
-                                        showFennRoom = true
+                                        showLucidRoom = true
                                         scope.launch { drawerState.close() }
                                     },
                                     modifier = Modifier.padding(horizontal = 10.dp),
                                     shape = RoundedCornerShape(13.dp),
                                     colors = NavigationDrawerItemDefaults.colors(
-                                        selectedContainerColor = FennColors.SurfaceHigh,
-                                        selectedTextColor = FennColors.Ink,
-                                        unselectedContainerColor = FennColors.Surface,
-                                        unselectedTextColor = FennColors.Ink
+                                        selectedContainerColor = LucidColors.SurfaceHigh,
+                                        selectedTextColor = LucidColors.Ink,
+                                        unselectedContainerColor = LucidColors.Surface,
+                                        unselectedTextColor = LucidColors.Ink
                                     )
                                 )
                             }
@@ -617,30 +617,30 @@ fun ChatScreen(
 
                         Button(
                             onClick = {
-                                showFennRoom = true
+                                showLucidRoom = true
                                 scope.launch { drawerState.close() }
                             },
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(49.dp),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = FennColors.SurfaceHigh,
-                                contentColor = FennColors.Ink
+                                containerColor = LucidColors.SurfaceHigh,
+                                contentColor = LucidColors.Ink
                             )
                         ) {
                             Icon(Icons.Default.Add, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
-                            Text(if (fennRoom != null) "Open room" else "Create or join a room")
+                            Text(if (lucidRoom != null) "Open room" else "Create or join a room")
                         }
 
                         Spacer(Modifier.weight(1f))
                     }
 
                     HorizontalDivider(
-                        color = FennColors.Border,
+                        color = LucidColors.Border,
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
 
-                    if (authState == FennAuthState.GOOGLE) {
+                    if (authState == LucidAuthState.GOOGLE) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -648,13 +648,13 @@ fun ChatScreen(
                         ) {
                             Text(
                                 account?.name?.ifBlank { "Google account" } ?: "Google account",
-                                color = FennColors.Ink,
+                                color = LucidColors.Ink,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp
                             )
                             Text(
                                 account?.email ?: "",
-                                color = FennColors.Muted,
+                                color = LucidColors.Muted,
                                 fontSize = 12.sp
                             )
 
@@ -667,9 +667,9 @@ fun ChatScreen(
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(13.dp),
-                                border = BorderStroke(1.dp, FennColors.Border),
+                                border = BorderStroke(1.dp, LucidColors.Border),
                                 colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = FennColors.Ink
+                                    contentColor = LucidColors.Ink
                                 )
                             ) {
                                 Text("Sign out")
@@ -687,9 +687,9 @@ fun ChatScreen(
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 14.dp),
                             shape = RoundedCornerShape(13.dp),
-                            border = BorderStroke(1.dp, FennColors.Border),
+                            border = BorderStroke(1.dp, LucidColors.Border),
                             colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = FennColors.Ink
+                                contentColor = LucidColors.Ink
                             )
                         ) {
                             Text("Exit guest mode")
@@ -703,9 +703,9 @@ fun ChatScreen(
                         }.padding(horizontal = 22.dp, vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("⚙", color = FennColors.Muted, fontSize = 17.sp)
+                        Text("⚙", color = LucidColors.Muted, fontSize = 17.sp)
                         Spacer(Modifier.width(12.dp))
-                        Text("Settings", color = FennColors.Ink, fontSize = 13.sp)
+                        Text("Settings", color = LucidColors.Ink, fontSize = 13.sp)
                     }
 
                     OutlinedButton(
@@ -720,9 +720,9 @@ fun ChatScreen(
                             .padding(horizontal = 16.dp)
                             .height(48.dp),
                         shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, FennColors.Border),
+                        border = BorderStroke(1.dp, LucidColors.Border),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = FennColors.Muted
+                            contentColor = LucidColors.Muted
                         )
                     ) {
                         Text("Log in as owner", fontSize = 13.sp)
@@ -736,10 +736,10 @@ fun ChatScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(FennColors.Background)
+                .background(LucidColors.Background)
                 .padding(horizontal = if (wideLayout) 42.dp else 20.dp)
         ) {
-            // Rift workspace header
+            // Lucid workspace header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -747,13 +747,13 @@ fun ChatScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    FennLogo(logoSize = 29.dp, fontSize = 18.sp)
-                    Text("LUCID", color = FennColors.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.1.sp)
+                    LucidLogo(logoSize = 29.dp, fontSize = 18.sp)
+                    Text("LUCID", color = LucidColors.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.1.sp)
                 }
                 Spacer(Modifier.weight(1f))
                 IconButton(
                     onClick = {
-                        if (authState == FennAuthState.GOOGLE) viewModel.loadConversations()
+                        if (authState == LucidAuthState.GOOGLE) viewModel.loadConversations()
                         viewModel.loadRoomHistory()
                         scope.launch { drawerState.open() }
                     }
@@ -761,7 +761,7 @@ fun ChatScreen(
                     Icon(
                         Icons.Default.Menu,
                         contentDescription = "Conversations",
-                        tint = FennColors.Muted
+                        tint = LucidColors.Muted
                     )
                 }
                 IconButton(
@@ -773,7 +773,7 @@ fun ChatScreen(
                     Icon(
                         Icons.Default.Add,
                         contentDescription = "New conversation",
-                        tint = FennColors.Ink
+                        tint = LucidColors.Ink
                     )
                 }
             }
@@ -796,7 +796,7 @@ fun ChatScreen(
                         ) {
                             Text(
                                 "Good evening.",
-                                color = FennColors.Ink,
+                                color = LucidColors.Ink,
                                 fontSize = 35.sp,
                                 fontWeight = FontWeight.Medium,
                                 letterSpacing = (-1.5).sp,
@@ -805,7 +805,7 @@ fun ChatScreen(
                             Spacer(Modifier.height(8.dp))
                             Text(
                                 "What are we working on today?",
-                                color = FennColors.Muted,
+                                color = LucidColors.Muted,
                                 fontSize = 14.sp,
                                 lineHeight = 21.sp,
                                 textAlign = TextAlign.Start
@@ -820,7 +820,7 @@ fun ChatScreen(
 
                 if (loading && (messages.isEmpty() || messages.last().isUser)) {
                     item(key = "lucid_thinking") {
-                        FennAIThinking(
+                        LucidAIThinking(
                             cubeSize = 26.dp,
                             name = "LUCID",
                             message = if (webSearch) " is searching the web..." else " is thinking..."
@@ -832,18 +832,18 @@ fun ChatScreen(
                     item(key = "lucid_error") {
                         Text(
                             error.orEmpty(),
-                            color = FennColors.Danger,
+                            color = LucidColors.Danger,
                             fontSize = 12.sp,
                             lineHeight = 17.sp,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(
-                                    FennColors.Danger.copy(alpha = 0.07f),
+                                    LucidColors.Danger.copy(alpha = 0.07f),
                                     RoundedCornerShape(12.dp)
                                 )
                                 .border(
                                     1.dp,
-                                    FennColors.Danger.copy(alpha = 0.2f),
+                                    LucidColors.Danger.copy(alpha = 0.2f),
                                     RoundedCornerShape(12.dp)
                                 )
                                 .padding(12.dp)
@@ -863,8 +863,8 @@ fun ChatScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(FennColors.Surface, RoundedCornerShape(20.dp))
-                        .border(1.dp, FennColors.Border, RoundedCornerShape(20.dp))
+                        .background(LucidColors.Surface, RoundedCornerShape(20.dp))
+                        .border(1.dp, LucidColors.Border, RoundedCornerShape(20.dp))
                         .padding(horizontal = 8.dp, vertical = 7.dp)
                 ) {
                     BasicTextField(
@@ -875,17 +875,17 @@ fun ChatScreen(
                             .defaultMinSize(minHeight = 42.dp)
                             .padding(horizontal = 10.dp, vertical = 10.dp),
                         textStyle = TextStyle(
-                            color = FennColors.Ink,
+                            color = LucidColors.Ink,
                             fontSize = 14.sp,
                             lineHeight = 21.sp
                         ),
-                        cursorBrush = SolidColor(FennColors.Ember),
+                        cursorBrush = SolidColor(LucidColors.Ember),
                         decorationBox = { innerTextField ->
                             Box {
                                 if (input.isEmpty()) {
                                     Text(
                                         "Ask Lucid anything...",
-                                        color = FennColors.Muted,
+                                        color = LucidColors.Muted,
                                         fontSize = 14.sp
                                     )
                                 }
@@ -901,11 +901,11 @@ fun ChatScreen(
                                 .padding(horizontal = 10.dp, vertical = 3.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("▧", color = FennColors.Ember, fontSize = 17.sp)
+                            Text("▧", color = LucidColors.Ember, fontSize = 17.sp)
                             Spacer(Modifier.width(7.dp))
                             Text(
                                 "Photo attached",
-                                color = FennColors.Ink,
+                                color = LucidColors.Ink,
                                 fontSize = 12.sp,
                                 modifier = Modifier.weight(1f)
                             )
@@ -917,7 +917,7 @@ fun ChatScreen(
                                 Icon(
                                     Icons.Default.Close,
                                     contentDescription = "Remove photo",
-                                    tint = FennColors.Muted,
+                                    tint = LucidColors.Muted,
                                     modifier = Modifier.size(15.dp)
                                 )
                             }
@@ -934,7 +934,7 @@ fun ChatScreen(
                             Row(
                                 modifier = Modifier
                                     .background(
-                                        FennColors.SurfaceHigh.copy(alpha = 0.72f),
+                                        LucidColors.SurfaceHigh.copy(alpha = 0.72f),
                                         RoundedCornerShape(11.dp)
                                     )
                                     .clickable(enabled = !loading) {
@@ -945,48 +945,48 @@ fun ChatScreen(
                             ) {
                                 Text(
                                     thinkingMode.symbol,
-                                    color = FennColors.Ember,
+                                    color = LucidColors.Ember,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(Modifier.width(7.dp))
                                 Text(
                                     "${thinkingMode.label} thinking",
-                                    color = FennColors.Ink,
+                                    color = LucidColors.Ink,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Medium
                                 )
                                 Spacer(Modifier.width(5.dp))
-                                Text("⌄", color = FennColors.Muted, fontSize = 12.sp)
+                                Text("⌄", color = LucidColors.Muted, fontSize = 12.sp)
                             }
 
                             DropdownMenu(
                                 expanded = thinkingMenuExpanded,
                                 onDismissRequest = { thinkingMenuExpanded = false },
-                                containerColor = FennColors.SurfaceHigh
+                                containerColor = LucidColors.SurfaceHigh
                             ) {
-                                FennThinkingMode.entries.forEach { mode ->
+                                LucidThinkingMode.entries.forEach { mode ->
                                     DropdownMenuItem(
                                         text = {
                                             Column {
                                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                                     Text(
                                                         mode.symbol,
-                                                        color = FennColors.Ember,
+                                                        color = LucidColors.Ember,
                                                         fontSize = 16.sp,
                                                         fontWeight = FontWeight.Bold
                                                     )
                                                     Spacer(Modifier.width(9.dp))
                                                     Text(
                                                         "${mode.label} thinking",
-                                                        color = FennColors.Ink,
+                                                        color = LucidColors.Ink,
                                                         fontSize = 13.sp,
                                                         fontWeight = FontWeight.SemiBold
                                                     )
                                                 }
                                                 Text(
                                                     mode.description,
-                                                    color = FennColors.Muted,
+                                                    color = LucidColors.Muted,
                                                     fontSize = 11.sp
                                                 )
                                             }
@@ -1003,7 +1003,7 @@ fun ChatScreen(
                         Spacer(Modifier.weight(1f))
                         Text(
                             "REASONING",
-                            color = FennColors.Muted.copy(alpha = 0.55f),
+                            color = LucidColors.Muted.copy(alpha = 0.55f),
                             fontSize = 9.sp,
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 1.sp
@@ -1026,12 +1026,12 @@ fun ChatScreen(
                             Icon(
                                 Icons.Default.Add,
                                 contentDescription = "New conversation",
-                                tint = FennColors.Muted,
+                                tint = LucidColors.Muted,
                                 modifier = Modifier.size(19.dp)
                             )
                         }
 
-                        if (authState == FennAuthState.GOOGLE) {
+                        if (authState == LucidAuthState.GOOGLE) {
                             IconButton(
                                 onClick = {
                                     if (!loading) {
@@ -1045,7 +1045,7 @@ fun ChatScreen(
                                 enabled = !loading,
                                 modifier = Modifier.size(36.dp)
                             ) {
-                                Text("▧", color = FennColors.Muted, fontSize = 20.sp)
+                                Text("▧", color = LucidColors.Muted, fontSize = 20.sp)
                             }
                         }
 
@@ -1056,7 +1056,7 @@ fun ChatScreen(
                         ) {
                             Text(
                                 "◎",
-                                color = if (webSearch) FennColors.Ember else FennColors.Muted,
+                                color = if (webSearch) LucidColors.Ember else LucidColors.Muted,
                                 fontSize = 23.sp
                             )
                         }
@@ -1065,7 +1065,7 @@ fun ChatScreen(
                             onClick = { showVoiceMode = true },
                             modifier = Modifier.size(36.dp)
                         ) {
-                            MicIcon(color = FennColors.Muted, iconSize = 19.dp)
+                            MicIcon(color = LucidColors.Muted, iconSize = 19.dp)
                         }
 
                         Spacer(Modifier.weight(1f))
@@ -1073,7 +1073,7 @@ fun ChatScreen(
                         if (webSearch) {
                             Text(
                                 "WEB ON",
-                                color = FennColors.Ember,
+                                color = LucidColors.Ember,
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.sp,
@@ -1093,14 +1093,14 @@ fun ChatScreen(
                             modifier = Modifier
                                 .size(39.dp)
                                 .background(
-                                    if (canSend) FennColors.Ember else FennColors.SurfaceHigh,
+                                    if (canSend) LucidColors.Ember else LucidColors.SurfaceHigh,
                                     CircleShape
                                 )
                         ) {
                             Icon(
                                 Icons.Default.Send,
                                 contentDescription = "Send message",
-                                tint = if (canSend) FennColors.OnAccent else FennColors.Muted,
+                                tint = if (canSend) LucidColors.OnAccent else LucidColors.Muted,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -1110,7 +1110,7 @@ fun ChatScreen(
                 Text(
                     "LUCID can make mistakes. Check important information.",
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 5.dp),
-                    color = FennColors.Muted.copy(alpha = 0.55f),
+                    color = LucidColors.Muted.copy(alpha = 0.55f),
                     fontSize = 9.sp,
                     textAlign = TextAlign.Center
                 )
@@ -1146,13 +1146,13 @@ private fun LucidBottomItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        Text(symbol, color = if (selected) FennColors.Highlight else FennColors.Muted, fontSize = 18.sp)
-        Text(label, color = if (selected) FennColors.Ink else FennColors.Muted, fontSize = 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+        Text(symbol, color = if (selected) LucidColors.Highlight else LucidColors.Muted, fontSize = 18.sp)
+        Text(label, color = if (selected) LucidColors.Ink else LucidColors.Muted, fontSize = 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
     }
 }
 
 @Composable
-private fun RiftSidebar(
+private fun LucidSidebar(
     compact: Boolean,
     conversations: List<SavedConversation>,
     currentConversationId: String?,
@@ -1164,22 +1164,22 @@ private fun RiftSidebar(
 ) {
     Column(
         modifier = Modifier.width(if (compact) 68.dp else 252.dp).fillMaxHeight()
-            .background(FennColors.Surface)
-            .border(1.dp, FennColors.Border)
+            .background(LucidColors.Surface)
+            .border(1.dp, LucidColors.Border)
             .padding(horizontal = if (compact) 7.dp else 15.dp, vertical = 18.dp)
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(bottom = 25.dp)) {
-            FennLogo(logoSize = 31.dp, fontSize = 20.sp)
+            LucidLogo(logoSize = 31.dp, fontSize = 20.sp)
             if (!compact) {
                 Spacer(Modifier.height(8.dp))
-                Text("LUCID", color = FennColors.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.8).sp)
+                Text("LUCID", color = LucidColors.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.8).sp)
             }
         }
         Button(
             onClick = onNewChat,
             modifier = Modifier.fillMaxWidth().height(46.dp),
             shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = FennColors.Ember, contentColor = FennColors.OnAccent)
+            colors = ButtonDefaults.buttonColors(containerColor = LucidColors.Ember, contentColor = LucidColors.OnAccent)
         ) {
             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
             if (!compact) {
@@ -1190,30 +1190,30 @@ private fun RiftSidebar(
         Spacer(Modifier.height(9.dp))
         SidebarAction("⌕", "Search", onOpenChats, compact = compact)
         Spacer(Modifier.height(if (compact) 13.dp else 25.dp))
-        if (!compact) Text("YOUR SPACE", color = FennColors.Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, modifier = Modifier.padding(start = 9.dp, bottom = 8.dp))
+        if (!compact) Text("YOUR SPACE", color = LucidColors.Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, modifier = Modifier.padding(start = 9.dp, bottom = 8.dp))
         SidebarAction("▤", "Chats", onOpenChats, selected = true, compact = compact)
         SidebarAction("▧", "Projects", {}, subdued = true, compact = compact)
         SidebarAction("◇", "Saved", {}, subdued = true, compact = compact)
         Spacer(Modifier.height(if (compact) 13.dp else 24.dp))
-        if (!compact) Text("RECENT", color = FennColors.Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, modifier = Modifier.padding(start = 9.dp, bottom = 8.dp))
+        if (!compact) Text("RECENT", color = LucidColors.Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, modifier = Modifier.padding(start = 9.dp, bottom = 8.dp))
         if (conversations.isEmpty()) {
-            if (!compact) Text("Your recent chats will appear here.", color = FennColors.Muted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp))
+            if (!compact) Text("Your recent chats will appear here.", color = LucidColors.Muted, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp))
         } else {
             conversations.take(8).forEach { conversation ->
                 SidebarAction("·", conversation.title.ifBlank { "New conversation" }, onOpenChats, selected = currentConversationId == conversation.id, compact = compact)
             }
         }
         Spacer(Modifier.weight(1f))
-        HorizontalDivider(color = FennColors.Border)
+        HorizontalDivider(color = LucidColors.Border)
         Spacer(Modifier.height(13.dp))
         SidebarAction("⚙", "Settings", onOpenSettings, compact = compact)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = if (compact) Arrangement.Center else Arrangement.Start, modifier = Modifier.fillMaxWidth().padding(horizontal = if (compact) 0.dp else 8.dp, vertical = 9.dp)) {
-            Box(Modifier.size(30.dp).background(FennColors.SurfaceHigh, CircleShape), contentAlignment = Alignment.Center) {
-                Text(accountName.take(1).uppercase(), color = FennColors.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Box(Modifier.size(30.dp).background(LucidColors.SurfaceHigh, CircleShape), contentAlignment = Alignment.Center) {
+                Text(accountName.take(1).uppercase(), color = LucidColors.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
             if (!compact) {
                 Spacer(Modifier.width(9.dp))
-                Text(accountName, color = FennColors.Ink, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(accountName, color = LucidColors.Ink, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -1230,14 +1230,14 @@ private fun SidebarAction(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp)
-            .background(if (selected) FennColors.SurfaceHigh else Color.Transparent, RoundedCornerShape(9.dp))
+            .background(if (selected) LucidColors.SurfaceHigh else Color.Transparent, RoundedCornerShape(9.dp))
             .clickable(enabled = !subdued, onClick = onClick)
             .padding(horizontal = if (compact) 0.dp else 10.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (compact) Arrangement.Center else Arrangement.Start
     ) {
-        Text(symbol, color = if (selected) FennColors.Ember else FennColors.Muted, fontSize = 17.sp, modifier = if (compact) Modifier else Modifier.width(22.dp))
-        if (!compact) Text(label, color = if (subdued) FennColors.Muted.copy(alpha = 0.62f) else FennColors.Ink, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(symbol, color = if (selected) LucidColors.Ember else LucidColors.Muted, fontSize = 17.sp, modifier = if (compact) Modifier else Modifier.width(22.dp))
+        if (!compact) Text(label, color = if (subdued) LucidColors.Muted.copy(alpha = 0.62f) else LucidColors.Ink, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -1251,11 +1251,11 @@ private fun ModeButton(
 ) {
     val isWeb = text == "LUCID Web"
     val backgroundColor = when {
-        selected && isWeb -> FennColors.Ember
-        selected -> FennColors.SurfaceHigh
-        else -> FennColors.Surface.copy(alpha = 0.8f)
+        selected && isWeb -> LucidColors.Ember
+        selected -> LucidColors.SurfaceHigh
+        else -> LucidColors.Surface.copy(alpha = 0.8f)
     }
-    val contentColor = if (selected && isWeb) FennColors.OnAccent else FennColors.Ink
+    val contentColor = if (selected && isWeb) LucidColors.OnAccent else LucidColors.Ink
 
     Box(
         modifier = modifier
@@ -1263,8 +1263,8 @@ private fun ModeButton(
             .background(backgroundColor, RoundedCornerShape(13.dp))
             .border(
                 width = 1.dp,
-                color = if (selected) FennColors.Ember.copy(alpha = 0.5f)
-                else FennColors.Border.copy(alpha = 0.85f),
+                color = if (selected) LucidColors.Ember.copy(alpha = 0.5f)
+                else LucidColors.Border.copy(alpha = 0.85f),
                 shape = RoundedCornerShape(13.dp)
             )
             .clickable(enabled = enabled, onClick = onClick)
@@ -1273,7 +1273,7 @@ private fun ModeButton(
     ) {
         Text(
             text = text,
-            color = if (enabled) contentColor else FennColors.Muted,
+            color = if (enabled) contentColor else LucidColors.Muted,
             fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
         )
@@ -1281,7 +1281,7 @@ private fun ModeButton(
 }
 
 /**
- * Fenn's signature dotted atmosphere.
+ * Lucid's signature dotted atmosphere.
  * The center has a faint warm glow, while the dots fade naturally toward the edges.
  */
-private fun Modifier.fennDotGradientBackground(): Modifier = this
+private fun Modifier.lucidDotGradientBackground(): Modifier = this
