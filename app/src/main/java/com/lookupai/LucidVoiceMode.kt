@@ -1,4 +1,3 @@
-
 package com.lookupai
 
 import android.Manifest
@@ -7,10 +6,10 @@ import android.content.pm.PackageManager
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import android.speech.tts.TextToSpeech
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,213 +22,64 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import java.util.Locale
 
-private val VoiceBackground = Color(0xFF101010)
-private val VoiceSurface = Color(0xFF1C1C1C)
-private val VoiceWhite = Color(0xFFF5F5F5)
-private val VoiceMuted = Color(0xFF929292)
-
 @Composable
 fun LucidVoiceMode(
-    viewModel: ChatViewModel,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    onTextRecognized: (String) -> Unit
 ) {
     val context = LocalContext.current
-
-    val messages by viewModel.messages.collectAsState()
-    val loading by viewModel.loading.collectAsState()
-    val error by viewModel.error.collectAsState()
-
     var hasPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.RECORD_AUDIO
-            ) == PackageManager.PERMISSION_GRANTED
-        )
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
     }
-
     var listening by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("Tap the microphone to speak") }
-    var waitingForReply by remember { mutableStateOf(false) }
-    var tts by remember { mutableStateOf<TextToSpeech?>(null) }
-    var ttsReady by remember { mutableStateOf(false) }
-    var pendingSpeech by remember { mutableStateOf<String?>(null) }
+    var transcript by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("Tap the microphone and start speaking.") }
+    var recognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
 
-    val permissionLauncher =
-        rememberLauncherForActivityResult(
-            ActivityResultContracts.RequestPermission()
-        ) { granted ->
-            hasPermission = granted
-            status = if (granted) {
-                "Permission granted. Tap the microphone to speak."
-            } else {
-                "Microphone permission is required."
-            }
-        }
-
-    val recognizer = remember(context) {
-        if (SpeechRecognizer.isRecognitionAvailable(context)) {
-            SpeechRecognizer.createSpeechRecognizer(context)
-        } else {
-            null
-        }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        hasPermission = granted
+        status = if (granted) "Permission granted. Tap the microphone to begin." else "Microphone permission is required for speech-to-text."
     }
 
-    // Initialize text-to-speech safely.
     DisposableEffect(context) {
-        var engine: TextToSpeech? = null
-
-        engine = TextToSpeech(context) { result ->
-            if (result == TextToSpeech.SUCCESS) {
-                val languageResult = engine?.setLanguage(Locale.getDefault())
-
-                ttsReady =
-                    languageResult == TextToSpeech.LANG_AVAILABLE ||
-                    languageResult == TextToSpeech.LANG_COUNTRY_AVAILABLE
-
-                if (!ttsReady) {
-                    status = "Your device does not support this voice language."
+        val speechRecognizer = if (SpeechRecognizer.isRecognitionAvailable(context)) SpeechRecognizer.createSpeechRecognizer(context) else null
+        recognizer = speechRecognizer
+        speechRecognizer?.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: android.os.Bundle?) { listening = true; status = "Listening…" }
+            override fun onBeginningOfSpeech() { status = "Listening…" }
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() { listening = false; status = "Transcription ready" }
+            override fun onError(error: Int) {
+                listening = false
+                status = when (error) {
+                    SpeechRecognizer.ERROR_NO_MATCH -> "No speech detected. Try again."
+                    SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "I didn't hear anything. Try again."
+                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is required."
+                    else -> "Speech recognition failed. Please try again."
                 }
-            } else {
-                ttsReady = false
-                status = "Voice playback could not start."
             }
-        }
-
-        tts = engine
-
+            override fun onResults(results: android.os.Bundle?) {
+                listening = false
+                transcript = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                status = if (transcript.isBlank()) "No speech detected. Try again." else "Your words are ready to add to the message."
+            }
+            override fun onPartialResults(partialResults: android.os.Bundle?) {
+                val partial = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                if (!partial.isNullOrBlank()) transcript = partial
+            }
+            override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
+        })
         onDispose {
-            ttsReady = false
-            engine?.stop()
-            engine?.shutdown()
-            tts = null
-        }
-    }
-
-    // Initialize speech recognition.
-    DisposableEffect(recognizer) {
-        if (recognizer != null) {
-            recognizer.setRecognitionListener(
-                object : RecognitionListener {
-
-                    override fun onReadyForSpeech(params: android.os.Bundle?) {
-                        listening = true
-                        status = "Listening..."
-                    }
-
-                    override fun onBeginningOfSpeech() {
-                        status = "I'm listening"
-                    }
-
-                    override fun onRmsChanged(rmsdB: Float) {}
-
-                    override fun onBufferReceived(buffer: ByteArray?) {}
-
-                    override fun onEndOfSpeech() {
-                        listening = false
-                        status = "Thinking..."
-                    }
-
-                    override fun onError(errorCode: Int) {
-                        listening = false
-
-                        status = when (errorCode) {
-                            SpeechRecognizer.ERROR_NO_MATCH ->
-                                "I didn't catch that. Try again."
-
-                            SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
-                                "I didn't hear anything."
-
-                            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
-                                "Microphone permission is required."
-
-                            else ->
-                                "Speech recognition failed. Try again."
-                        }
-                    }
-
-                    override fun onResults(results: android.os.Bundle?) {
-                        listening = false
-
-                        val spokenText = results
-                            ?.getStringArrayList(
-                                SpeechRecognizer.RESULTS_RECOGNITION
-                            )
-                            ?.firstOrNull()
-                            ?.trim()
-
-                        if (!spokenText.isNullOrBlank()) {
-                            waitingForReply = true
-                            status = "LUCID is thinking..."
-                            viewModel.askAI(spokenText)
-                        } else {
-                            status = "I didn't catch that. Try again."
-                        }
-                    }
-
-                    override fun onPartialResults(
-                        partialResults: android.os.Bundle?
-                    ) {}
-
-                    override fun onEvent(
-                        eventType: Int,
-                        params: android.os.Bundle?
-                    ) {}
-                }
-            )
-        }
-
-        onDispose {
-            recognizer?.cancel()
-            recognizer?.destroy()
-        }
-    }
-
-    // Wait for Lucid's response before speaking it.
-    LaunchedEffect(messages, loading, waitingForReply, error) {
-        if (!waitingForReply || loading) {
-            return@LaunchedEffect
-        }
-
-        if (error != null) {
-            waitingForReply = false
-            status = error ?: "Something went wrong."
-            return@LaunchedEffect
-        }
-
-        val latest = messages.lastOrNull()
-
-        if (latest != null && !latest.isUser) {
-            waitingForReply = false
-            pendingSpeech = latest.text
-            status = "LUCID replied"
-        }
-    }
-
-    // Speak the reply when the TTS engine is ready.
-    LaunchedEffect(ttsReady, pendingSpeech) {
-        val text = pendingSpeech
-
-        if (ttsReady && !text.isNullOrBlank()) {
-            tts?.speak(
-                text,
-                TextToSpeech.QUEUE_FLUSH,
-                null,
-                "lucid_reply"
-            )
-
-            pendingSpeech = null
-        }
-    }
-
-    LaunchedEffect(error) {
-        if (error != null) {
-            status = error ?: "Something went wrong."
+            speechRecognizer?.cancel()
+            speechRecognizer?.destroy()
+            recognizer = null
         }
     }
 
@@ -238,193 +88,85 @@ fun LucidVoiceMode(
             permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
             return
         }
-
-        if (recognizer == null) {
-            status = "Speech recognition isn't available on this device."
+        val speechRecognizer = recognizer
+        if (speechRecognizer == null) {
+            status = "Speech recognition is not available on this device."
             return
         }
-
-        tts?.stop()
-
-        val speechIntent =
-            Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(
-                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
-                )
-                putExtra(
-                    RecognizerIntent.EXTRA_LANGUAGE,
-                    Locale.getDefault()
-                )
-                putExtra(
-                    RecognizerIntent.EXTRA_PARTIAL_RESULTS,
-                    false
-                )
-                putExtra(
-                    RecognizerIntent.EXTRA_MAX_RESULTS,
-                    1
-                )
-            }
-
+        transcript = ""
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        }
         try {
-            recognizer.startListening(speechIntent)
+            speechRecognizer.startListening(intent)
         } catch (_: Exception) {
             listening = false
-            status = "Couldn't start the microphone. Try again."
+            status = "Couldn't start speech recognition. Try again."
         }
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(VoiceBackground)
-            .padding(24.dp),
+        modifier = Modifier.fillMaxSize().background(LucidColors.Background).padding(horizontal = 24.dp, vertical = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Header
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = {
-                    recognizer?.cancel()
-                    tts?.stop()
-                    onClose()
-                }
-            ) {
-                Icon(
-                    Icons.Default.ArrowBack,
-                    contentDescription = "Back",
-                    tint = VoiceWhite
-                )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { recognizer?.cancel(); onClose() }) {
+                Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = LucidColors.Ink)
             }
-
             Spacer(Modifier.weight(1f))
-
-            Text(
-                "LUCID VOICE",
-                color = VoiceWhite,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 3.sp
-            )
-
+            Text("SPEECH TO TEXT", color = LucidColors.Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.8.sp)
             Spacer(Modifier.weight(1f))
             Spacer(Modifier.width(48.dp))
         }
-
         Spacer(Modifier.weight(1f))
-
-        // Microphone visual
         Box(
-            modifier = Modifier
-                .size(190.dp)
-                .background(VoiceSurface, CircleShape),
+            Modifier.size(132.dp).background(LucidColors.Surface, CircleShape)
+                .border(1.dp, LucidColors.Border, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(if (listening) 145.dp else 125.dp)
-                    .background(Color(0xFF303030), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "🎙",
-                    fontSize = 58.sp
-                )
+            Box(Modifier.size(if (listening) 94.dp else 82.dp).background(LucidColors.SurfaceHigh, CircleShape), contentAlignment = Alignment.Center) {
+                MicIcon(color = if (listening) LucidColors.Highlight else LucidColors.Ink, iconSize = 38.dp)
             }
         }
-
-        Spacer(Modifier.height(36.dp))
-
-        Text(
-            "Talk to LUCID",
-            color = VoiceWhite,
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        Text(
-            status,
-            color = VoiceMuted,
-            fontSize = 15.sp
-        )
-
-        if (loading) {
-            Spacer(Modifier.height(20.dp))
-
-            CircularProgressIndicator(
-                color = VoiceWhite,
-                modifier = Modifier.size(25.dp),
-                strokeWidth = 2.dp
-            )
-        }
-
-        Spacer(Modifier.weight(1f))
-
-        // Main microphone button
-        Button(
-            onClick = {
-                if (listening) {
-                    recognizer?.cancel()
-                    listening = false
-                    status = "Tap the microphone to speak"
-                } else if (!loading) {
-                    startListening()
-                }
-            },
-            enabled = !loading,
-            modifier = Modifier.size(82.dp),
-            shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = VoiceWhite,
-                contentColor = Color.Black,
-                disabledContainerColor = Color.DarkGray
-            )
-        ) {
-            Text(
-                if (listening) "■" else "🎙",
-                fontSize = if (listening) 30.sp else 34.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        Spacer(Modifier.height(18.dp))
-
-        Text(
-            if (listening) "TAP TO STOP" else "TAP TO SPEAK",
-            color = VoiceMuted,
-            fontSize = 11.sp,
-            letterSpacing = 2.sp
-        )
-
-        Spacer(Modifier.height(20.dp))
-
-        // Stop voice playback
-        OutlinedButton(
-            onClick = {
-                tts?.stop()
-                pendingSpeech = null
-                status = "Voice playback stopped"
-            },
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = VoiceWhite
-            )
-        ) {
-            Text(
-                "■",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(Modifier.width(8.dp))
-
-            Text("Stop speaking")
-        }
-
+        Spacer(Modifier.height(28.dp))
+        Text("Speak naturally.", color = LucidColors.Ink, fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(9.dp))
+        Text(status, color = LucidColors.Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
         Spacer(Modifier.height(24.dp))
+        if (transcript.isNotBlank()) {
+            Column(
+                Modifier.fillMaxWidth().background(LucidColors.Surface, RoundedCornerShape(17.dp))
+                    .border(1.dp, LucidColors.Border, RoundedCornerShape(17.dp)).padding(16.dp)
+            ) {
+                Text("TRANSCRIPTION", color = LucidColors.Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                Spacer(Modifier.height(8.dp))
+                Text(transcript, color = LucidColors.Ink, fontSize = 15.sp, lineHeight = 22.sp)
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Button(
+            onClick = { if (listening) recognizer?.stopListening() else startListening() },
+            modifier = Modifier.fillMaxWidth().height(54.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = LucidColors.Ember, contentColor = Color.White)
+        ) {
+            MicIcon(color = Color.White, iconSize = 19.dp)
+            Spacer(Modifier.width(10.dp))
+            Text(if (listening) "Stop listening" else "Start speaking", fontWeight = FontWeight.SemiBold)
+        }
+        if (transcript.isNotBlank()) {
+            Spacer(Modifier.height(10.dp))
+            OutlinedButton(
+                onClick = { onTextRecognized(transcript.trim()) },
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(16.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, LucidColors.Border),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = LucidColors.Ink)
+            ) { Text("Use text in message") }
+        }
+        TextButton(onClick = { recognizer?.cancel(); onClose() }) { Text("Cancel", color = LucidColors.Muted) }
     }
 }
