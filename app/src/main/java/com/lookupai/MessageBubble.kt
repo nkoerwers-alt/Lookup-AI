@@ -56,7 +56,7 @@ private fun splitMathSegments(text: String): List<ContentSegment> {
 }
 
 private fun formatInline(text: String): AnnotatedString = buildAnnotatedString {
-    val regex = Regex("""(\`[^\`]+\`|\*\*(.+?)\*\*|__(.+?)__|\*(.+?)\*|_(.+?)_)""")
+    val regex = Regex("""(`[^`]+`|\*\*(.+?)\*\*|__(.+?)__|\*(.+?)\*|_(.+?)_)""")
     var position = 0
     for (match in regex.findAll(text)) {
         append(text.substring(position, match.range.first))
@@ -64,9 +64,7 @@ private fun formatInline(text: String): AnnotatedString = buildAnnotatedString {
         val bold = match.groupValues[2].ifEmpty { match.groupValues[3] }
         val italic = match.groupValues[4].ifEmpty { match.groupValues[5] }
         when {
-            token.startsWith("\`") -> withStyle(
-                SpanStyle(fontFamily = FontFamily.Monospace, background = Color(0xFF202B3A))
-            ) { append(token.removeSurrounding("\`")) }
+            token.startsWith("`") -> withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = Color(0xFF202B3A))) { append(token.removeSurrounding("`")) }
             bold.isNotEmpty() -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(bold) }
             italic.isNotEmpty() -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(italic) }
         }
