@@ -114,7 +114,7 @@ fun MessageBubble(message: ChatMessage) {
         verticalAlignment = Alignment.Top
     ) {
         if (!message.isUser) {
-            FennLogo(logoSize = 29.dp, fontSize = 19.sp, modifier = Modifier.padding(end = 9.dp, top = 2.dp))
+            LucidLogo(logoSize = 29.dp, fontSize = 19.sp, modifier = Modifier.padding(end = 9.dp, top = 2.dp))
         }
         Column(
             modifier = Modifier
@@ -127,20 +127,20 @@ fun MessageBubble(message: ChatMessage) {
                 )
         ) {
             if (!message.isUser) {
-                Text("LUCID", color = FennColors.Highlight, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp)
+                Text("LUCID", color = LucidColors.Highlight, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp)
                 Spacer(Modifier.height(7.dp))
             }
             if (message.text.isNotBlank()) {
                 splitMessage(message.text).forEach { part ->
                     if (part.isCode) CodeBlockView(part.content, part.language)
-                    else FormattedText(part.content, FennColors.Ink)
+                    else FormattedText(part.content, LucidColors.Ink)
                 }
             }
             if (!message.isUser) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     "Copy response",
-                    color = FennColors.Muted,
+                    color = LucidColors.Muted,
                     fontSize = 11.sp,
                     modifier = Modifier.clickable { clipboard.setText(AnnotatedString(message.text)) }.padding(vertical = 3.dp)
                 )
@@ -198,7 +198,7 @@ private fun FormattedParagraphs(text: String, color: Color) {
                         Row(verticalAlignment = Alignment.Top) {
                             Text(
                                 if (index == 0) "•  " else "   ",
-                                color = FennColors.Highlight,
+                                color = LucidColors.Highlight,
                                 fontSize = 15.sp
                             )
                             Text(
@@ -212,7 +212,7 @@ private fun FormattedParagraphs(text: String, color: Color) {
                 }
                 numbered != null -> {
                     Row(verticalAlignment = Alignment.Top) {
-                        Text(numbered.groupValues[1] + ".  ", color = FennColors.Highlight, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text(numbered.groupValues[1] + ".  ", color = LucidColors.Highlight, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         Text(formatInline(numbered.groupValues[2]), color = color, fontSize = 15.sp, lineHeight = 23.sp)
                     }
                 }
@@ -240,7 +240,7 @@ private fun MathBlockView(source: String) {
             .padding(horizontal = 14.dp, vertical = 13.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(math, color = FennColors.Ink, fontSize = 16.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+        Text(math, color = LucidColors.Ink, fontSize = 16.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
     }
 }
 
@@ -253,10 +253,10 @@ private fun CodeBlockView(code: String, language: String) {
             .background(Color(0xFF15181E), RoundedCornerShape(14.dp)).padding(12.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(language.uppercase(), color = FennColors.Highlight, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text(language.uppercase(), color = LucidColors.Highlight, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Text(
                 if (copied) "Copied" else "Copy code",
-                color = FennColors.Muted,
+                color = LucidColors.Muted,
                 fontSize = 11.sp,
                 modifier = Modifier.clickable { clipboard.setText(AnnotatedString(code)); copied = true }.padding(4.dp)
             )
