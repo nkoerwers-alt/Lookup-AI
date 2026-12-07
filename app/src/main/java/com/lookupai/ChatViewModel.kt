@@ -13,7 +13,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import java.util.UUID
 
-enum class FennAuthState {
+enum class LucidAuthState {
     SIGNED_OUT,
     GUEST,
     GOOGLE
@@ -48,38 +48,38 @@ class ChatViewModel : ViewModel() {
 
     private val _thinkingMode =
         MutableStateFlow(AIClient.getThinkingMode())
-    val thinkingMode: StateFlow<FennThinkingMode> =
+    val thinkingMode: StateFlow<LucidThinkingMode> =
         _thinkingMode.asStateFlow()
 
-    fun setThinkingMode(mode: FennThinkingMode) {
+    fun setThinkingMode(mode: LucidThinkingMode) {
         _thinkingMode.value = mode
         AIClient.saveThinkingMode(mode)
     }
 
     private val _authState = MutableStateFlow(
         when {
-            AIClient.isSignedIn() -> FennAuthState.GOOGLE
-            AIClient.isGuest() -> FennAuthState.GUEST
-            else -> FennAuthState.SIGNED_OUT
+            AIClient.isSignedIn() -> LucidAuthState.GOOGLE
+            AIClient.isGuest() -> LucidAuthState.GUEST
+            else -> LucidAuthState.SIGNED_OUT
         }
     )
-    val authState: StateFlow<FennAuthState> =
+    val authState: StateFlow<LucidAuthState> =
         _authState.asStateFlow()
 
     private val _account = MutableStateFlow(AIClient.getAccount())
-    val account: StateFlow<FennAccount?> = _account.asStateFlow()
+    val account: StateFlow<LucidAccount?> = _account.asStateFlow()
 
 
 
-    private val _fennRoom = MutableStateFlow<FennRoomSnapshot?>(null)
-    val fennRoom: StateFlow<FennRoomSnapshot?> = _fennRoom.asStateFlow()
+    private val _lucidRoom = MutableStateFlow<LucidRoomSnapshot?>(null)
+    val lucidRoom: StateFlow<LucidRoomSnapshot?> = _lucidRoom.asStateFlow()
     private val _roomLoading = MutableStateFlow(false)
     val roomLoading: StateFlow<Boolean> = _roomLoading.asStateFlow()
     private val _roomError = MutableStateFlow<String?>(null)
     val roomError: StateFlow<String?> = _roomError.asStateFlow()
     private var roomPollingJob: Job? = null
-    private val _roomHistory = MutableStateFlow<List<FennRoomSummary>>(emptyList())
-    val roomHistory: StateFlow<List<FennRoomSummary>> = _roomHistory.asStateFlow()
+    private val _roomHistory = MutableStateFlow<List<LucidRoomSummary>>(emptyList())
+    val roomHistory: StateFlow<List<LucidRoomSummary>> = _roomHistory.asStateFlow()
 
     fun loadRoomHistory() {
         viewModelScope.launch {
@@ -91,13 +91,13 @@ class ChatViewModel : ViewModel() {
         }
     }
 
-    fun openFennRoom(code: String) {
+    fun openLucidRoom(code: String) {
         if (_roomLoading.value) return
         _roomLoading.value = true
         _roomError.value = null
         viewModelScope.launch {
             try {
-                _fennRoom.value = AIClient.joinRoom(code).snapshot
+                _lucidRoom.value = AIClient.joinRoom(code).snapshot
                 AIClient.saveActiveRoomCode(code)
                 startRoomPolling()
             } catch (e: Exception) {
@@ -108,14 +108,14 @@ class ChatViewModel : ViewModel() {
         }
     }
 
-    fun createFennRoom() {
-        if (_roomLoading.value || _authState.value != FennAuthState.GOOGLE) return
+    fun createLucidRoom() {
+        if (_roomLoading.value || _authState.value != LucidAuthState.GOOGLE) return
         _roomLoading.value = true
         _roomError.value = null
         viewModelScope.launch {
             try {
-                _fennRoom.value = AIClient.createRoom().snapshot
-                AIClient.saveActiveRoomCode(_fennRoom.value!!.code)
+                _lucidRoom.value = AIClient.createRoom().snapshot
+                AIClient.saveActiveRoomCode(_lucidRoom.value!!.code)
                 startRoomPolling()
                 loadRoomHistory()
             } catch (e: Exception) {
@@ -124,14 +124,14 @@ class ChatViewModel : ViewModel() {
         }
     }
 
-    fun joinFennRoom(code: String) {
+    fun joinLucidRoom(code: String) {
         if (_roomLoading.value) return
         _roomLoading.value = true
         _roomError.value = null
         viewModelScope.launch {
             try {
-                _fennRoom.value = AIClient.joinRoom(code).snapshot
-                AIClient.saveActiveRoomCode(_fennRoom.value!!.code)
+                _lucidRoom.value = AIClient.joinRoom(code).snapshot
+                AIClient.saveActiveRoomCode(_lucidRoom.value!!.code)
                 startRoomPolling()
                 loadRoomHistory()
             } catch (e: Exception) {
@@ -145,9 +145,9 @@ class ChatViewModel : ViewModel() {
         roomPollingJob = viewModelScope.launch {
             var heartbeat = 0
             while (isActive) {
-                val current = _fennRoom.value ?: break
+                val current = _lucidRoom.value ?: break
                 try {
-                    _fennRoom.value = AIClient.getRoom(current.code)
+                    _lucidRoom.value = AIClient.getRoom(current.code)
                     heartbeat++
                     if (heartbeat >= 5) {
                         AIClient.heartbeatRoom(current.code)
@@ -161,13 +161,13 @@ class ChatViewModel : ViewModel() {
         }
     }
 
-    fun sendFennRoomMessage(content: String) {
-        val room = _fennRoom.value ?: return
+    fun sendLucidRoomMessage(content: String) {
+        val room = _lucidRoom.value ?: return
         if (content.isBlank() || _roomLoading.value) return
         viewModelScope.launch {
             try {
                 AIClient.sendRoomMessage(room.code, content.trim(), _thinkingMode.value)
-                _fennRoom.value = AIClient.getRoom(room.code)
+                _lucidRoom.value = AIClient.getRoom(room.code)
                 _roomError.value = null
             } catch (e: Exception) {
                 _roomError.value = e.message ?: "Could not send message."
@@ -175,13 +175,13 @@ class ChatViewModel : ViewModel() {
         }
     }
 
-    fun leaveFennRoom(onComplete: () -> Unit = {}) {
-        val room = _fennRoom.value
+    fun leaveLucidRoom(onComplete: () -> Unit = {}) {
+        val room = _lucidRoom.value
         roomPollingJob?.cancel()
         roomPollingJob = null
         viewModelScope.launch {
             try { if (room != null) AIClient.leaveRoom(room.code) } catch (_: Exception) { }
-            _fennRoom.value = null
+            _lucidRoom.value = null
             AIClient.clearActiveRoomCode()
             _roomError.value = null
             loadRoomHistory()
@@ -189,23 +189,23 @@ class ChatViewModel : ViewModel() {
         }
     }
 
-    fun clearFennRoomError() { _roomError.value = null }
+    fun clearLucidRoomError() { _roomError.value = null }
 
 
     init {
-        if (_authState.value == FennAuthState.GOOGLE) {
+        if (_authState.value == LucidAuthState.GOOGLE) {
             loadConversations()
         }
-        restoreFennRoom()
+        restoreLucidRoom()
         loadRoomHistory()
     }
 
-    private fun restoreFennRoom() {
+    private fun restoreLucidRoom() {
         val savedCode = AIClient.getActiveRoomCode() ?: return
         viewModelScope.launch {
             try {
                 val restored = AIClient.getRoom(savedCode)
-                _fennRoom.value = restored
+                _lucidRoom.value = restored
                 _roomError.value = null
                 startRoomPolling()
             } catch (e: Exception) {
@@ -224,7 +224,7 @@ class ChatViewModel : ViewModel() {
     }
 
     fun onGoogleSignedIn() {
-        _authState.value = FennAuthState.GOOGLE
+        _authState.value = LucidAuthState.GOOGLE
         _account.value = AIClient.getAccount()
         _messages.value = emptyList()
         _conversations.value = emptyList()
@@ -238,7 +238,7 @@ class ChatViewModel : ViewModel() {
         if (_loading.value) return
 
         AIClient.startGuestMode()
-        _authState.value = FennAuthState.GUEST
+        _authState.value = LucidAuthState.GUEST
         _account.value = null
         _messages.value = emptyList()
         _conversations.value = emptyList()
@@ -251,7 +251,7 @@ class ChatViewModel : ViewModel() {
         if (_loading.value) return
 
         AIClient.signOut()
-        _authState.value = FennAuthState.SIGNED_OUT
+        _authState.value = LucidAuthState.SIGNED_OUT
         _account.value = null
         _messages.value = emptyList()
         _conversations.value = emptyList()
@@ -262,8 +262,8 @@ class ChatViewModel : ViewModel() {
 
     fun askAI(question: String, imageUri: Uri? = null) {
         if ((question.isBlank() && imageUri == null) || _loading.value) return
-        if (_authState.value == FennAuthState.SIGNED_OUT) return
-        if (imageUri != null && _authState.value != FennAuthState.GOOGLE) {
+        if (_authState.value == LucidAuthState.SIGNED_OUT) return
+        if (imageUri != null && _authState.value != LucidAuthState.GOOGLE) {
             _error.value = "Photo recognition requires a Google account."
             return
         }
@@ -319,7 +319,7 @@ class ChatViewModel : ViewModel() {
                     delay(75)
                 }
 
-                if (_authState.value == FennAuthState.GOOGLE) {
+                if (_authState.value == LucidAuthState.GOOGLE) {
                     loadConversations()
                 }
             } catch (e: Exception) {
@@ -331,7 +331,7 @@ class ChatViewModel : ViewModel() {
     }
 
     fun loadConversations() {
-        if (_authState.value != FennAuthState.GOOGLE) {
+        if (_authState.value != LucidAuthState.GOOGLE) {
             _conversations.value = emptyList()
             return
         }
@@ -347,7 +347,7 @@ class ChatViewModel : ViewModel() {
 
     fun openConversation(id: String) {
         if (_loading.value ||
-            _authState.value != FennAuthState.GOOGLE
+            _authState.value != LucidAuthState.GOOGLE
         ) return
 
         viewModelScope.launch {
@@ -365,7 +365,7 @@ class ChatViewModel : ViewModel() {
     }
 
     fun deleteConversation(id: String) {
-        if (_authState.value != FennAuthState.GOOGLE) return
+        if (_authState.value != LucidAuthState.GOOGLE) return
 
         viewModelScope.launch {
             try {
@@ -391,7 +391,7 @@ class ChatViewModel : ViewModel() {
     }
 
     fun loadMemories(onResult: (List<String>) -> Unit) {
-        if (_authState.value != FennAuthState.GOOGLE) {
+        if (_authState.value != LucidAuthState.GOOGLE) {
             onResult(emptyList())
             return
         }
@@ -406,7 +406,7 @@ class ChatViewModel : ViewModel() {
     }
 
     fun deleteMemories() {
-        if (_authState.value != FennAuthState.GOOGLE) return
+        if (_authState.value != LucidAuthState.GOOGLE) return
 
         viewModelScope.launch {
             try {
