@@ -28,7 +28,7 @@ private data class MessagePart(val content: String, val isCode: Boolean, val lan
 private data class ContentSegment(val content: String, val isMath: Boolean)
 
 private fun splitMessage(text: String): List<MessagePart> {
-    val regex = Regex("""(?s)\`\`\`([^\n\`]*)\n(.*?)\`\`\`""")
+    val regex = Regex("""(?s)```([^\n`]*)\n(.*?)```""")
     val parts = mutableListOf<MessagePart>()
     var position = 0
     for (match in regex.findAll(text)) {
