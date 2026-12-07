@@ -34,7 +34,7 @@ private val VoiceWhite = Color(0xFFF5F5F5)
 private val VoiceMuted = Color(0xFF929292)
 
 @Composable
-fun FennVoiceMode(
+fun LucidVoiceMode(
     viewModel: ChatViewModel,
     onClose: () -> Unit
 ) {
@@ -190,7 +190,7 @@ fun FennVoiceMode(
         }
     }
 
-    // Wait for Rift's response before speaking it.
+    // Wait for Lucid's response before speaking it.
     LaunchedEffect(messages, loading, waitingForReply, error) {
         if (!waitingForReply || loading) {
             return@LaunchedEffect
