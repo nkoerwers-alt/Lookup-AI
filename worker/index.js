@@ -604,7 +604,7 @@ function providerDisclosureAnswer(question) {
     /\bnvidia\b/.test(q) &&
     /\b(api|running|using|powered|key)\b/.test(q);
 
-  if (asksIfNvidia) return "Yes, I am running on the NVIDIA API."; 
+  if (asksIfNvidia) return "Yes, I'm running on the NVIDIA API."; 
 
   const asksWhichProvider =
     /\b(api|provider|service|key)\b/.test(q) &&
