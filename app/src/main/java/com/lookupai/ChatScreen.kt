@@ -192,7 +192,7 @@ fun ChatScreen(
                 Spacer(Modifier.height(27.dp))
 
                 Text(
-                    "rift",
+                    "lucid",
                     color = FennColors.Ink,
                     fontSize = 46.sp,
                     fontWeight = FontWeight.Bold,
@@ -819,17 +819,17 @@ fun ChatScreen(
                 }
 
                 if (loading && (messages.isEmpty() || messages.last().isUser)) {
-                    item(key = "rift_thinking") {
+                    item(key = "lucid_thinking") {
                         FennAIThinking(
                             cubeSize = 29.dp,
-                            name = "rift",
+                            name = "lucid",
                             message = if (webSearch) " is searching the web..." else " is thinking..."
                         )
                     }
                 }
 
                 if (error != null) {
-                    item(key = "rift_error") {
+                    item(key = "lucid_error") {
                         Text(
                             error.orEmpty(),
                             color = FennColors.Danger,
@@ -1155,7 +1155,7 @@ private fun RiftSidebar(
             FennLogo(logoSize = 31.dp, fontSize = 20.sp)
             if (!compact) {
                 Spacer(Modifier.height(8.dp))
-                Text("rift", color = FennColors.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.8).sp)
+                Text("lucid", color = FennColors.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.8).sp)
             }
         }
         Button(
@@ -1232,7 +1232,7 @@ private fun ModeButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val isWeb = text == "Rift Web"
+    val isWeb = text == "LUCID Web"
     val backgroundColor = when {
         selected && isWeb -> FennColors.Ember
         selected -> FennColors.SurfaceHigh
