@@ -865,15 +865,15 @@ fun ChatScreen(
                         .fillMaxWidth()
                         .background(LucidColors.Surface, RoundedCornerShape(20.dp))
                         .border(1.dp, LucidColors.Border, RoundedCornerShape(20.dp))
-                        .padding(horizontal = 8.dp, vertical = 7.dp)
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
                 ) {
                     BasicTextField(
                         value = input,
                         onValueChange = { input = it },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = 42.dp)
-                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                            .defaultMinSize(minHeight = 30.dp)
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
                         textStyle = TextStyle(
                             color = LucidColors.Ink,
                             fontSize = 14.sp,
@@ -927,92 +927,6 @@ fun ChatScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box {
-                            Row(
-                                modifier = Modifier
-                                    .background(
-                                        LucidColors.SurfaceHigh.copy(alpha = 0.72f),
-                                        RoundedCornerShape(11.dp)
-                                    )
-                                    .clickable(enabled = !loading) {
-                                        thinkingMenuExpanded = true
-                                    }
-                                    .padding(horizontal = 10.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    thinkingMode.symbol,
-                                    color = LucidColors.Ember,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Spacer(Modifier.width(7.dp))
-                                Text(
-                                    "${thinkingMode.label} thinking",
-                                    color = LucidColors.Ink,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                                Spacer(Modifier.width(5.dp))
-                                Text("⌄", color = LucidColors.Muted, fontSize = 12.sp)
-                            }
-
-                            DropdownMenu(
-                                expanded = thinkingMenuExpanded,
-                                onDismissRequest = { thinkingMenuExpanded = false },
-                                containerColor = LucidColors.SurfaceHigh
-                            ) {
-                                LucidThinkingMode.entries.forEach { mode ->
-                                    DropdownMenuItem(
-                                        text = {
-                                            Column {
-                                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    Text(
-                                                        mode.symbol,
-                                                        color = LucidColors.Ember,
-                                                        fontSize = 16.sp,
-                                                        fontWeight = FontWeight.Bold
-                                                    )
-                                                    Spacer(Modifier.width(9.dp))
-                                                    Text(
-                                                        "${mode.label} thinking",
-                                                        color = LucidColors.Ink,
-                                                        fontSize = 13.sp,
-                                                        fontWeight = FontWeight.SemiBold
-                                                    )
-                                                }
-                                                Text(
-                                                    mode.description,
-                                                    color = LucidColors.Muted,
-                                                    fontSize = 11.sp
-                                                )
-                                            }
-                                        },
-                                        onClick = {
-                                            viewModel.setThinkingMode(mode)
-                                            thinkingMenuExpanded = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(Modifier.weight(1f))
-                        Text(
-                            "REASONING",
-                            color = LucidColors.Muted.copy(alpha = 0.55f),
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 1.sp
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
                             .padding(start = 3.dp, end = 2.dp, top = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -1021,7 +935,7 @@ fun ChatScreen(
                                 viewModel.clearChat()
                                 input = ""
                             },
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier.size(33.dp)
                         ) {
                             Icon(
                                 Icons.Default.Add,
@@ -1070,15 +984,38 @@ fun ChatScreen(
 
                         Spacer(Modifier.weight(1f))
 
-                        if (webSearch) {
-                            Text(
-                                "WEB ON",
-                                color = LucidColors.Ember,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.sp,
-                                modifier = Modifier.padding(end = 9.dp)
-                            )
+                        Box {
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .clickable(enabled = !loading) { thinkingMenuExpanded = true }
+                                    .padding(horizontal = 7.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(thinkingMode.label, color = LucidColors.Muted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                                Spacer(Modifier.width(4.dp))
+                                Text("⌄", color = LucidColors.Muted, fontSize = 12.sp)
+                            }
+                            DropdownMenu(
+                                expanded = thinkingMenuExpanded,
+                                onDismissRequest = { thinkingMenuExpanded = false },
+                                containerColor = LucidColors.SurfaceHigh
+                            ) {
+                                LucidThinkingMode.entries.forEach { mode ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Text(mode.label, color = LucidColors.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                                Text(mode.description, color = LucidColors.Muted, fontSize = 11.sp)
+                                            }
+                                        },
+                                        onClick = {
+                                            viewModel.setThinkingMode(mode)
+                                            thinkingMenuExpanded = false
+                                        }
+                                    )
+                                }
+                            }
                         }
 
                         IconButton(
@@ -1091,7 +1028,7 @@ fun ChatScreen(
                             },
                             enabled = canSend,
                             modifier = Modifier
-                                .size(39.dp)
+                                .size(34.dp)
                                 .background(
                                     if (canSend) LucidColors.Ember else LucidColors.SurfaceHigh,
                                     CircleShape
