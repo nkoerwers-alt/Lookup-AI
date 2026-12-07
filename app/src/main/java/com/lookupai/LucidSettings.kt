@@ -29,6 +29,7 @@ fun LucidSettingsScreen(
     var editingInstructions by remember { mutableStateOf(false) }
     var instructionsDraft by remember { mutableStateOf(customInstructions) }
     var confirmDeleteMemories by remember { mutableStateOf(false) }
+    var legalDocument by remember { mutableStateOf<String?>(null) }
     val account = AIClient.getAccount()
 
     Column(Modifier.fillMaxSize().background(LucidColors.Background)) {
@@ -130,6 +131,9 @@ fun LucidSettingsScreen(
                     SettingsDivider()
                     SettingsRow("AI infrastructure", "Powered by NVIDIA API")
                     SettingsRow("Developer", "Developed by Vibe")
+                    SettingsDivider()
+                    SettingsRow("Terms of Service", "Read the terms for using LUCID", onClick = { legalDocument = "terms" })
+                    SettingsRow("Privacy Policy", "How LUCID handles account and chat data", onClick = { legalDocument = "privacy" })
                 }
             }
             item {
@@ -170,6 +174,28 @@ fun LucidSettingsScreen(
                 }) { Text("Save", color = LucidColors.Highlight) }
             },
             dismissButton = { TextButton(onClick = { editingInstructions = false }) { Text("Cancel", color = LucidColors.Muted) } }
+        )
+    }
+
+    
+    if (legalDocument != null) {
+        val isTerms = legalDocument == "terms"
+        AlertDialog(
+            onDismissRequest = { legalDocument = null },
+            containerColor = LucidColors.Surface,
+            title = { Text(if (isTerms) "Terms of Service" else "Privacy Policy", color = LucidColors.Ink) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        if (isTerms) "By using LUCID, you agree to use the service lawfully and respectfully. AI responses can be inaccurate, incomplete or outdated. You are responsible for checking important information before relying on it. Do not use LUCID to violate others' rights or applicable laws. Features may change or become unavailable. Access may be limited or suspended to protect the service or its users. These terms should be reviewed and completed with the operator's legal identity and contact details before public release."
+                        else "LUCID processes the messages and content you submit to generate AI responses. If you sign in with Google, account and conversation data may be stored to provide chat history and memory features. Guest conversations are handled according to the guest-session design. Do not submit passwords, API keys or other highly sensitive information. Service providers may process request data to deliver inference and other enabled features. You can manage available memories and account data in the app. A complete public privacy notice must identify the operator, legal basis, retention periods, user rights and contact details before release.",
+                        color = LucidColors.Muted,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp
+                    )
+                }
+            },
+            confirmButton = { TextButton(onClick = { legalDocument = null }) { Text("Close", color = LucidColors.Highlight) } }
         )
     }
 
