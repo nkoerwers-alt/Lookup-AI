@@ -800,7 +800,7 @@ fun ChatScreen(
                                 fontSize = 35.sp,
                                 fontWeight = FontWeight.Medium,
                                 letterSpacing = (-1.5).sp,
-                                textAlign = TextAlign.Center
+                                textAlign = TextAlign.Start
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(
@@ -1131,6 +1131,23 @@ fun ChatScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LucidBottomItem(
+    symbol: String,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 9.dp, vertical = 3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Text(symbol, color = if (selected) FennColors.Highlight else FennColors.Muted, fontSize = 18.sp)
+        Text(label, color = if (selected) FennColors.Ink else FennColors.Muted, fontSize = 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
     }
 }
 
