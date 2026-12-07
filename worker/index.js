@@ -236,67 +236,55 @@ function thinkingEffort(value) {
   return ["low", "medium", "high"].includes(value) ? value : "medium";
 }
 
-async function groq(env, messages, reasoningEffort = "medium") {
+async function nvidiaChat(env, messages, reasoningEffort = "medium") {
+  if (!env.NVIDIA_API_KEY) {
+    throw new Error("NVIDIA_API_KEY is missing from the Worker secrets.");
+  }
+
+  // NVIDIA Nemotron accepts none, low, or high. Map Rift's Medium mode
+  // to low reasoning effort rather than sending an unsupported value.
+  const effort = reasoningEffort === "high"
+    ? "high"
+    : reasoningEffort === "low"
+      ? "low"
+      : "low";
+
   const response = await fetch(
-    "https://api.groq.com/openai/v1/chat/completions",
+    "https://integrate.api.nvidia.com/v1/chat/completions",
     {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${env.GROQ_API_KEY}`,
-        "Content-Type": "application/json"
+        "Authorization": `Bearer ${env.NVIDIA_API_KEY}`,
+        "Content-Type": "application/json",
+        "Accept": "application/json"
       },
       body: JSON.stringify({
-        model: "openai/gpt-oss-120b",
+        model: "nvidia/nemotron-3.5-super-vl-120b-a12b",
         messages,
-        reasoning_effort: thinkingEffort(reasoningEffort)
+        temperature: 1,
+        top_p: 0.95,
+        max_tokens: 8192,
+        reasoning_effort: effort,
+        stream: false
       })
     }
   );
 
-  const data = await response.json();
+  const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(data.error?.message || "Groq request failed.");
+    const message = data.detail || data.message || data.error?.message ||
+      `NVIDIA request failed (HTTP ${response.status}).`;
+    throw new Error(message);
   }
 
   const answer = data.choices?.[0]?.message?.content;
 
   if (typeof answer !== "string" || !answer.trim()) {
-    throw new Error("The AI returned an empty response.");
+    throw new Error("NVIDIA Nemotron returned an empty response.");
   }
 
-  return answer;
-}
-
-async function groqVision(env, messages) {
-  const response = await fetch(
-    "https://api.groq.com/openai/v1/chat/completions",
-    {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${env.GROQ_API_KEY}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model: "qwen/qwen3.6-27b",
-        messages,
-        temperature: 0.6,
-        max_completion_tokens: 2048
-      })
-    }
-  );
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.error?.message || "Photo recognition is temporarily unavailable.");
-  }
-
-  const answer = data.choices?.[0]?.message?.content;
-  if (typeof answer !== "string" || !answer.trim()) {
-    throw new Error("Fenn could not read this photo. Try another image.");
-  }
-  return answer;
+  return answer.trim();
 }
 
 // Create the additional D1 tables used for Fenn Web.
@@ -613,8 +601,8 @@ YOUR IDENTITY:
 - Fenn AI is independently developed by Vibe.
 
 YOUR TECHNOLOGY:
-- You currently use the openai/gpt-oss-120b model.
-- Groq provides the inference service.
+- You currently use NVIDIA Nemotron 3.5 Super VL 120B-A12B.
+- NVIDIA NIM provides the inference service.
 - Be honest about your underlying model and technology.
 - Do not claim Vibe created the underlying model.
 
@@ -634,7 +622,7 @@ async function saveMemories(env, userId, question) {
     return;
   }
 
-  const extraction = await groq(env, [
+  const extraction = await nvidiaChat(env, [
     {
       role: "system",
       content: `Extract stable, useful facts explicitly stated by the user.
@@ -998,7 +986,7 @@ async function handleRoomRequest(request, env, path, url) {
 
     let answer;
     try {
-      answer = await groq(env, [
+      answer = await nvidiaChat(env, [
         fennSystemPrompt(),
         {
           role: "system",
@@ -1064,9 +1052,14 @@ export default {
     const path = url.pathname.replace(/\/+$/, "");
 
     try {
-      if (!env.SESSION_SECRET || !env.GROQ_API_KEY || !env.DB) {
+      const missingConfig = [];
+      if (!env.SESSION_SECRET) missingConfig.push("SESSION_SECRET");
+      if (!env.NVIDIA_API_KEY) missingConfig.push("NVIDIA_API_KEY");
+      if (!env.DB) missingConfig.push("DB");
+
+      if (missingConfig.length > 0) {
         return json({
-          error: "Backend configuration is incomplete."
+          error: `Backend configuration is incomplete. Missing: ${missingConfig.join(", ")}`
         }, 500);
       }
 
@@ -1146,9 +1139,11 @@ export default {
           addWebResearch(messages, sources);
         }
 
-        const answer = hasImage
-        ? await groqVision(env, messages)
-        : await groq(env, messages, thinkingEffort(body.thinkingMode));
+        const answer = await nvidiaChat(
+          env,
+          messages,
+          thinkingEffort(body.thinkingMode)
+        );
 
         const finalAnswer = sources.length > 0
           ? appendSources(answer, sources)
@@ -1573,7 +1568,7 @@ export default {
 
       messages.push(...orderedHistory);
 
-      const answer = await groq(env, messages, thinkingEffort(body.thinkingMode));
+      const answer = await nvidiaChat(env, messages, thinkingEffort(body.thinkingMode));
 
       const finalAnswer = sources.length > 0
         ? appendSources(answer, sources)
