@@ -165,7 +165,7 @@ fun FennVoiceMode(
 
                         if (!spokenText.isNullOrBlank()) {
                             waitingForReply = true
-                            status = "Rift is thinking..."
+                            status = "LUCID is thinking..."
                             viewModel.askAI(spokenText)
                         } else {
                             status = "I didn't catch that. Try again."
@@ -207,7 +207,7 @@ fun FennVoiceMode(
         if (latest != null && !latest.isUser) {
             waitingForReply = false
             pendingSpeech = latest.text
-            status = "Rift replied"
+            status = "LUCID replied"
         }
     }
 
@@ -220,7 +220,7 @@ fun FennVoiceMode(
                 text,
                 TextToSpeech.QUEUE_FLUSH,
                 null,
-                "rift_reply"
+                "lucid_reply"
             )
 
             pendingSpeech = null
@@ -338,7 +338,7 @@ fun FennVoiceMode(
         Spacer(Modifier.height(36.dp))
 
         Text(
-            "Talk to Rift",
+            "Talk to LUCID",
             color = VoiceWhite,
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold
