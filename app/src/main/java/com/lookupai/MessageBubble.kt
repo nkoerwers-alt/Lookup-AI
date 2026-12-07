@@ -60,9 +60,11 @@ private fun formatInline(text: String): AnnotatedString = buildAnnotatedString {
     var position = 0
     for (match in regex.findAll(text)) {
         append(text.substring(position, match.range.first))
+        val token = match.value
         val bold = match.groupValues[2].ifEmpty { match.groupValues[3] }
         val italic = match.groupValues[4].ifEmpty { match.groupValues[5] }
         when {
+            token.startsWith("`") -> withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = Color(0xFF202B3A))) { append(token.removeSurrounding("`")) }
             bold.isNotEmpty() -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(bold) }
             italic.isNotEmpty() -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(italic) }
         }
@@ -125,7 +127,7 @@ fun MessageBubble(message: ChatMessage) {
                 )
         ) {
             if (!message.isUser) {
-                Text("Fenn", color = FennColors.Ember, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp)
+                Text("LUCID", color = FennColors.Highlight, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp)
                 Spacer(Modifier.height(7.dp))
             }
             if (message.text.isNotBlank()) {
@@ -196,7 +198,7 @@ private fun FormattedParagraphs(text: String, color: Color) {
                         Row(verticalAlignment = Alignment.Top) {
                             Text(
                                 if (index == 0) "•  " else "   ",
-                                color = FennColors.Ember,
+                                color = FennColors.Highlight,
                                 fontSize = 15.sp
                             )
                             Text(
@@ -209,13 +211,9 @@ private fun FormattedParagraphs(text: String, color: Color) {
                     }
                 }
                 numbered != null -> {
-                    splitLongLine(line.trim(), 320).forEach { safeLine ->
-                        Text(
-                            formatInline(safeLine),
-                            color = color,
-                            fontSize = 15.sp,
-                            lineHeight = 23.sp
-                        )
+                    Row(verticalAlignment = Alignment.Top) {
+                        Text(numbered.groupValues[1] + ".  ", color = FennColors.Highlight, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text(formatInline(numbered.groupValues[2]), color = color, fontSize = 15.sp, lineHeight = 23.sp)
                     }
                 }
                 line.isBlank() -> Spacer(Modifier.height(4.dp))
@@ -238,7 +236,7 @@ private fun MathBlockView(source: String) {
     val math = normalizeLatex(source)
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-            .background(Color(0xFF151516), RoundedCornerShape(15.dp))
+            .background(Color(0xFF15181E), RoundedCornerShape(15.dp))
             .padding(horizontal = 14.dp, vertical = 13.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -252,10 +250,10 @@ private fun CodeBlockView(code: String, language: String) {
     var copied by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-            .background(Color(0xFF151516), RoundedCornerShape(14.dp)).padding(12.dp)
+            .background(Color(0xFF15181E), RoundedCornerShape(14.dp)).padding(12.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(language.uppercase(), color = FennColors.Ember, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text(language.uppercase(), color = FennColors.Highlight, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Text(
                 if (copied) "Copied" else "Copy code",
                 color = FennColors.Muted,
