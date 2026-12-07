@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun FennAIThinking(
+fun LucidAIThinking(
     modifier: Modifier = Modifier,
     cubeSize: Dp = 26.dp,
     name: String = "LUCID",
