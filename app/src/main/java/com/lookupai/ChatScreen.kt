@@ -75,21 +75,45 @@ fun ChatScreen(
         showProviderIntro = false
     }
     if (showProviderIntro) {
-        AlertDialog(
-            onDismissRequest = { dismissProviderIntro() },
-            containerColor = LucidColors.Surface,
-            title = { Row(verticalAlignment = Alignment.CenterVertically) {
-                LucidLogo(logoSize = 31.dp, fontSize = 18.sp)
-                Spacer(Modifier.width(10.dp))
-                Text("LUCID", color = LucidColors.Ink, fontWeight = FontWeight.SemiBold)
-            } },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text("Intelligence without limits.", color = LucidColors.Muted, fontSize = 13.sp)
-                Text("Powered by NVIDIA API", color = LucidColors.Highlight, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text("Built to think. Designed to help.", color = LucidColors.Muted, fontSize = 12.sp)
-            } },
-            confirmButton = { TextButton(onClick = { dismissProviderIntro() }) { Text("Continue", color = LucidColors.Highlight) } }
-        )
+        Box(
+            modifier = Modifier.fillMaxSize().background(LucidColors.Background).padding(horizontal = 28.dp, vertical = 30.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Spacer(Modifier.weight(1f))
+                LucidLogo(logoSize = 76.dp, fontSize = 40.sp)
+                Spacer(Modifier.height(24.dp))
+                Text("LUCID", color = LucidColors.Ink, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.2.sp)
+                Spacer(Modifier.height(10.dp))
+                Text("Intelligence without limits.", color = LucidColors.Muted, fontSize = 14.sp)
+                Spacer(Modifier.height(54.dp))
+                Box(
+                    Modifier.fillMaxWidth().background(LucidColors.Surface, RoundedCornerShape(22.dp))
+                        .border(1.dp, LucidColors.Border, RoundedCornerShape(22.dp)).padding(22.dp)
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Text("NVIDIA", color = LucidColors.Highlight, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                        Text("This AI runs on the NVIDIA API.", color = LucidColors.Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                        Text("LUCID uses NVIDIA-powered inference to generate its responses.", color = LucidColors.Muted, fontSize = 12.sp, lineHeight = 18.sp, textAlign = TextAlign.Center)
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Button(
+                    onClick = { dismissProviderIntro() },
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = LucidColors.Ember, contentColor = Color.White)
+                ) {
+                    Text("Next", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                }
+                Spacer(Modifier.height(12.dp))
+                Text("You will continue to sign in or use guest mode.", color = LucidColors.Muted, fontSize = 10.sp, textAlign = TextAlign.Center)
+            }
+        }
+        return
     }
     if (workspaceNotice != null) {
         AlertDialog(
