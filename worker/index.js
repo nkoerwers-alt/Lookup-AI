@@ -238,7 +238,7 @@ function thinkingEffort(value) {
 
 async function nvidiaChat(env, messages, reasoningEffort = "medium") {
   if (!env.NVIDIA_API_KEY) {
-    throw new Error("NVIDIA_API_KEY is missing from the Worker secrets.");
+    throw new Error("NVIDIA inference is not configured.");
   }
 
   // NVIDIA Nemotron accepts none, low, or high. Map LUCID's Medium mode
@@ -367,7 +367,7 @@ async function releaseGlobalSearch(env, month) {
 async function searchWeb(env, question, userId) {
   if (!env.EXA_API_KEY) {
     const error = new Error(
-      "LUCID Web is not configured. Add the EXA_API_KEY Worker secret."
+      "LUCID Web search is not configured."
     );
     error.status = 503;
     throw error;
@@ -472,7 +472,7 @@ async function searchWeb(env, question, userId) {
       response.status === 429
         ? "Exa is temporarily rate-limiting searches. Try again shortly."
         : response.status === 401 || response.status === 403
-          ? "Exa rejected the API key. Check your EXA_API_KEY secret."
+          ? "Search provider authentication failed."
           : "LUCID Web could not complete the internet search."
     );
 
