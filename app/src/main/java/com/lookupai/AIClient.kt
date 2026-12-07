@@ -15,7 +15,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-enum class FennThinkingMode(
+enum class LucidThinkingMode(
     val label: String,
     val symbol: String,
     val effort: String,
@@ -26,7 +26,7 @@ enum class FennThinkingMode(
     HARD("Hard", "✧", "high", "Deeper reasoning");
 
     companion object {
-        fun fromStored(value: String?): FennThinkingMode =
+        fun fromStored(value: String?): LucidThinkingMode =
             entries.firstOrNull { it.name == value } ?: MEDIUM
     }
 }
@@ -47,7 +47,7 @@ data class LoadedConversation(
     val messages: List<ChatMessage>
 )
 
-data class FennAccount(
+data class LucidAccount(
     val email: String,
     val name: String,
     val picture: String
@@ -55,8 +55,8 @@ data class FennAccount(
 
 
 
-data class FennRoomParticipant(val name: String, val online: Boolean, val me: Boolean)
-data class FennRoomMessage(
+data class LucidRoomParticipant(val name: String, val online: Boolean, val me: Boolean)
+data class LucidRoomMessage(
     val id: String,
     val sender: String,
     val content: String,
@@ -65,9 +65,9 @@ data class FennRoomMessage(
     val replyToName: String? = null,
     val isMine: Boolean = false
 )
-data class FennRoomSnapshot(val code: String, val expiresAt: Long, val participants: List<FennRoomParticipant>, val messages: List<FennRoomMessage>)
-data class FennRoomJoinResult(val participantKey: String, val snapshot: FennRoomSnapshot)
-data class FennRoomSummary(val code: String, val createdAt: Long, val expiresAt: Long, val isCreator: Boolean)
+data class LucidRoomSnapshot(val code: String, val expiresAt: Long, val participants: List<LucidRoomParticipant>, val messages: List<LucidRoomMessage>)
+data class LucidRoomJoinResult(val participantKey: String, val snapshot: LucidRoomSnapshot)
+data class LucidRoomSummary(val code: String, val createdAt: Long, val expiresAt: Long, val isCreator: Boolean)
 
 
 object AIClient {
@@ -98,10 +98,10 @@ object AIClient {
     fun isGuest(): Boolean =
         preferences().getBoolean(GUEST_KEY, false)
 
-    fun getThinkingMode(): FennThinkingMode =
-        FennThinkingMode.fromStored(preferences().getString(THINKING_MODE_KEY, FennThinkingMode.MEDIUM.name))
+    fun getThinkingMode(): LucidThinkingMode =
+        LucidThinkingMode.fromStored(preferences().getString(THINKING_MODE_KEY, LucidThinkingMode.MEDIUM.name))
 
-    fun saveThinkingMode(mode: FennThinkingMode) {
+    fun saveThinkingMode(mode: LucidThinkingMode) {
         preferences().edit().putString(THINKING_MODE_KEY, mode.name).apply()
     }
 
@@ -123,12 +123,12 @@ object AIClient {
     fun isSignedIn(): Boolean =
         !preferences().getString(TOKEN_KEY, null).isNullOrBlank()
 
-    fun getAccount(): FennAccount? {
+    fun getAccount(): LucidAccount? {
         if (!isSignedIn()) return null
 
         val prefs = preferences()
 
-        return FennAccount(
+        return LucidAccount(
             email = prefs.getString(EMAIL_KEY, "") ?: "",
             name = prefs.getString(NAME_KEY, "") ?: "",
             picture = prefs.getString(PICTURE_KEY, "") ?: ""
@@ -245,7 +245,7 @@ object AIClient {
         return history
     }
 
-    suspend fun signInWithGoogle(idToken: String): FennAccount {
+    suspend fun signInWithGoogle(idToken: String): LucidAccount {
         val body = JSONObject().apply {
             put("idToken", idToken)
         }
@@ -270,7 +270,7 @@ object AIClient {
         val accountData = data.getJSONObject("account")
         val token = data.getString("token")
 
-        val account = FennAccount(
+        val account = LucidAccount(
             email = accountData.optString("email", ""),
             name = accountData.optString("name", ""),
             picture = accountData.optString("picture", "")
@@ -298,7 +298,7 @@ object AIClient {
     }
 
     // ---------------------------------------------------------
-    // NORMAL FENN CHAT AND FENN WEB
+    // NORMAL LUCID CHAT AND LUCID WEB
     // ---------------------------------------------------------
 
     private suspend fun encodeImage(uri: Uri): String = withContext(Dispatchers.IO) {
@@ -312,7 +312,7 @@ object AIClient {
                     descriptor.createInputStream().use { it.readBytes() }
                 }
         } catch (error: SecurityException) {
-            throw Exception("Fenn no longer has permission to read this photo. Please select it again.")
+            throw Exception("LUCID no longer has permission to read this photo. Please select it again.")
         } catch (error: Exception) {
             throw Exception("Could not read the selected photo. Please choose it again.")
         } ?: throw Exception("The photo picker did not provide readable image data. Please select the photo again.")
@@ -358,7 +358,7 @@ object AIClient {
         conversationId: String,
         previousMessages: List<ChatMessage> = emptyList(),
         webSearch: Boolean = false,
-        thinkingMode: FennThinkingMode = getThinkingMode(),
+        thinkingMode: LucidThinkingMode = getThinkingMode(),
         imageUri: Uri? = null
     ): AIReply {
         if (imageUri != null && (isGuest() || !isSignedIn())) {
@@ -419,7 +419,7 @@ object AIClient {
     }
 
     // ---------------------------------------------------------
-    // FENN CODE
+    // LUCID CODE
     // Separate endpoints and separate conversation history.
     // Guest requests do not save conversations to the database.
     // ---------------------------------------------------------
@@ -461,7 +461,7 @@ object AIClient {
             throw Exception(
                 errorMessage(
                     result.second,
-                    "Fenn Code request failed.",
+                    "LUCID Code request failed.",
                     result.first
                 )
             )
@@ -487,7 +487,7 @@ object AIClient {
             throw Exception(
                 errorMessage(
                     result.second,
-                    "Could not load Fenn Code history.",
+                    "Could not load LUCID Code history.",
                     result.first
                 )
             )
@@ -519,7 +519,7 @@ object AIClient {
             throw Exception(
                 errorMessage(
                     result.second,
-                    "Could not open Fenn Code conversation.",
+                    "Could not open LUCID Code conversation.",
                     result.first
                 )
             )
@@ -561,7 +561,7 @@ object AIClient {
             throw Exception(
                 errorMessage(
                     result.second,
-                    "Could not delete Fenn Code conversation.",
+                    "Could not delete LUCID Code conversation.",
                     result.first
                 )
             )
@@ -681,7 +681,7 @@ object AIClient {
         }
     }
 
-    // FENN ROOM API
+    // LUCID ROOM API
     private const val ROOM_PARTICIPANT_KEY = "room_participant_key"
     private const val ACTIVE_ROOM_CODE_KEY = "active_room_code"
 
@@ -708,20 +708,20 @@ object AIClient {
     private fun roomDisplayName(): String =
         getAccount()?.name?.takeIf { it.isNotBlank() } ?: "Guest"
 
-    private fun parseRoomSnapshot(value: JSONObject): FennRoomSnapshot {
+    private fun parseRoomSnapshot(value: JSONObject): LucidRoomSnapshot {
         val room = value.getJSONObject("room")
         val people = value.optJSONArray("participants") ?: JSONArray()
         val messages = value.optJSONArray("messages") ?: JSONArray()
-        return FennRoomSnapshot(
+        return LucidRoomSnapshot(
             code = room.getString("code"),
             expiresAt = room.optLong("expiresAt", 0L),
             participants = List(people.length()) { i ->
                 val item = people.getJSONObject(i)
-                FennRoomParticipant(item.optString("name", "Guest"), item.optBoolean("online"), item.optBoolean("me"))
+                LucidRoomParticipant(item.optString("name", "Guest"), item.optBoolean("online"), item.optBoolean("me"))
             },
             messages = List(messages.length()) { i ->
                 val item = messages.getJSONObject(i)
-                FennRoomMessage(
+                LucidRoomMessage(
                     id = item.optString("id", i.toString()),
                     sender = item.optString("sender", "Guest"),
                     content = item.optString("content", ""),
@@ -734,7 +734,7 @@ object AIClient {
         )
     }
 
-    suspend fun listRooms(): List<FennRoomSummary> {
+    suspend fun listRooms(): List<LucidRoomSummary> {
         val token = preferences().getString(TOKEN_KEY, null)
         val result = request(
             "/rooms?participantKey=" + roomParticipantKey(),
@@ -748,7 +748,7 @@ object AIClient {
         val rooms = data.optJSONArray("rooms") ?: JSONArray()
         return List(rooms.length()) { index ->
             val item = rooms.getJSONObject(index)
-            FennRoomSummary(
+            LucidRoomSummary(
                 code = item.optString("code"),
                 createdAt = item.optLong("createdAt"),
                 expiresAt = item.optLong("expiresAt"),
@@ -757,23 +757,23 @@ object AIClient {
         }
     }
 
-    suspend fun createRoom(): FennRoomJoinResult {
+    suspend fun createRoom(): LucidRoomJoinResult {
         val body = JSONObject().put("participantKey", roomParticipantKey()).put("displayName", roomDisplayName())
         val result = request("/rooms/create", "POST", body, requireGoogleToken())
         if (result.first !in 200..299) throw Exception(errorMessage(result.second, "Could not create room.", result.first))
         val data = JSONObject(result.second)
-        return FennRoomJoinResult(data.getString("participantKey"), parseRoomSnapshot(data.getJSONObject("snapshot")))
+        return LucidRoomJoinResult(data.getString("participantKey"), parseRoomSnapshot(data.getJSONObject("snapshot")))
     }
 
-    suspend fun joinRoom(code: String): FennRoomJoinResult {
+    suspend fun joinRoom(code: String): LucidRoomJoinResult {
         val body = JSONObject().put("participantKey", roomParticipantKey()).put("displayName", roomDisplayName())
         val result = request("/rooms/" + code.uppercase() + "/join", "POST", body)
         if (result.first !in 200..299) throw Exception(errorMessage(result.second, "Could not join room.", result.first))
         val data = JSONObject(result.second)
-        return FennRoomJoinResult(data.getString("participantKey"), parseRoomSnapshot(data.getJSONObject("snapshot")))
+        return LucidRoomJoinResult(data.getString("participantKey"), parseRoomSnapshot(data.getJSONObject("snapshot")))
     }
 
-    suspend fun getRoom(code: String): FennRoomSnapshot {
+    suspend fun getRoom(code: String): LucidRoomSnapshot {
         val result = request("/rooms/" + code + "?participantKey=" + roomParticipantKey())
         if (result.first !in 200..299) throw Exception(errorMessage(result.second, "Could not refresh room.", result.first))
         return parseRoomSnapshot(JSONObject(result.second))
@@ -782,7 +782,7 @@ object AIClient {
     suspend fun sendRoomMessage(
         code: String,
         content: String,
-        thinkingMode: FennThinkingMode = getThinkingMode()
+        thinkingMode: LucidThinkingMode = getThinkingMode()
     ) {
         val body = JSONObject()
             .put("content", content)
