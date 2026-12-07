@@ -7,7 +7,7 @@ import kotlin.system.exitProcess
 
 /** Stores uncaught exception details locally. Reports are never uploaded. */
 object CrashDiagnostics {
-    private const val FILE_NAME = "fenn-crash-report.txt"
+    private const val FILE_NAME = "lucid-crash-report.txt"
     @Volatile private var installed = false
 
     @Synchronized
@@ -22,7 +22,7 @@ object CrashDiagnostics {
                 val writer = java.io.StringWriter()
                 throwable.printStackTrace(java.io.PrintWriter(writer))
                 reportFile.writeText(
-                    "Fenn AI crash report\nThread: " + thread.name +
+                    "LUCID AI crash report\nThread: " + thread.name +
                         "\nException: " + throwable.javaClass.name +
                         "\nMessage: " + (throwable.message ?: "") +
                         "\n\n" + writer.toString()
