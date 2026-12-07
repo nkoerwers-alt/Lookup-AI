@@ -303,7 +303,7 @@ fun FennVoiceMode(
             Spacer(Modifier.weight(1f))
 
             Text(
-                "FENN VOICE",
+                "LUCID VOICE",
                 color = VoiceWhite,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 3.sp
