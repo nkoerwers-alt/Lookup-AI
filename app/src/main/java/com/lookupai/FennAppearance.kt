@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.sp
 
 data class FennAppearance(
     val theme: String = "Dark",
-    val accent: Long = 0xFF8466FF,
+    val accent: Long = 0xFF526B8B,
     val bubbleStyle: String = "Rounded",
     val background: String = "Gradient",
     val font: String = "Default",
@@ -58,7 +58,7 @@ object FennAppearanceStore {
             theme = prefs.getString("theme", "Dark") ?: "Dark",
             accent = prefs.getLong(
                 "accent",
-                0xFF8466FF
+                0xFF526B8B
             ),
             bubbleStyle = prefs.getString(
                 "bubble",
@@ -136,24 +136,24 @@ fun FennAppearanceSettingsScreen(
     }
 
     val accentOptions = listOf(
-        0xFF8466FF,
-        0xFF3988FF,
-        0xFF18BFC0,
-        0xFFFF648C,
-        0xFFFF9C43,
-        0xFF38B878,
+        0xFF526B8B,
+        0xFF7188A6,
+        0xFF91A6C0,
+        0xFF405D82,
+        0xFF607A9B,
+        0xFF819FC3,
         0xFFE5E5E5,
-        0xFFFF4F4F
+        0xFFB5C9E0
     )
 
     val pageBackground = when (settings.theme) {
         "Light" -> Color(0xFFF5F6FA)
-        else -> Color(0xFF101116)
+        else -> Color(0xFF000000)
     }
 
     val cardBackground = when (settings.theme) {
         "Light" -> Color.White
-        else -> Color(0xFF1B1D26)
+        else -> Color(0xFF15181E)
     }
 
     val mainText = when (settings.theme) {
@@ -214,7 +214,7 @@ fun FennAppearanceSettingsScreen(
                 item {
                     AppearanceCard(
                         title = "App theme",
-                        description = "Choose how Fenn looks."
+                        description = "Choose how LUCID looks."
                     ) {
                         ChoiceRow(
                             options = listOf(
@@ -235,7 +235,7 @@ fun FennAppearanceSettingsScreen(
                 item {
                     AppearanceCard(
                         title = "Accent colour",
-                        description = "Choose your Fenn identity."
+                        description = "Choose your LUCID identity."
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -338,7 +338,7 @@ fun FennAppearanceSettingsScreen(
                                 horizontalAlignment = Alignment.Start
                             ) {
                                 Text(
-                                    "Fenn AI",
+                                    "LUCID AI",
                                     color = settings.accentColor,
                                     fontSize = 13.sp
                                 )
