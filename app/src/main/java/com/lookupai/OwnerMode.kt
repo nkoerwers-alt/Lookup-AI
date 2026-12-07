@@ -565,7 +565,7 @@ private fun OwnerDashboard(
                             modifier = Modifier.padding(14.dp)
                         ) {
                             Text(
-                                if (message.role == "user") "USER" else "FENN AI",
+                                if (message.role == "user") "USER" else "LUCID AI",
                                 color = OwnerMuted,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold
