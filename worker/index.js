@@ -553,7 +553,7 @@ function addWebResearch(messages, sources) {
 
   messages.splice(1, 0, {
     role: "system",
-    content: `FENN WEB IS ENABLED.
+    content: `LUCID WEB IS ENABLED.
 
 You have been given search results retrieved from the internet.
 
