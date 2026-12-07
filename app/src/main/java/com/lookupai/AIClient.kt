@@ -82,6 +82,9 @@ object AIClient {
     private const val NAME_KEY = "account_name"
     private const val PICTURE_KEY = "account_picture"
     private const val THINKING_MODE_KEY = "thinking_mode"
+    private const val WEB_SEARCH_KEY = "web_search_enabled"
+    private const val MEMORY_ENABLED_KEY = "memory_enabled"
+    private const val CUSTOM_INSTRUCTIONS_KEY = "custom_instructions"
 
     private lateinit var appContext: Context
 
@@ -100,6 +103,21 @@ object AIClient {
 
     fun saveThinkingMode(mode: FennThinkingMode) {
         preferences().edit().putString(THINKING_MODE_KEY, mode.name).apply()
+    }
+
+    fun getWebSearchEnabled(): Boolean = preferences().getBoolean(WEB_SEARCH_KEY, false)
+    fun saveWebSearchEnabled(enabled: Boolean) {
+        preferences().edit().putBoolean(WEB_SEARCH_KEY, enabled).apply()
+    }
+
+    fun isMemoryEnabled(): Boolean = preferences().getBoolean(MEMORY_ENABLED_KEY, true)
+    fun setMemoryEnabled(enabled: Boolean) {
+        preferences().edit().putBoolean(MEMORY_ENABLED_KEY, enabled).apply()
+    }
+
+    fun getCustomInstructions(): String = preferences().getString(CUSTOM_INSTRUCTIONS_KEY, "").orEmpty()
+    fun saveCustomInstructions(value: String) {
+        preferences().edit().putString(CUSTOM_INSTRUCTIONS_KEY, value.take(2000)).apply()
     }
 
     fun isSignedIn(): Boolean =
@@ -352,6 +370,8 @@ object AIClient {
             put("conversationId", conversationId)
             put("webSearch", webSearch)
             put("thinkingMode", thinkingMode.effort)
+            put("memoryEnabled", isMemoryEnabled())
+            put("customInstructions", getCustomInstructions())
 
             if (imageUri != null) {
                 put("imageDataUrl", encodeImage(imageUri))
