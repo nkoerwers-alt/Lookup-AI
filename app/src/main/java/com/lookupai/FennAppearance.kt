@@ -19,10 +19,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 // ------------------------------------------------------------
-// FENN APPEARANCE SETTINGS
+// LUCID APPEARANCE SETTINGS
 // ------------------------------------------------------------
 
-data class FennAppearance(
+data class LucidAppearance(
     val theme: String = "Dark",
     val accent: Long = 0xFF526B8B,
     val bubbleStyle: String = "Rounded",
@@ -44,17 +44,17 @@ data class FennAppearance(
 // SAVE AND LOAD SETTINGS
 // ------------------------------------------------------------
 
-object FennAppearanceStore {
+object LucidAppearanceStore {
 
     private const val PREFS = "fenn_appearance"
 
-    fun load(context: Context): FennAppearance {
+    fun load(context: Context): LucidAppearance {
         val prefs = context.getSharedPreferences(
             PREFS,
             Context.MODE_PRIVATE
         )
 
-        return FennAppearance(
+        return LucidAppearance(
             theme = prefs.getString("theme", "Dark") ?: "Dark",
             accent = prefs.getLong(
                 "accent",
@@ -90,7 +90,7 @@ object FennAppearanceStore {
 
     fun save(
         context: Context,
-        settings: FennAppearance
+        settings: LucidAppearance
     ) {
         context.getSharedPreferences(
             PREFS,
@@ -121,18 +121,18 @@ object FennAppearanceStore {
 // ------------------------------------------------------------
 
 @Composable
-fun FennAppearanceSettingsScreen(
+fun LucidAppearanceSettingsScreen(
     onBack: () -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
 
     var settings by remember {
-        mutableStateOf(FennAppearanceStore.load(context))
+        mutableStateOf(LucidAppearanceStore.load(context))
     }
 
-    fun update(newSettings: FennAppearance) {
+    fun update(newSettings: LucidAppearance) {
         settings = newSettings
-        FennAppearanceStore.save(context, newSettings)
+        LucidAppearanceStore.save(context, newSettings)
     }
 
     val accentOptions = listOf(
@@ -481,9 +481,9 @@ fun FennAppearanceSettingsScreen(
                 item {
                     OutlinedButton(
                         onClick = {
-                            FennAppearanceStore.reset(context)
-                            settings = FennAppearance()
-                            FennAppearanceStore.save(context, settings)
+                            LucidAppearanceStore.reset(context)
+                            settings = LucidAppearance()
+                            LucidAppearanceStore.save(context, settings)
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -506,13 +506,13 @@ private fun AppearanceCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val settings = remember {
-        mutableStateOf(FennAppearance())
+        mutableStateOf(LucidAppearance())
     }
 
     val context = androidx.compose.ui.platform.LocalContext.current
 
     val current = remember {
-        mutableStateOf(FennAppearanceStore.load(context))
+        mutableStateOf(LucidAppearanceStore.load(context))
     }
 
     val background = if (current.value.theme == "Light") {
