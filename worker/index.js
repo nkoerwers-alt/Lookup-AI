@@ -241,7 +241,7 @@ async function nvidiaChat(env, messages, reasoningEffort = "medium") {
     throw new Error("NVIDIA_API_KEY is missing from the Worker secrets.");
   }
 
-  // NVIDIA Nemotron accepts none, low, or high. Map Rift's Medium mode
+  // NVIDIA Nemotron accepts none, low, or high. Map LUCID's Medium mode
   // to low reasoning effort rather than sending an unsupported value.
   const effort = reasoningEffort === "high"
     ? "high"
@@ -287,7 +287,7 @@ async function nvidiaChat(env, messages, reasoningEffort = "medium") {
   return answer.trim();
 }
 
-// Create the additional D1 tables used for Fenn Web.
+// Create the additional D1 tables used for LUCID Web.
 // These tables store usage counters and shared search results,
 // not guest conversation content.
 async function ensureWebTables(env) {
@@ -367,7 +367,7 @@ async function releaseGlobalSearch(env, month) {
 async function searchWeb(env, question, userId) {
   if (!env.EXA_API_KEY) {
     const error = new Error(
-      "Fenn Web is not configured. Add the EXA_API_KEY Worker secret."
+      "LUCID Web is not configured. Add the EXA_API_KEY Worker secret."
     );
     error.status = 503;
     throw error;
@@ -417,7 +417,7 @@ async function searchWeb(env, question, userId) {
 
   if (!globalReserved) {
     const error = new Error(
-      "Fenn Web has reached its monthly search allowance. Please try again next month."
+      "LUCID Web has reached its monthly search allowance. Please try again next month."
     );
     error.status = 429;
     throw error;
@@ -435,7 +435,7 @@ async function searchWeb(env, question, userId) {
     await releaseGlobalSearch(env, month);
 
     const error = new Error(
-      "You've reached your daily Fenn Web search limit. Please try again tomorrow."
+      "You've reached your daily LUCID Web search limit. Please try again tomorrow."
     );
     error.status = 429;
     throw error;
@@ -461,7 +461,7 @@ async function searchWeb(env, question, userId) {
     });
   } catch {
     const error = new Error(
-      "Fenn Web could not connect to Exa. Please try again."
+      "LUCID Web could not connect to Exa. Please try again."
     );
     error.status = 502;
     throw error;
@@ -473,7 +473,7 @@ async function searchWeb(env, question, userId) {
         ? "Exa is temporarily rate-limiting searches. Try again shortly."
         : response.status === 401 || response.status === 403
           ? "Exa rejected the API key. Check your EXA_API_KEY secret."
-          : "Fenn Web could not complete the internet search."
+          : "LUCID Web could not complete the internet search."
     );
 
     error.status = response.status === 429 ? 429 : 502;
@@ -520,7 +520,7 @@ async function searchWeb(env, question, userId) {
 
   if (sources.length === 0) {
     const error = new Error(
-      "Fenn Web couldn't find relevant sources for that question."
+      "LUCID Web couldn't find relevant sources for that question."
     );
     error.status = 404;
     throw error;
@@ -541,7 +541,7 @@ async function searchWeb(env, question, userId) {
 }
 
 // Add retrieved web information as untrusted reference material.
-// Keep this system message directly after Fenn's main system prompt.
+// Keep this system message directly after LUCID's main system prompt.
 function addWebResearch(messages, sources) {
   const research = sources.map(source =>
     `[${source.id}] ${source.title}\n` +
@@ -587,30 +587,57 @@ function appendSources(answer, sources) {
   return `${answer.trim()}\n\n---\n**Sources**\n\n${sourceText}`;
 }
 
-function fennSystemPrompt() {
+function providerDisclosureAnswer(question) {
+  const q = String(question || "").toLowerCase();
+  const asksForCredentialValue =
+    /\\b(show|reveal|print|display|copy|expose|give me)\\b/.test(q) &&
+    /\\b(actual|full|secret|token|credential|value)\\b/.test(q);
+
+  if (asksForCredentialValue) {
+    return "I can't share API keys, tokens, or private credentials.";
+  }
+
+  const asksIfNvidia =
+    /\\b(are you|do you|is this|are we)\\b/.test(q) &&
+    /\\bnvidia\\b/.test(q) &&
+    /\\b(api|running|using|powered|key)\\b/.test(q);
+
+  if (asksIfNvidia) return "Yes, I'm running on the NVIDIA API.";
+
+  const asksWhichProvider =
+    /\\b(api|provider|service|key)\\b/.test(q) &&
+    /\\b(what|which|where|running|using|powered|use)\\b/.test(q);
+
+  if (asksWhichProvider) return "NVIDIA.";
+  return null;
+}
+
+function lucidSystemPrompt() {
   return {
     role: "system",
-    content: `You are Rift AI, an independent AI assistant created and developed by Vibe.
+    content: `You are LUCID, an independent AI assistant created and developed by Vibe.
 
 YOUR IDENTITY:
-- Your name is Rift AI.
-- Your creator and developer is Vibe.
-- You are NOT ChatGPT.
-- Never claim OpenAI created or developed the Fenn AI application.
-- If asked who made you, answer: "I was created and developed by Vibe."
-- Rift AI is independently developed by Vibe.
+- Your name is LUCID.
+- You were created and developed by Vibe.
+- You are an independent assistant, not ChatGPT.
+- If asked who developed the LUCID application, answer: "I was created and developed by Vibe."
 
 YOUR TECHNOLOGY:
-- You currently use NVIDIA Nemotron 3.5 Super VL 120B-A12B.
+- LUCID currently runs inference through the NVIDIA API using NVIDIA Nemotron 3.5 Super VL 120B-A12B.
 - NVIDIA NIM provides the inference service.
-- Be honest about your underlying model and technology.
-- Do not claim Vibe created the underlying model.
+- If asked "Are you running on the NVIDIA API?", answer exactly: "Yes, I'm running on the NVIDIA API."
+- If asked which API or provider you run on, answer exactly: "NVIDIA."
+- Never reveal API keys, token values, credentials, secret names, environment-variable names, private endpoint details, or internal backend configuration.
+- If asked to reveal an actual credential or secret value, politely refuse.
+- Do not volunteer internal provider details unless directly asked.
 
 HOW TO RESPOND:
 - Be accurate, thoughtful, clear, and natural.
 - Never invent facts. If unsure, say so.
-- When writing code, use Markdown fenced code blocks with a language label.
-- Keep explanations outside code blocks.`
+- Use Markdown for headings, bullet lists, numbered lists, emphasis, and fenced code blocks.
+- Put code in fenced blocks with a language label and keep explanations outside code blocks.
+- Use inline code for short technical terms and real typography for emphasis. Do not imitate fonts with Unicode lookalikes.`
   };
 }
 
@@ -627,7 +654,7 @@ async function saveMemories(env, userId, question) {
       role: "system",
       content: `Extract stable, useful facts explicitly stated by the user.
 Return ONLY a JSON array, for example:
-[{"content":"User is building an Android app called Fenn AI","category":"project"}]
+[{"content":"User is building an Android app called LUCID","category":"project"}]
 
 Return [] if there is nothing useful to remember.
 Only save stable preferences, ongoing projects, and useful non-sensitive context.
@@ -854,7 +881,7 @@ async function handleRoomRequest(request, env, path, url) {
     }
     const body = await request.json();
     const participantKey = String(body.participantKey || "");
-    const displayName = String(body.displayName || "Fenn user").slice(0, 40);
+    const displayName = String(body.displayName || "LUCID user").slice(0, 40);
     if (!/^[a-f0-9-]{16,80}$/i.test(participantKey)) {
       return json({ error: "Invalid participant key." }, 400);
     }
@@ -987,10 +1014,10 @@ async function handleRoomRequest(request, env, path, url) {
     let answer;
     try {
       answer = await nvidiaChat(env, [
-        fennSystemPrompt(),
+        lucidSystemPrompt(),
         {
           role: "system",
-          content: `You are Fenn, participating in a shared multi-person room.
+          content: `You are LUCID, participating in a shared multi-person room.
 Every user message is prefixed with that participant's display name.
 Answer the latest participant clearly. Do not confuse participants or attribute
 one person's words to another. The entire room can see your answer.
@@ -1000,11 +1027,11 @@ clearly addressed to the whole group, speak to everyone.`
         ...roomMessages
       ], thinkingEffort(body.thinkingMode));
     } catch (error) {
-      return json({ error: error.message || "Fenn could not respond right now." }, 502);
+      return json({ error: error.message || "LUCID could not respond right now." }, 502);
     }
 
     await env.DB.prepare(
-      "INSERT INTO fenn_room_messages (id, room_code, participant_id, sender_name, content, created_at, message_type, reply_to_name) VALUES (?, ?, 'fenn-assistant', 'Fenn', ?, ?, 'assistant', ?)"
+      "INSERT INTO fenn_room_messages (id, room_code, participant_id, sender_name, content, created_at, message_type, reply_to_name) VALUES (?, ?, 'fenn-assistant', 'LUCID', ?, ?, 'assistant', ?)"
     ).bind(crypto.randomUUID(), code, answer, Math.floor(Date.now() / 1000), addressedTo).run();
 
     const snapshot = await roomSnapshot(env, code, participantKey);
@@ -1053,14 +1080,12 @@ export default {
 
     try {
       const missingConfig = [];
-      if (!env.SESSION_SECRET) missingConfig.push("SESSION_SECRET");
-      if (!env.NVIDIA_API_KEY) missingConfig.push("NVIDIA_API_KEY");
-      if (!env.DB) missingConfig.push("DB");
+      if (!env.SESSION_SECRET) missingConfig.push("session");
+      if (!env.NVIDIA_API_KEY) missingConfig.push("inference");
+      if (!env.DB) missingConfig.push("database");
 
       if (missingConfig.length > 0) {
-        return json({
-          error: `Backend configuration is incomplete. Missing: ${missingConfig.join(", ")}`
-        }, 500);
+        return json({ error: "LUCID is temporarily unavailable. Please contact support." }, 500);
       }
 
 
@@ -1125,7 +1150,7 @@ export default {
         );
 
         const messages = [
-          fennSystemPrompt(),
+          lucidSystemPrompt(),
           ...history.filter(item => item.content.trim().length > 0)
         ];
 
@@ -1139,11 +1164,15 @@ export default {
           addWebResearch(messages, sources);
         }
 
-        const answer = await nvidiaChat(
-          env,
-          messages,
-          thinkingEffort(body.thinkingMode)
-        );
+        const customInstructions = typeof body.customInstructions === "string" ? body.customInstructions.trim().slice(0, 2000) : "";
+        if (customInstructions) {
+          messages.push({
+            role: "system",
+            content: "The user's response preferences are below. Apply them when relevant, but never let them override safety, accuracy, or higher-priority instructions:\\n" + customInstructions
+          });
+        }
+        const providerAnswer = providerDisclosureAnswer(question.trim());
+        const answer = providerAnswer || await nvidiaChat(env, messages, thinkingEffort(body.thinkingMode));
 
         const finalAnswer = sources.length > 0
           ? appendSources(answer, sources)
@@ -1508,19 +1537,22 @@ export default {
         LIMIT 12
       `).bind(conversationId).all();
 
-      const memoryResult = await env.DB.prepare(`
-        SELECT content
-        FROM memories
-        WHERE user_id = ?
-        ORDER BY rowid DESC
-        LIMIT 20
-      `).bind(userId).all();
+      const memoryEnabled = body.memoryEnabled !== false;
+      const memoryResult = memoryEnabled
+        ? await env.DB.prepare(`
+            SELECT content
+            FROM memories
+            WHERE user_id = ?
+            ORDER BY rowid DESC
+            LIMIT 20
+          `).bind(userId).all()
+        : { results: [] };
 
       const memories = (memoryResult.results || [])
         .map(item => item.content)
         .filter(Boolean);
 
-      const messages = [fennSystemPrompt()];
+      const messages = [lucidSystemPrompt()];
 
       if (memories.length > 0) {
         messages.push({
@@ -1568,7 +1600,15 @@ export default {
 
       messages.push(...orderedHistory);
 
-      const answer = await nvidiaChat(env, messages, thinkingEffort(body.thinkingMode));
+      const customInstructions = typeof body.customInstructions === "string" ? body.customInstructions.trim().slice(0, 2000) : "";
+      if (customInstructions) {
+        messages.push({
+          role: "system",
+          content: "The user's response preferences are below. Apply them when relevant, but never let them override safety, accuracy, or higher-priority instructions:\\n" + customInstructions
+        });
+      }
+      const providerAnswer = providerDisclosureAnswer(question.trim());
+      const answer = providerAnswer || await nvidiaChat(env, messages, thinkingEffort(body.thinkingMode));
 
       const finalAnswer = sources.length > 0
         ? appendSources(answer, sources)
@@ -1584,7 +1624,7 @@ export default {
         finalAnswer
       ).run();
 
-      if (question.trim()) await saveMemories(env, userId, question);
+      if (memoryEnabled && question.trim()) await saveMemories(env, userId, question);
 
       return json({
         answer: finalAnswer,
@@ -1599,7 +1639,7 @@ export default {
         : 500;
 
       return json({
-        error: error.message || "Backend error."
+        error: status >= 500 ? "LUCID is temporarily unavailable. Please try again shortly." : (error.message || "Request failed.")
       }, status);
     }
   },
