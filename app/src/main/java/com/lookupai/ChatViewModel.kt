@@ -42,7 +42,7 @@ class ChatViewModel : ViewModel() {
     val currentConversationId: StateFlow<String> =
         _currentConversationId.asStateFlow()
 
-    private val _webSearch = MutableStateFlow(false)
+    private val _webSearch = MutableStateFlow(AIClient.getWebSearchEnabled())
     val webSearch: StateFlow<Boolean> =
         _webSearch.asStateFlow()
 
@@ -215,11 +215,12 @@ class ChatViewModel : ViewModel() {
     }
 
     fun toggleWebSearch() {
-        _webSearch.value = !_webSearch.value
+        setWebSearch(!_webSearch.value)
     }
 
     fun setWebSearch(enabled: Boolean) {
         _webSearch.value = enabled
+        AIClient.saveWebSearchEnabled(enabled)
     }
 
     fun onGoogleSignedIn() {
@@ -228,7 +229,7 @@ class ChatViewModel : ViewModel() {
         _messages.value = emptyList()
         _conversations.value = emptyList()
         _currentConversationId.value = UUID.randomUUID().toString()
-        _webSearch.value = false
+        _webSearch.value = AIClient.getWebSearchEnabled()
         _error.value = null
         loadConversations()
     }
@@ -242,7 +243,7 @@ class ChatViewModel : ViewModel() {
         _messages.value = emptyList()
         _conversations.value = emptyList()
         _currentConversationId.value = UUID.randomUUID().toString()
-        _webSearch.value = false
+        _webSearch.value = AIClient.getWebSearchEnabled()
         _error.value = null
     }
 
@@ -255,7 +256,7 @@ class ChatViewModel : ViewModel() {
         _messages.value = emptyList()
         _conversations.value = emptyList()
         _currentConversationId.value = UUID.randomUUID().toString()
-        _webSearch.value = false
+        _webSearch.value = AIClient.getWebSearchEnabled()
         _error.value = null
     }
 
@@ -356,7 +357,7 @@ class ChatViewModel : ViewModel() {
 
                 _currentConversationId.value = conversation.id
                 _messages.value = conversation.messages
-                _webSearch.value = false
+                _webSearch.value = AIClient.getWebSearchEnabled()
             } catch (e: Exception) {
                 _error.value = e.message ?: "Could not open conversation."
             }
