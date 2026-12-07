@@ -46,8 +46,8 @@ class MainActivity : ComponentActivity() {
         AIClient.initialize(applicationContext)
         credentialManager = CredentialManager.create(this)
 
-        window.statusBarColor = Color.rgb(16, 16, 16)
-        window.navigationBarColor = Color.rgb(16, 16, 16)
+        window.statusBarColor = Color.rgb(0, 0, 0)
+        window.navigationBarColor = Color.rgb(0, 0, 0)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
                                 CrashDiagnostics.clear(applicationContext)
                                 crashReport = null
                             },
-                            title = { Text("Rift crash report") },
+                            title = { Text("LUCID crash report") },
                             text = {
                                 Text(crashReport.orEmpty(), maxLines = 12, overflow = TextOverflow.Ellipsis)
                             },
