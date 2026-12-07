@@ -987,7 +987,6 @@ fun ChatScreen(
                         Box {
                             Row(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(9.dp))
                                     .clickable(enabled = !loading) { thinkingMenuExpanded = true }
                                     .padding(horizontal = 7.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically
