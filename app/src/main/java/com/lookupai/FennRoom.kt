@@ -264,7 +264,7 @@ fun FennRoomScreen(
         Spacer(Modifier.weight(1f))
 
         Text(
-            text = "FENN ROOM  •  PRIVATE SHARED CHATS",
+            text = "LUCID ROOM  •  PRIVATE SHARED CHATS",
             color = RoomMuted.copy(alpha = 0.65f),
             fontSize = 10.sp,
             letterSpacing = 1.2.sp,
