@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 
-object FennColors {
+object LucidColors {
     val Background = Color(0xFF000000)
     val Surface = Color(0xFF15181E)
     val SurfaceHigh = Color(0xFF202B3A)
@@ -32,7 +32,7 @@ object FennColors {
 
 /** LUCID's continuous impossible-loop mark, drawn on a transparent canvas. */
 @Composable
-fun FennLogo(logoSize: Dp, fontSize: TextUnit, modifier: Modifier = Modifier) {
+fun LucidLogo(logoSize: Dp, fontSize: TextUnit, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
