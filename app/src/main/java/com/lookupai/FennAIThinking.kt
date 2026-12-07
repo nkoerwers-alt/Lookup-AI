@@ -1,153 +1,77 @@
 package com.lookupai
 
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val ThinkingInk = Color(0xFFF3EFEA)
-private val ThinkingEmber = Color(0xFFFF7A2F)
-
-// When each step of the dot's journey happens (0 = start, 1 = end of loop).
-private val KeyTimes = floatArrayOf(0f, 0.28f, 0.42f, 0.62f, 0.68f, 0.74f, 0.95f, 1f)
-
-/**
- * Fenn's thinking animation.
- * The "f" stays still. An orange dot arrives from the top left, bounces off
- * the top of the "f", lands beside it like the dot in the Fenn logo,
- * rests for a moment, fades out and starts again.
- *
- * "cubeSize" controls how big the animation is. "name" and "message" are
- * kept only so existing code that calls this function keeps working.
- */
-@Suppress("UNUSED_PARAMETER")
 @Composable
 fun FennAIThinking(
     modifier: Modifier = Modifier,
-    cubeSize: Dp = 28.dp,
-    name: String = "FennAI",
+    cubeSize: Dp = 26.dp,
+    name: String = "LUCID",
     message: String = " is thinking…"
 ) {
-    val density = LocalDensity.current
-    val fontSize = (cubeSize.value * 1.1f).sp
-    val fontPx = with(density) { fontSize.toPx() }
+    val transition = rememberInfiniteTransition(label = "lucid_thinking")
+    val trace by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing)), label = "logo_trace")
+    val dot1 by transition.animateFloat(.25f, 1f, infiniteRepeatable(tween(720, delayMillis = 0), RepeatMode.Reverse), label = "dot_one")
+    val dot2 by transition.animateFloat(.25f, 1f, infiniteRepeatable(tween(720, delayMillis = 170), RepeatMode.Reverse), label = "dot_two")
+    val dot3 by transition.animateFloat(.25f, 1f, infiniteRepeatable(tween(720, delayMillis = 340), RepeatMode.Reverse), label = "dot_three")
 
-    val leftPad = with(density) { (fontPx * 0.9f).toDp() }
-    val topPad = with(density) { (fontPx * 0.6f).toDp() }
-    val rightPad = with(density) { (fontPx * 0.7f).toDp() }
-    val bottomPad = with(density) { (fontPx * 0.1f).toDp() }
-
-    var baseline by remember { mutableStateOf(0f) }
-    var fWidth by remember { mutableStateOf(0f) }
-
-    val transition = rememberInfiniteTransition(label = "fenn_thinking")
-
-    val progress by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2000, easing = LinearEasing)
-        ),
-        label = "dot_journey"
-    )
-
-    Box(modifier = modifier) {
-        Text(
-            text = "f",
-            modifier = Modifier.padding(
-                start = leftPad,
-                top = topPad,
-                end = rightPad,
-                bottom = bottomPad
-            ),
-            color = ThinkingInk,
-            fontSize = fontSize,
-            fontWeight = FontWeight.Bold,
-            onTextLayout = { layout ->
-                baseline = layout.getLineBaseline(0)
-                fWidth = layout.size.width.toFloat()
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        Canvas(Modifier.size(cubeSize)) {
+            val w = size.width
+            val h = size.height
+            val loop = Path().apply {
+                moveTo(w * .51f, h * .09f)
+                cubicTo(w * .73f, h * .09f, w * .90f, h * .25f, w * .90f, h * .45f)
+                cubicTo(w * .90f, h * .61f, w * .77f, h * .72f, w * .62f, h * .80f)
+                lineTo(w * .40f, h * .92f)
+                cubicTo(w * .22f, h * 1.01f, w * .08f, h * .87f, w * .08f, h * .69f)
+                cubicTo(w * .08f, h * .55f, w * .18f, h * .47f, w * .32f, h * .39f)
+                lineTo(w * .64f, h * .20f)
+                cubicTo(w * .72f, h * .15f, w * .72f, h * .10f, w * .64f, h * .08f)
             }
-        )
-
-        Canvas(Modifier.matchParentSize()) {
-            if (fWidth <= 0f) return@Canvas
-
-            val left = leftPad.toPx()
-            val baseY = topPad.toPx() + baseline
-
-            val startX = left - 0.73f * fontPx
-            val restX = left + fWidth + 0.15f * fontPx
-
-            // Where the dot is at each key time.
-            val xs = floatArrayOf(
-                startX,
-                left + fWidth * 0.65f,
-                left + fWidth * 1.25f,
-                restX,
-                restX,
-                restX,
-                restX,
-                startX
-            )
-            val ys = floatArrayOf(
-                baseY - 1.46f * fontPx,
-                baseY - 0.85f * fontPx,
-                baseY - 1.27f * fontPx,
-                baseY - 0.10f * fontPx,
-                baseY - 0.27f * fontPx,
-                baseY - 0.10f * fontPx,
-                baseY - 0.10f * fontPx,
-                baseY - 0.10f * fontPx
-            )
-
-            val t = progress
-
-            var i = 0
-            while (i < KeyTimes.size - 2 && t >= KeyTimes[i + 1]) i++
-
-            val span = KeyTimes[i + 1] - KeyTimes[i]
-            val p = ((t - KeyTimes[i]) / span).coerceIn(0f, 1f)
-
-            // Falling steps speed up, rising steps slow down.
-            val eased = when (i) {
-                0, 2, 4 -> p * p
-                1, 3 -> 1f - (1f - p) * (1f - p)
-                else -> p
+            val stroke = w * .155f
+            drawPath(loop, Color(0xFF263B56), style = Stroke(stroke * 1.28f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(loop, Brush.linearGradient(listOf(Color(0xFFC5D7EC), Color(0xFF819FC3), Color(0xFF405D82))), style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            val crossing = Path().apply { moveTo(w * .32f, h * .39f); lineTo(w * .64f, h * .20f) }
+            drawPath(crossing, Color(0xFFD0DDED), style = Stroke(stroke * .94f, cap = StrokeCap.Round))
+            // A single short dash moves around the loop; the long gap prevents a second trace overlapping it.
+            drawPath(loop, Color(0xFFE1ECFA).copy(alpha = .92f), style = Stroke(
+                width = stroke * .20f,
+                cap = StrokeCap.Round,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(w * .38f, w * 4.2f), phase = trace * w * 4.58f)
+            ))
+        }
+        Text("LUCID", color = Color(0xFFE8EDF5), fontSize = (cubeSize.value * .43f).sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.45.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+            listOf(dot1, dot2, dot3).forEach { alpha ->
+                Canvas(Modifier.size(4.dp)) { drawCircle(Color(0xFF91B1D9).copy(alpha = alpha), size.minDimension / 2f) }
             }
-
-            val x = xs[i] + (xs[i + 1] - xs[i]) * p
-            val y = ys[i] + (ys[i + 1] - ys[i]) * eased
-
-            val alpha = when {
-                t < 0.05f -> t / 0.05f
-                t < 0.85f -> 1f
-                t < 0.95f -> 1f - (t - 0.85f) / 0.10f
-                else -> 0f
-            }
-
-            drawCircle(
-                color = ThinkingEmber.copy(alpha = alpha),
-                radius = fontPx * 0.10f,
-                center = Offset(x, y)
-            )
         }
     }
 }
