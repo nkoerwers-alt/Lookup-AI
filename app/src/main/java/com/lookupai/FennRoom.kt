@@ -34,19 +34,19 @@ private val RoomAmber = Color(0xFFE88778)
 private val RoomOnAccent = Color(0xFF1A0E05)
 
 @Composable
-fun FennRoomScreen(
+fun LucidRoomScreen(
     isGoogleSignedIn: Boolean,
     onBack: () -> Unit,
     onCreateRoom: () -> Unit,
     onJoinRoom: (String) -> Unit,
-    room: FennRoomSnapshot? = null,
+    room: LucidRoomSnapshot? = null,
     loading: Boolean = false,
     error: String? = null,
     onSendMessage: (String) -> Unit = {},
     onLeaveRoom: () -> Unit = {}
 ) {
     if (room != null) {
-        FennRoomChatScreen(room, error, onBack, onSendMessage, onLeaveRoom)
+        LucidRoomChatScreen(room, error, onBack, onSendMessage, onLeaveRoom)
         return
     }
 
@@ -304,8 +304,8 @@ private fun RoomButton(
 
 
 @Composable
-private fun FennRoomChatScreen(
-    room: FennRoomSnapshot,
+private fun LucidRoomChatScreen(
+    room: LucidRoomSnapshot,
     error: String?,
     onBack: () -> Unit,
     onSendMessage: (String) -> Unit,
@@ -343,13 +343,13 @@ private fun FennRoomChatScreen(
                 item { Text("No messages yet. Start the conversation.", color = RoomMuted, fontSize = 13.sp) }
             }
             items(room.messages, key = { it.id }) { item ->
-                val isFenn = item.type == "assistant" || item.sender.equals("LUCID", ignoreCase = true)
+                val isLucid = item.type == "assistant" || item.sender.equals("LUCID", ignoreCase = true)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = if (item.isMine && !isFenn) Arrangement.End else Arrangement.Start,
+                    horizontalArrangement = if (item.isMine && !isLucid) Arrangement.End else Arrangement.Start,
                     verticalAlignment = Alignment.Top
                 ) {
-                    if (isFenn) {
+                    if (isLucid) {
                         Box(
                             modifier = Modifier
                                 .padding(end = 8.dp, top = 2.dp)
@@ -364,24 +364,24 @@ private fun FennRoomChatScreen(
                         modifier = Modifier
                             .widthIn(max = 310.dp)
                             .background(
-                                if (isFenn) RoomSurfaceHigh else if (item.isMine) Color(0xFF292522) else RoomSurface,
+                                if (isLucid) RoomSurfaceHigh else if (item.isMine) Color(0xFF292522) else RoomSurface,
                                 RoundedCornerShape(15.dp)
                             )
                             .border(
                                 1.dp,
-                                if (isFenn) RoomAmber.copy(alpha = 0.22f) else RoomBorder,
+                                if (isLucid) RoomAmber.copy(alpha = 0.22f) else RoomBorder,
                                 RoundedCornerShape(15.dp)
                             )
                             .padding(horizontal = 13.dp, vertical = 10.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                if (isFenn) "LUCID  ✦" else item.sender,
-                                color = if (isFenn) RoomAmber else if (item.isMine) RoomInk else RoomAmber,
+                                if (isLucid) "LUCID  ✦" else item.sender,
+                                color = if (isLucid) RoomAmber else if (item.isMine) RoomInk else RoomAmber,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold
                             )
-                            if (isFenn && !item.replyToName.isNullOrBlank()) {
+                            if (isLucid && !item.replyToName.isNullOrBlank()) {
                                 Spacer(Modifier.width(7.dp))
                                 Text(
                                     "TO ${item.replyToName!!.uppercase()}",
