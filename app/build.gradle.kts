@@ -5,6 +5,12 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val lucidKeystorePath = System.getenv("LUCID_KEYSTORE_PATH")
+val lucidKeystorePassword = System.getenv("LUCID_KEYSTORE_PASSWORD")
+val lucidKeyAlias = System.getenv("LUCID_KEY_ALIAS")
+val lucidKeyPassword = System.getenv("LUCID_KEY_PASSWORD")
+val hasLucidSigning = listOf(lucidKeystorePath, lucidKeystorePassword, lucidKeyAlias, lucidKeyPassword).all { !it.isNullOrBlank() }
+
 android {
     namespace = "com.lookupai"
     compileSdk = 36
@@ -15,6 +21,25 @@ android {
         targetSdk = 36
         versionCode = 5
         versionName = "2.0"
+    }
+
+    signingConfigs {
+        if (hasLucidSigning) {
+            create("lucidStable") {
+                storeFile = file(lucidKeystorePath!!)
+                storePassword = lucidKeystorePassword
+                keyAlias = lucidKeyAlias
+                keyPassword = lucidKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("debug") {
+            if (hasLucidSigning) {
+                signingConfig = signingConfigs.getByName("lucidStable")
+            }
+        }
     }
 
     compileOptions {
