@@ -157,7 +157,7 @@ fun ChatScreen(
     // Scroll when a new message arrives and only occasionally while a long
     // answer grows. Avoid triggering a full scroll/layout pass for every update.
     val visibleTextLength = messages.lastOrNull()?.text?.length ?: 0
-    LaunchedEffect(messages.size, visibleTextLength / 320, loading) {
+    LaunchedEffect(messages.size, visibleTextLength / 24, loading) {
         if (messages.isNotEmpty()) {
             val targetIndex = if (loading && messages.last().isUser) {
                 messages.size
