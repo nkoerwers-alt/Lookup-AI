@@ -1478,6 +1478,80 @@ export default {
         }, 401);
       }
 
+      // PRIVATE MEMORY GRAPH: every query is scoped to the verified Google user.
+      if (path === "/memory/graph" && request.method === "GET") {
+        await env.DB.prepare(`
+          CREATE TABLE IF NOT EXISTS lucid_memory_graph_nodes (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            memory_id TEXT NOT NULL,
+            label TEXT NOT NULL,
+            category TEXT NOT NULL DEFAULT 'general',
+            created_at TEXT,
+            UNIQUE(user_id, memory_id)
+          )
+        `).run();
+        await env.DB.prepare(`
+          CREATE TABLE IF NOT EXISTS lucid_memory_graph_edges (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            source_id TEXT NOT NULL,
+            target_id TEXT NOT NULL,
+            relation TEXT NOT NULL,
+            UNIQUE(user_id, source_id, target_id)
+          )
+        `).run();
+
+        const memories = await env.DB.prepare(`
+          SELECT id, content, category, created_at
+          FROM memories WHERE user_id = ?
+          ORDER BY rowid DESC LIMIT 50
+        `).bind(userId).all();
+        const items = memories.results || [];
+        for (const memory of items) {
+          const nodeId = "memory_" + memory.id;
+          await env.DB.prepare(`
+            INSERT INTO lucid_memory_graph_nodes
+              (id, user_id, memory_id, label, category, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(user_id, memory_id) DO UPDATE SET
+              label = excluded.label, category = excluded.category
+          `).bind(nodeId, userId, memory.id, memory.content, memory.category || "general", memory.created_at || null).run();
+        }
+        const ids = items.map(item => item.id);
+        if (ids.length) {
+          const placeholders = ids.map(() => "?").join(",");
+          await env.DB.prepare(`
+            DELETE FROM lucid_memory_graph_nodes
+            WHERE user_id = ? AND memory_id NOT IN (${placeholders})
+          `).bind(userId, ...ids).run();
+        } else {
+          await env.DB.prepare("DELETE FROM lucid_memory_graph_nodes WHERE user_id = ?").bind(userId).run();
+        }
+
+        await env.DB.prepare("DELETE FROM lucid_memory_graph_edges WHERE user_id = ?").bind(userId).run();
+        const nodes = items.map(item => ({
+          id: "memory_" + item.id,
+          label: item.content,
+          category: item.category || "general",
+          createdAt: item.created_at || null
+        }));
+        const edges = [];
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            if (nodes[i].category === nodes[j].category) {
+              const edgeId = crypto.randomUUID();
+              edges.push({ id: edgeId, source: nodes[i].id, target: nodes[j].id, relation: nodes[i].category });
+              await env.DB.prepare(`
+                INSERT INTO lucid_memory_graph_edges (id, user_id, source_id, target_id, relation)
+                VALUES (?, ?, ?, ?, ?)
+              `).bind(edgeId, userId, nodes[i].id, nodes[j].id, nodes[i].category).run();
+            }
+          }
+        }
+        return json({ nodes, edges, private: true });
+      }
+
       // GET MEMORIES
       if (path === "/memory" && request.method === "GET") {
         const result = await env.DB.prepare(`
