@@ -72,6 +72,7 @@ fun ChatScreen(
     var input by remember { mutableStateOf("") }
     var showOwnerMode by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var showMemoryGraph by remember { mutableStateOf(false) }
     var workspaceNotice by remember { mutableStateOf<String?>(null) }
     var showProviderIntro by remember {
         mutableStateOf(!context.getSharedPreferences("lucid_app_preferences", Context.MODE_PRIVATE).getBoolean("provider_intro_seen", false))
@@ -129,6 +130,10 @@ fun ChatScreen(
             text = { Text(workspaceNotice!!.substringAfter(":", ""), color = LucidColors.Muted) },
             confirmButton = { TextButton(onClick = { workspaceNotice = null }) { Text("Close", color = LucidColors.Highlight) } }
         )
+    }
+    if (showMemoryGraph) {
+        LucidMemoryGraphScreen(onBack = { showMemoryGraph = false })
+        return
     }
     if (showSettings) {
         LucidSettingsScreen(viewModel, authState, onBack = { showSettings = false }, onSignOut = {
@@ -726,6 +731,22 @@ fun ChatScreen(
                             )
                         ) {
                             Text("Exit guest mode")
+                        }
+                    }
+
+                    if (authState == LucidAuthState.GOOGLE) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                scope.launch { drawerState.close() }
+                                showMemoryGraph = true
+                            }.padding(horizontal = 22.dp, vertical = 13.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Lock, contentDescription = null, tint = LucidColors.Highlight, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Text("Memory Graph", color = LucidColors.Ink, fontSize = 13.sp)
+                            Spacer(Modifier.weight(1f))
+                            Text("PRIVATE", color = LucidColors.Muted, fontSize = 9.sp, letterSpacing = 1.sp)
                         }
                     }
 
