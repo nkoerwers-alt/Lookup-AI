@@ -1569,9 +1569,30 @@ export default {
 
       // DELETE MEMORIES
       if (path === "/memory" && request.method === "DELETE") {
-        await env.DB.prepare(
-          "DELETE FROM memories WHERE user_id = ?"
-        ).bind(userId).run();
+        await env.DB.prepare(`
+          CREATE TABLE IF NOT EXISTS lucid_memory_graph_nodes (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            memory_id TEXT NOT NULL,
+            label TEXT NOT NULL,
+            category TEXT NOT NULL DEFAULT 'general',
+            created_at TEXT,
+            UNIQUE(user_id, memory_id)
+          )
+        `).run();
+        await env.DB.prepare(`
+          CREATE TABLE IF NOT EXISTS lucid_memory_graph_edges (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            source_id TEXT NOT NULL,
+            target_id TEXT NOT NULL,
+            relation TEXT NOT NULL,
+            UNIQUE(user_id, source_id, target_id)
+          )
+        `).run();
+        await env.DB.prepare("DELETE FROM lucid_memory_graph_edges WHERE user_id = ?").bind(userId).run();
+        await env.DB.prepare("DELETE FROM lucid_memory_graph_nodes WHERE user_id = ?").bind(userId).run();
+        await env.DB.prepare("DELETE FROM memories WHERE user_id = ?").bind(userId).run();
 
         return json({ success: true });
       }
