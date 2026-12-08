@@ -47,6 +47,10 @@ data class LoadedConversation(
     val messages: List<ChatMessage>
 )
 
+data class LucidMemoryGraphNode(val id: String, val label: String, val category: String)
+data class LucidMemoryGraphEdge(val source: String, val target: String, val relation: String)
+data class LucidMemoryGraph(val nodes: List<LucidMemoryGraphNode>, val edges: List<LucidMemoryGraphEdge>)
+
 data class LucidAccount(
     val email: String,
     val name: String,
@@ -741,6 +745,33 @@ object AIClient {
         return List(array.length()) {
             array.getJSONObject(it).getString("content")
         }
+    }
+
+    suspend fun getMemoryGraph(): LucidMemoryGraph {
+        val result = request("/memory/graph", token = requireGoogleToken())
+        if (result.first !in 200..299) {
+            throw Exception(errorMessage(result.second, "Could not load your private memory graph.", result.first))
+        }
+        val data = JSONObject(result.second)
+        val nodeArray = data.optJSONArray("nodes") ?: JSONArray()
+        val edgeArray = data.optJSONArray("edges") ?: JSONArray()
+        val nodes = List(nodeArray.length()) { index ->
+            val item = nodeArray.getJSONObject(index)
+            LucidMemoryGraphNode(
+                id = item.getString("id"),
+                label = item.getString("label"),
+                category = item.optString("category", "general")
+            )
+        }
+        val edges = List(edgeArray.length()) { index ->
+            val item = edgeArray.getJSONObject(index)
+            LucidMemoryGraphEdge(
+                source = item.getString("source"),
+                target = item.getString("target"),
+                relation = item.optString("relation", "related")
+            )
+        }
+        return LucidMemoryGraph(nodes, edges)
     }
 
     suspend fun deleteMemories() {
