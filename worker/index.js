@@ -287,6 +287,110 @@ async function nvidiaChat(env, messages, reasoningEffort = "medium") {
   return answer.trim();
 }
 
+// Stream NVIDIA's generated answer to the Android client using Server-Sent Events.
+async function lucidStreamResponse(env, messages, reasoningEffort, conversationId, sources, onComplete, answerOverride = null) {
+  const headers = {
+    ...corsHeaders,
+    "Content-Type": "text/event-stream; charset=utf-8",
+    "Cache-Control": "no-cache, no-transform",
+    "X-Accel-Buffering": "no"
+  };
+
+  const body = new ReadableStream({
+    async start(controller) {
+      const encoder = new TextEncoder();
+      const send = (payload) => controller.enqueue(encoder.encode("data: " + JSON.stringify(payload) + "\n\n"));
+
+      try {
+        let answer = "";
+
+        if (typeof answerOverride === "string" && answerOverride.length > 0) {
+          answer = answerOverride;
+          send({ delta: answer });
+        } else {
+          if (!env.NVIDIA_API_KEY) throw new Error("NVIDIA inference is not configured.");
+
+          const effort = reasoningEffort === "high" ? "high" : "low";
+          const upstream = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Authorization": `Bearer ${env.NVIDIA_API_KEY}`,
+              "Content-Type": "application/json",
+              "Accept": "text/event-stream"
+            },
+            body: JSON.stringify({
+              model: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+              messages,
+              temperature: 1,
+              top_p: 0.95,
+              max_tokens: 8192,
+              reasoning_effort: effort,
+              stream: true
+            })
+          });
+
+          if (!upstream.ok) {
+            const errorText = await upstream.text().catch(() => "");
+            let detail = "";
+            try {
+              const parsed = JSON.parse(errorText);
+              detail = parsed.detail || parsed.message || parsed.error?.message || "";
+            } catch (_) {}
+            throw new Error(detail || `NVIDIA request failed (HTTP ${upstream.status}).`);
+          }
+          if (!upstream.body) throw new Error("NVIDIA did not return a response stream.");
+
+          const reader = upstream.body.getReader();
+          const decoder = new TextDecoder();
+          let pending = "";
+          let finished = false;
+
+          while (!finished) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            pending += decoder.decode(value, { stream: true });
+            const lines = pending.split("\n");
+            pending = lines.pop() || "";
+
+            for (const rawLine of lines) {
+              const line = rawLine.trim();
+              if (!line.startsWith("data:")) continue;
+              const data = line.slice(5).trim();
+              if (!data) continue;
+              if (data === "[DONE]") {
+                finished = true;
+                break;
+              }
+
+              let packet;
+              try { packet = JSON.parse(data); } catch (_) { continue; }
+              const delta = packet.choices?.[0]?.delta?.content;
+              if (typeof delta === "string" && delta.length > 0) {
+                answer += delta;
+                send({ delta });
+              }
+            }
+          }
+          try { await reader.cancel(); } catch (_) {}
+        }
+
+        answer = answer.trim();
+        if (!answer) throw new Error("NVIDIA Nemotron returned an empty response.");
+
+        const finalAnswer = sources.length > 0 ? appendSources(answer, sources) : answer;
+        await onComplete(finalAnswer);
+        send({ done: true, answer: finalAnswer, conversationId, webSearch: sources.length > 0, sources });
+      } catch (error) {
+        send({ error: "LUCID is temporarily unavailable. Please try again shortly." });
+      } finally {
+        controller.close();
+      }
+    }
+  });
+
+  return new Response(body, { status: 200, headers });
+}
+
 // Create the additional D1 tables used for LUCID Web.
 // These tables store usage counters and shared search results,
 // not guest conversation content.
@@ -1174,17 +1278,28 @@ export default {
           });
         }
         const providerAnswer = providerDisclosureAnswer(question.trim());
-        const answer = providerAnswer || await nvidiaChat(env, messages, thinkingEffort(body.thinkingMode));
+        const guestConversationId = validateConversationId(body.conversationId)
+          ? body.conversationId
+          : crypto.randomUUID();
 
-        const finalAnswer = sources.length > 0
-          ? appendSources(answer, sources)
-          : answer;
+        if (body.stream === true) {
+          return lucidStreamResponse(
+            env,
+            messages,
+            thinkingEffort(body.thinkingMode),
+            guestConversationId,
+            sources,
+            async () => {},
+            providerAnswer
+          );
+        }
+
+        const answer = providerAnswer || await nvidiaChat(env, messages, thinkingEffort(body.thinkingMode));
+        const finalAnswer = sources.length > 0 ? appendSources(answer, sources) : answer;
 
         return json({
           answer: finalAnswer,
-          conversationId: validateConversationId(body.conversationId)
-            ? body.conversationId
-            : crypto.randomUUID(),
+          conversationId: guestConversationId,
           webSearch: sources.length > 0,
           sources
         });
@@ -1610,23 +1725,34 @@ export default {
         });
       }
       const providerAnswer = providerDisclosureAnswer(question.trim());
+      const persistAssistantAnswer = async (finalAnswer) => {
+        await env.DB.prepare(`
+          INSERT INTO messages (id, conversation_id, role, content)
+          VALUES (?, ?, ?, ?)
+        `).bind(
+          crypto.randomUUID(),
+          conversationId,
+          "assistant",
+          finalAnswer
+        ).run();
+        if (memoryEnabled && question.trim()) await saveMemories(env, userId, question);
+      };
+
+      if (body.stream === true) {
+        return lucidStreamResponse(
+          env,
+          messages,
+          thinkingEffort(body.thinkingMode),
+          conversationId,
+          sources,
+          persistAssistantAnswer,
+          providerAnswer
+        );
+      }
+
       const answer = providerAnswer || await nvidiaChat(env, messages, thinkingEffort(body.thinkingMode));
-
-      const finalAnswer = sources.length > 0
-        ? appendSources(answer, sources)
-        : answer;
-
-      await env.DB.prepare(`
-        INSERT INTO messages (id, conversation_id, role, content)
-        VALUES (?, ?, ?, ?)
-      `).bind(
-        crypto.randomUUID(),
-        conversationId,
-        "assistant",
-        finalAnswer
-      ).run();
-
-      if (memoryEnabled && question.trim()) await saveMemories(env, userId, question);
+      const finalAnswer = sources.length > 0 ? appendSources(answer, sources) : answer;
+      await persistAssistantAnswer(finalAnswer);
 
       return json({
         answer: finalAnswer,
