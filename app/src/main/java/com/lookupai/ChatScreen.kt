@@ -742,7 +742,7 @@ fun ChatScreen(
                             }.padding(horizontal = 22.dp, vertical = 13.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.Lock, contentDescription = null, tint = LucidColors.Highlight, modifier = Modifier.size(17.dp))
+                            Text("◈", color = LucidColors.Highlight, fontSize = 17.sp)
                             Spacer(Modifier.width(12.dp))
                             Text("Memory Graph", color = LucidColors.Ink, fontSize = 13.sp)
                             Spacer(Modifier.weight(1f))
