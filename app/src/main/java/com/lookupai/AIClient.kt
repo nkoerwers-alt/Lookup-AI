@@ -204,6 +204,66 @@ object AIClient {
         }
     }
 
+    private suspend fun requestStream(
+        path: String,
+        body: JSONObject,
+        token: String? = null,
+        onDelta: (String) -> Unit
+    ): JSONObject = withContext(Dispatchers.IO) {
+        val connection = URL("$API_URL$path").openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 20000
+            connection.readTimeout = 120000
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.setRequestProperty("Accept", "text/event-stream")
+            if (token != null) {
+                connection.setRequestProperty("Authorization", "Bearer $token")
+            }
+            connection.doOutput = true
+            connection.outputStream.use {
+                it.write(body.toString().toByteArray(Charsets.UTF_8))
+            }
+
+            val code = connection.responseCode
+            if (code !in 200..299) {
+                val errorBody = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                throw Exception(errorMessage(errorBody, "AI request failed.", code))
+            }
+
+            var completed: JSONObject? = null
+            connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (!line.startsWith("data:")) continue
+                    val payload = line.substringAfter("data:").trim()
+                    if (payload.isBlank()) continue
+
+                    val event = try {
+                        JSONObject(payload)
+                    } catch (_: Exception) {
+                        continue
+                    }
+
+                    val error = event.optString("error")
+                    if (error.isNotBlank()) throw Exception(error)
+
+                    val delta = event.optString("delta")
+                    if (delta.isNotEmpty()) onDelta(delta)
+
+                    if (event.optBoolean("done")) {
+                        completed = event
+                        break
+                    }
+                }
+            }
+
+            completed ?: throw Exception("The response stream ended unexpectedly. Please try again.")
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     private fun errorMessage(
         response: String,
         fallback: String,
@@ -359,7 +419,8 @@ object AIClient {
         previousMessages: List<ChatMessage> = emptyList(),
         webSearch: Boolean = false,
         thinkingMode: LucidThinkingMode = getThinkingMode(),
-        imageUri: Uri? = null
+        imageUri: Uri? = null,
+        onDelta: ((String) -> Unit)? = null
     ): AIReply {
         if (imageUri != null && (isGuest() || !isSignedIn())) {
             throw Exception("Photo recognition is available only with a Google account.")
@@ -383,6 +444,19 @@ object AIClient {
                     messagesToJson(previousMessages, question)
                 )
             }
+        }
+
+        if (onDelta != null) {
+            body.put("stream", true)
+            val streamed = if (isGuest()) {
+                requestStream("/guest/chat", body, onDelta = onDelta)
+            } else {
+                requestStream("/chat", body, token = requireGoogleToken(), onDelta = onDelta)
+            }
+            return AIReply(
+                answer = streamed.getString("answer"),
+                conversationId = streamed.getString("conversationId")
+            )
         }
 
         val result = if (isGuest()) {
