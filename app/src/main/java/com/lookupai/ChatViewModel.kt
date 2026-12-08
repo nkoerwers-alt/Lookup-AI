@@ -288,36 +288,46 @@ class ChatViewModel : ViewModel() {
 
         viewModelScope.launch {
             try {
+                val assistantIndex = _messages.value.size
+                val visibleAnswer = StringBuilder()
+                var assistantMessageAdded = false
+
                 val response = AIClient.ask(
                     question = actualQuestion,
                     conversationId = currentId,
                     previousMessages = previousMessages,
                     webSearch = useWebSearch,
                     thinkingMode = selectedThinkingMode,
-                    imageUri = imageUri
+                    imageUri = imageUri,
+                    onDelta = { delta ->
+                        visibleAnswer.append(delta)
+                        val updated = _messages.value.toMutableList()
+                        if (!assistantMessageAdded) {
+                            updated.add(ChatMessage(text = visibleAnswer.toString(), isUser = false))
+                            assistantMessageAdded = true
+                        } else {
+                            val current = updated.getOrNull(assistantIndex)
+                            if (current != null && !current.isUser) {
+                                updated[assistantIndex] = current.copy(text = visibleAnswer.toString())
+                            }
+                        }
+                        _messages.value = updated
+                    }
                 )
 
                 _currentConversationId.value = response.conversationId
 
-                // Add the assistant bubble immediately, then reveal the answer
-                // in small batches so long responses do not arrive as one huge layout pass.
-                val assistantIndex = _messages.value.size
-                _messages.value = _messages.value + ChatMessage(
-                    text = "",
-                    isUser = false
-                )
-
-                val visibleAnswer = StringBuilder()
-                response.answer.chunked(320).forEach { chunk ->
-                    visibleAnswer.append(chunk)
-                    val updated = _messages.value.toMutableList()
-                    val current = updated.getOrNull(assistantIndex)
+                // The final event may add source citations after the live token stream.
+                val finalMessages = _messages.value.toMutableList()
+                if (assistantMessageAdded) {
+                    val current = finalMessages.getOrNull(assistantIndex)
                     if (current != null && !current.isUser) {
-                        updated[assistantIndex] = current.copy(text = visibleAnswer.toString())
-                        _messages.value = updated
+                        finalMessages[assistantIndex] = current.copy(text = response.answer)
                     }
-                    delay(75)
+                } else {
+                    finalMessages.add(ChatMessage(text = response.answer, isUser = false))
                 }
+                _messages.value = finalMessages
 
                 if (_authState.value == LucidAuthState.GOOGLE) {
                     loadConversations()
