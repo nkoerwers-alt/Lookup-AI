@@ -809,7 +809,7 @@ fun ChatScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(LucidColors.Background)
+                .lucidAmbientGradient()
                 .padding(horizontal = if (wideLayout) 42.dp else 20.dp)
         ) {
             // Lucid workspace header
