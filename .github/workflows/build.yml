@@ -12,6 +12,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: lucid-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build LUCID
@@ -63,6 +67,15 @@ jobs:
 
       - name: Build APK
         run: gradle assembleDebug
+
+      - name: Verify APK output and report size
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          SIZE=$(stat -c%s "$APK")
+          echo "LUCID APK size: $SIZE bytes ($(numfmt --to=iec-i --suffix=B "$SIZE"))"
+          sha256sum "$APK"
 
       - name: Print Android Signing SHA-1
         run: |
