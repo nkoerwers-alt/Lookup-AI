@@ -41,6 +41,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$LUCID_KEYSTORE_BASE64" ] || [ -z "$LUCID_KEYSTORE_PASSWORD" ] || [ -z "$LUCID_KEY_ALIAS" ] || [ -z "$LUCID_KEY_PASSWORD" ]; then
+            echo "::warning::Signing secrets are missing. Running a compile-only check so source errors are still reported."
+            gradle :app:compileDebugKotlin
             echo "::error::Persistent signing is not configured. Add the four LUCID signing secrets from the secure setup file."
             exit 1
           fi
