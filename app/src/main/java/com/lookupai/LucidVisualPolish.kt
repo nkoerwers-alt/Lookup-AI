@@ -2,6 +2,7 @@ package com.lookupai
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -9,7 +10,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -27,12 +27,11 @@ fun LucidPageHeader(
     ) {
         Box(
             Modifier.size(40.dp).background(LucidColors.Surface, CircleShape)
-                .border(1.dp, LucidColors.Border, CircleShape),
+                .border(1.dp, LucidColors.Border, CircleShape).clickable(onClick = onBack),
             contentAlignment = Alignment.Center
         ) {
             Text("‹", color = LucidColors.Ink, fontSize = 29.sp, modifier = Modifier.offset(y = (-2).dp))
-        }.then(Modifier)
-        androidx.compose.foundation.layout.Box(Modifier.offset(x = (-40).dp).size(40.dp).clickableNoRipple(onBack))
+        }
         Spacer(Modifier.width(7.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, color = LucidColors.Ink, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.35).sp)
@@ -71,5 +70,3 @@ fun LucidSoftDivider(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(1.dp).background(LucidColors.Border.copy(alpha = .72f)))
 }
 
-private fun Modifier.clickableNoRipple(onClick: () -> Unit): Modifier =
-    this.then(androidx.compose.foundation.clickable(onClick = onClick))
