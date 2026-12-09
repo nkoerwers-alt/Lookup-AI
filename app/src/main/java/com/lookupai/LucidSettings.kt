@@ -218,8 +218,9 @@ fun LucidSettingsScreen(
 private fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
     LucidPanel(contentPadding = PaddingValues(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(title, color = LucidColors.Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.25.sp)
-        content()
+            Text(title, color = LucidColors.Subtle, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.55.sp)
+            content()
+        }
     }
 }
 
