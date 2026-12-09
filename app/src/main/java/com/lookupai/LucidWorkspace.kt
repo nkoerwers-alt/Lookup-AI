@@ -12,15 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Notes
-import androidx.compose.material.icons.filled.OpenInNew
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -130,7 +122,7 @@ fun LucidProjectsScreen(context: Context, onBack: () -> Unit) {
             }
         }
         if (projects.isEmpty()) {
-            WorkspaceEmptyState("Nothing in progress yet", "Create a project to keep notes, plans and related work together.", Icons.Default.Folder)
+            WorkspaceEmptyState("Nothing in progress yet", "Create a project to keep notes, plans and related work together.", "▣")
         } else {
             LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
                 items(projects, key = { it.id }) { project ->
@@ -217,7 +209,7 @@ fun LucidSavedScreen(
             TextButton(onClick = { showAllChats = !showAllChats }) { Text(if (showAllChats) "Done" else "Save a chat", color = LucidColors.Highlight) }
         }
         if (showAllChats) {
-            if (conversations.isEmpty()) WorkspaceEmptyState("No cloud chats to save", "Sign in and start a conversation. Your saved chats sync locally on this device.", Icons.Default.Bookmark)
+            if (conversations.isEmpty()) WorkspaceEmptyState("No cloud chats to save", "Sign in and start a conversation. Your saved chats sync locally on this device.", "◇")
             else LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(conversations, key = { it.id }) { conversation ->
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(LucidColors.Surface).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -246,7 +238,7 @@ fun LucidSavedScreen(
                         Text(item.title, color = LucidColors.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text("Saved on this device", color = LucidColors.Muted, fontSize = 10.sp)
                     }
-                    IconButton(onClick = { onOpenConversation(item.id) }) { Icon(Icons.Default.OpenInNew, null, tint = LucidColors.Muted) }
+                    IconButton(onClick = { onOpenConversation(item.id) }) { Text("↗", color = LucidColors.Muted, fontSize = 18.sp) }
                     IconButton(onClick = { LucidWorkspaceStore.removeSavedChat(context, item.id); saved = LucidWorkspaceStore.savedChats(context) }) { Icon(Icons.Default.Delete, null, tint = LucidColors.Muted) }
                 }
             }
@@ -255,10 +247,10 @@ fun LucidSavedScreen(
 }
 
 @Composable
-private fun WorkspaceEmptyState(title: String, body: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
+private fun WorkspaceEmptyState(title: String, body: String, icon: String) {
     Column(Modifier.fillMaxSize().padding(30.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box(Modifier.size(66.dp).clip(RoundedCornerShape(22.dp)).background(LucidColors.Highlight.copy(alpha = .12f)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = LucidColors.Highlight, modifier = Modifier.size(29.dp))
+            Text(icon, color = LucidColors.Highlight, fontSize = 30.sp)
         }
         Spacer(Modifier.height(18.dp))
         Text(title, color = LucidColors.Ink, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
