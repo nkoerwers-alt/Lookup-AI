@@ -114,20 +114,21 @@ fun MessageBubble(message: ChatMessage) {
         verticalAlignment = Alignment.Top
     ) {
         if (!message.isUser) {
-            LucidLogo(logoSize = 29.dp, fontSize = 19.sp, modifier = Modifier.padding(end = 9.dp, top = 2.dp))
+            LucidLogo(logoSize = 27.dp, fontSize = 18.sp, modifier = Modifier.padding(end = 10.dp, top = 2.dp))
         }
         Column(
             modifier = Modifier
                 .widthIn(max = if (message.isUser) 310.dp else 340.dp)
                 .then(
                     if (message.isUser) Modifier
-                        .background(Color(0xFF202023), RoundedCornerShape(19.dp))
-                        .padding(horizontal = 15.dp, vertical = 12.dp)
+                         .background(LucidColors.SurfaceHigh, RoundedCornerShape(19.dp))
+                        .border(1.dp, LucidColors.Border, RoundedCornerShape(19.dp))
+                        .padding(horizontal = 16.dp, vertical = 13.dp)
                     else Modifier.padding(top = 1.dp, bottom = 17.dp)
                 )
         ) {
             if (!message.isUser) {
-                Text("LUCID", color = LucidColors.Highlight, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp)
+                Text("LUCID", color = LucidColors.Highlight, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.15.sp)
                 Spacer(Modifier.height(7.dp))
             }
             if (message.text.isNotBlank()) {
@@ -205,7 +206,7 @@ private fun FormattedParagraphs(text: String, color: Color) {
                                 formatInline(safeLine),
                                 color = color,
                                 fontSize = 15.sp,
-                                lineHeight = 23.sp
+                                lineHeight = 24.sp
                             )
                         }
                     }
@@ -223,7 +224,7 @@ private fun FormattedParagraphs(text: String, color: Color) {
                             formatInline(safeLine),
                             color = color,
                             fontSize = 15.sp,
-                            lineHeight = 23.sp
+                            lineHeight = 24.sp
                         )
                     }
                 }
@@ -236,8 +237,9 @@ private fun MathBlockView(source: String) {
     val math = normalizeLatex(source)
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-            .background(Color(0xFF15181E), RoundedCornerShape(15.dp))
-            .padding(horizontal = 14.dp, vertical = 13.dp),
+            .background(LucidColors.Surface, RoundedCornerShape(15.dp))
+            .border(1.dp, LucidColors.Border, RoundedCornerShape(15.dp))
+            .padding(horizontal = 15.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(math, color = LucidColors.Ink, fontSize = 16.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
@@ -250,7 +252,8 @@ private fun CodeBlockView(code: String, language: String) {
     var copied by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-            .background(Color(0xFF15181E), RoundedCornerShape(14.dp)).padding(12.dp)
+            .background(LucidColors.Surface, RoundedCornerShape(14.dp))
+            .border(1.dp, LucidColors.Border, RoundedCornerShape(14.dp)).padding(13.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(language.uppercase(), color = LucidColors.Highlight, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
@@ -263,7 +266,7 @@ private fun CodeBlockView(code: String, language: String) {
         }
         Spacer(Modifier.height(9.dp))
         Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-            Text(code, color = Color(0xFFE7E3DE), fontSize = 12.sp, lineHeight = 19.sp, fontFamily = FontFamily.Monospace)
+            Text(code, color = LucidColors.Ink.copy(alpha = .94f), fontSize = 12.sp, lineHeight = 20.sp, fontFamily = FontFamily.Monospace)
         }
     }
 }
