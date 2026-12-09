@@ -32,7 +32,7 @@ fun LucidSettingsScreen(
     var legalDocument by remember { mutableStateOf<String?>(null) }
     val account = AIClient.getAccount()
 
-    Column(Modifier.fillMaxSize().background(LucidColors.Background)) {
+    Column(Modifier.fillMaxSize().lucidAmbientGradient()) {
         Column(Modifier.padding(horizontal = 18.dp)) {
             LucidPageHeader(
                 title = "Settings",
