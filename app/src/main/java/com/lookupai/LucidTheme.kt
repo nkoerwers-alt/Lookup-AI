@@ -3,6 +3,8 @@ package com.lookupai
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -29,6 +31,8 @@ object LucidColors {
     val OnAccent = Color(0xFFFFFFFF)
     val Danger = Color(0xFFE57373)
     val Highlight = Color(0xFF91B1D9)
+    val Subtle = Color(0xFF65778D)
+    val SurfaceElevated = Color(0xFF111923)
 }
 
 /** LUCID's continuous impossible-loop mark, drawn on a transparent canvas. */
@@ -68,4 +72,23 @@ fun MicIcon(color: Color, iconSize: Dp = 24.dp, modifier: Modifier = Modifier) {
         drawLine(color, Offset(w * .50f, h * .76f), Offset(w * .50f, h * .92f), stroke, cap = StrokeCap.Round)
         drawLine(color, Offset(w * .36f, h * .92f), Offset(w * .64f, h * .92f), stroke, cap = StrokeCap.Round)
     }
+}
+
+@Composable
+fun LucidMaterialTheme(content: @Composable () -> Unit) {
+    val scheme = darkColorScheme(
+        primary = LucidColors.Highlight,
+        onPrimary = LucidColors.Background,
+        secondary = LucidColors.Ember,
+        onSecondary = LucidColors.Ink,
+        background = LucidColors.Background,
+        onBackground = LucidColors.Ink,
+        surface = LucidColors.Surface,
+        onSurface = LucidColors.Ink,
+        surfaceVariant = LucidColors.SurfaceHigh,
+        onSurfaceVariant = LucidColors.Muted,
+        outline = LucidColors.Border,
+        error = LucidColors.Danger
+    )
+    MaterialTheme(colorScheme = scheme, content = content)
 }
