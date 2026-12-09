@@ -123,15 +123,6 @@ fun ChatScreen(
         }
         return
     }
-    if (workspaceNotice != null) {
-        AlertDialog(
-            onDismissRequest = { workspaceNotice = null },
-            containerColor = LucidColors.Surface,
-            title = { Text(workspaceNotice!!.substringBefore(":"), color = LucidColors.Ink) },
-            text = { Text(workspaceNotice!!.substringAfter(":", ""), color = LucidColors.Muted) },
-            confirmButton = { TextButton(onClick = { workspaceNotice = null }) { Text("Close", color = LucidColors.Highlight) } }
-        )
-    }
     if (showMemoryGraph) {
         LucidMemoryGraphScreen(onBack = { showMemoryGraph = false })
         return
