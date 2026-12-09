@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
                 mutableStateOf(CrashDiagnostics.read(applicationContext))
             }
 
-            MaterialTheme {
+            LucidMaterialTheme {
                 androidx.compose.foundation.layout.Box {
                     ChatScreen(
                         viewModel = viewModel,
