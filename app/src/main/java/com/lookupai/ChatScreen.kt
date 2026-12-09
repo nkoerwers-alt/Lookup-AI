@@ -73,7 +73,8 @@ fun ChatScreen(
     var showOwnerMode by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var showMemoryGraph by remember { mutableStateOf(false) }
-    var workspaceNotice by remember { mutableStateOf<String?>(null) }
+    var showProjects by remember { mutableStateOf(false) }
+    var showSaved by remember { mutableStateOf(false) }
     var showProviderIntro by remember {
         mutableStateOf(!context.getSharedPreferences("lucid_app_preferences", Context.MODE_PRIVATE).getBoolean("provider_intro_seen", false))
     }
@@ -133,6 +134,24 @@ fun ChatScreen(
     }
     if (showMemoryGraph) {
         LucidMemoryGraphScreen(onBack = { showMemoryGraph = false })
+        return
+    }
+    if (showProjects) {
+        LucidProjectsScreen(context = context, onBack = { showProjects = false })
+        return
+    }
+    if (showSaved) {
+        LucidSavedScreen(
+            context = context,
+            conversations = conversations,
+            onOpenConversation = { id ->
+                if (authState == LucidAuthState.GOOGLE) {
+                    viewModel.openConversation(id)
+                    showSaved = false
+                }
+            },
+            onBack = { showSaved = false }
+        )
         return
     }
     if (showSettings) {
@@ -1110,8 +1129,8 @@ fun ChatScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     LucidBottomItem("◉", "Chat", true) { }
-                    LucidBottomItem("▦", "Projects", false) { workspaceNotice = "Projects:Project workspaces are not available in this build yet." }
-                    LucidBottomItem("◇", "Saved", false) { workspaceNotice = "Saved:Saved items are not available in this build yet." }
+                    LucidBottomItem("▦", "Projects", false) { showProjects = true }
+                    LucidBottomItem("◇", "Saved", false) { if (authState == LucidAuthState.GOOGLE) viewModel.loadConversations(); showSaved = true }
                     LucidBottomItem("⚙", "Settings", false) { showSettings = true }
                 }
             }
