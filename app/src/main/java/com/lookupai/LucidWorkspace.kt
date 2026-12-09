@@ -235,7 +235,7 @@ fun LucidSavedScreen(
                     .background(Brush.linearGradient(listOf(Color(0xFF192638), LucidColors.Surface)))
                     .border(1.dp, LucidColors.Border, RoundedCornerShape(16.dp)).padding(start = 15.dp, end = 7.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Bookmark, null, tint = LucidColors.Highlight)
+                    Text("◇", color = LucidColors.Highlight, fontSize = 21.sp)
                     Spacer(Modifier.width(11.dp))
                     Column(Modifier.weight(1f).clickable { onOpenConversation(item.id) }.padding(vertical = 7.dp)) {
                         Text(item.title, color = LucidColors.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
