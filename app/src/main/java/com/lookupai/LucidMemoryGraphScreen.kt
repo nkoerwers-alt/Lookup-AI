@@ -50,22 +50,16 @@ fun LucidMemoryGraphScreen(onBack: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().background(LucidColors.Background).padding(horizontal = 20.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 22.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = LucidColors.Ink)
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Memory Graph", color = LucidColors.Ink, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
-                Text("Your private knowledge map", color = LucidColors.Muted, fontSize = 12.sp)
-            }
-            Icon(Icons.Default.Lock, contentDescription = "Private", tint = LucidColors.Highlight)
-        }
+        LucidPageHeader(
+            title = "Memory Graph",
+            subtitle = "Your private knowledge map",
+            onBack = onBack,
+            trailing = { Icon(Icons.Default.Lock, contentDescription = "Private", tint = LucidColors.Highlight, modifier = Modifier.padding(end = 8.dp)) }
+        )
 
         Row(
-            modifier = Modifier.fillMaxWidth().background(LucidColors.Surface, RoundedCornerShape(14.dp)).padding(13.dp),
+            modifier = Modifier.fillMaxWidth().background(LucidColors.Surface, RoundedCornerShape(14.dp))
+                .border(1.dp, LucidColors.Border, RoundedCornerShape(14.dp)).padding(13.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(Icons.Default.Lock, contentDescription = null, tint = LucidColors.Highlight, modifier = Modifier.size(17.dp))
@@ -94,7 +88,9 @@ fun LucidMemoryGraphScreen(onBack: () -> Unit) {
                 Text("${current.nodes.size} memories  ·  ${current.edges.size} connections", color = LucidColors.Muted, fontSize = 11.sp)
                 Spacer(Modifier.height(8.dp))
                 BoxWithConstraints(
-                    modifier = Modifier.fillMaxWidth().height(300.dp).background(LucidColors.Surface, RoundedCornerShape(18.dp))
+                    modifier = Modifier.fillMaxWidth().height(300.dp)
+                        .background(LucidColors.Surface, RoundedCornerShape(18.dp))
+                        .border(1.dp, LucidColors.Border, RoundedCornerShape(18.dp))
                 ) {
                     val positions = remember(current.nodes) {
                         current.nodes.mapIndexed { index, node ->
@@ -144,7 +140,8 @@ fun LucidMemoryGraphScreen(onBack: () -> Unit) {
                             modifier = Modifier.fillMaxWidth().background(
                                 if (selected?.id == node.id) LucidColors.SurfaceHigh else LucidColors.Surface,
                                 RoundedCornerShape(13.dp)
-                            ).clickable { selected = if (selected?.id == node.id) null else node }.padding(13.dp)
+                            ).border(1.dp, if (selected?.id == node.id) LucidColors.Highlight.copy(alpha = .45f) else LucidColors.Border, RoundedCornerShape(13.dp))
+                                .clickable { selected = if (selected?.id == node.id) null else node }.padding(13.dp)
                         ) {
                             Text(node.category.uppercase(), color = LucidColors.Highlight, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                             Spacer(Modifier.height(5.dp))
