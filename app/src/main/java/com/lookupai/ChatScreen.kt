@@ -797,12 +797,12 @@ fun ChatScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 13.dp, bottom = 8.dp),
+                    .padding(top = 15.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    LucidLogo(logoSize = 29.dp, fontSize = 18.sp)
-                    Text("LUCID", color = LucidColors.Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.1.sp)
+                    LucidLogo(logoSize = 30.dp, fontSize = 19.sp)
+                    Text("LUCID", color = LucidColors.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.35.sp)
                 }
                 Spacer(Modifier.weight(1f))
                 IconButton(
@@ -851,9 +851,9 @@ fun ChatScreen(
                             Text(
                                 "Good evening.",
                                 color = LucidColors.Ink,
-                                fontSize = 35.sp,
-                                fontWeight = FontWeight.Medium,
-                                letterSpacing = (-1.5).sp,
+                                fontSize = 36.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = (-1.7).sp,
                                 textAlign = TextAlign.Start
                             )
                             Spacer(Modifier.height(8.dp))
@@ -917,9 +917,9 @@ fun ChatScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(LucidColors.Surface, RoundedCornerShape(20.dp))
-                        .border(1.dp, LucidColors.Border, RoundedCornerShape(20.dp))
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                         .background(LucidColors.SurfaceElevated, RoundedCornerShape(21.dp))
+                        .border(1.dp, LucidColors.Border.copy(alpha = .95f), RoundedCornerShape(21.dp))
+                        .padding(horizontal = 9.dp, vertical = 7.dp)
                 ) {
                     BasicTextField(
                         value = input,
@@ -931,7 +931,7 @@ fun ChatScreen(
                         textStyle = TextStyle(
                             color = LucidColors.Ink,
                             fontSize = 14.sp,
-                            lineHeight = 21.sp
+                            lineHeight = 22.sp
                         ),
                         cursorBrush = SolidColor(LucidColors.Ember),
                         decorationBox = { innerTextField ->
@@ -1099,7 +1099,7 @@ fun ChatScreen(
 
                 Text(
                     "LUCID can make mistakes. Check important information.",
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 5.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 9.dp, bottom = 6.dp),
                     color = LucidColors.Muted.copy(alpha = 0.55f),
                     fontSize = 9.sp,
                     textAlign = TextAlign.Center
