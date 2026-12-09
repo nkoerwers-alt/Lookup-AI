@@ -26,6 +26,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -49,7 +51,11 @@ object LucidWorkspaceStore {
     private const val PROJECTS = "projects_v1"
     private const val SAVED = "saved_chats_v1"
 
-    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun prefs(context: Context): android.content.SharedPreferences {
+        val accountKey = AIClient.getAccount()?.email?.lowercase()?.hashCode()?.toString()
+            ?: if (AIClient.isGuest()) "guest" else "local"
+        return context.getSharedPreferences(PREFS + "_" + accountKey, Context.MODE_PRIVATE)
+    }
 
     fun projects(context: Context): List<LucidProject> = try {
         val array = JSONArray(prefs(context).getString(PROJECTS, "[]"))
@@ -276,13 +282,34 @@ private fun WorkspaceInput(value: String, onValueChange: (String) -> Unit, place
             cursorColor = LucidColors.Highlight, focusedContainerColor = LucidColors.Background, unfocusedContainerColor = LucidColors.Background))
 }
 
-fun Modifier.lucidAmbientGradient(): Modifier = this.background(
-    Brush.linearGradient(
-        colorStops = arrayOf(
-            0.0f to Color(0xFF0D1725),
-            0.32f to Color(0xFF080D14),
-            0.68f to Color(0xFF05080D),
-            1.0f to Color(0xFF000000)
+fun Modifier.lucidAmbientGradient(): Modifier = this
+    .background(
+        Brush.linearGradient(
+            start = Offset.Zero,
+            end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
+            colorStops = arrayOf(
+                0.0f to Color(0xFF101D2D),
+                0.22f to Color(0xFF0B1420),
+                0.48f to Color(0xFF070C13),
+                0.76f to Color(0xFF030609),
+                1.0f to Color(0xFF000000)
+            )
         )
     )
-)
+    .drawBehind {
+        val radius = size.maxDimension * 0.92f
+        drawRect(
+            Brush.radialGradient(
+                colors = listOf(Color(0xFF29486D).copy(alpha = 0.24f), Color.Transparent),
+                center = Offset(size.width * 0.84f, size.height * 0.10f),
+                radius = radius
+            )
+        )
+        drawRect(
+            Brush.radialGradient(
+                colors = listOf(Color(0xFF182A40).copy(alpha = 0.16f), Color.Transparent),
+                center = Offset(size.width * 0.05f, size.height * 0.72f),
+                radius = radius * 0.72f
+            )
+        )
+    }
