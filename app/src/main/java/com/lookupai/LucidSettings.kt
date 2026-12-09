@@ -33,13 +33,12 @@ fun LucidSettingsScreen(
     val account = AIClient.getAccount()
 
     Column(Modifier.fillMaxSize().background(LucidColors.Background)) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 15.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TextButton(onClick = onBack) { Text("‹  Back", color = LucidColors.Highlight) }
-            Spacer(Modifier.width(8.dp))
-            Text("Settings", color = LucidColors.Ink, fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
+        Column(Modifier.padding(horizontal = 18.dp)) {
+            LucidPageHeader(
+                title = "Settings",
+                subtitle = "Make LUCID work the way you do.",
+                onBack = onBack
+            )
         }
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -217,10 +216,8 @@ fun LucidSettingsScreen(
 
 @Composable
 private fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().background(LucidColors.Surface, RoundedCornerShape(17.dp)).padding(15.dp),
-        verticalArrangement = Arrangement.spacedBy(11.dp)
-    ) {
+    LucidPanel(contentPadding = PaddingValues(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(title, color = LucidColors.Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.25.sp)
         content()
     }
@@ -236,15 +233,17 @@ private fun SettingsRow(
     onClick: (() -> Unit)? = null
 ) {
     Row(
-        Modifier.fillMaxWidth().then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier),
+        Modifier.fillMaxWidth()
+            .then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, color = if (danger) LucidColors.Danger else if (enabled) LucidColors.Ink else LucidColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            Text(description, color = LucidColors.Muted, fontSize = 10.sp, lineHeight = 15.sp)
+            Text(title, color = if (danger) LucidColors.Danger else if (enabled) LucidColors.Ink else LucidColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.1).sp)
+            Text(description, color = LucidColors.Muted, fontSize = 11.sp, lineHeight = 16.sp)
         }
         if (trailing != null) Text(trailing, color = LucidColors.Muted, fontSize = 11.sp)
-        if (onClick != null) Text("›", color = LucidColors.Muted, fontSize = 22.sp)
+        if (onClick != null) Text("›", color = LucidColors.Subtle, fontSize = 23.sp)
     }
 }
 
