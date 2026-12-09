@@ -13,6 +13,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -132,7 +135,7 @@ fun LucidProjectsScreen(context: Context, onBack: () -> Unit) {
                         .clickable { editing = project }.padding(17.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(LucidColors.Highlight.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Folder, null, tint = LucidColors.Highlight)
+                                Text("▣", color = LucidColors.Highlight, fontSize = 21.sp)
                             }
                             Spacer(Modifier.width(11.dp))
                             Column(Modifier.weight(1f)) {
@@ -220,12 +223,12 @@ fun LucidSavedScreen(
                         IconButton(onClick = {
                             LucidWorkspaceStore.saveChat(context, LucidSavedChat(conversation.id, conversation.title, System.currentTimeMillis()))
                             saved = LucidWorkspaceStore.savedChats(context)
-                        }) { Icon(Icons.Default.Bookmark, null, tint = LucidColors.Highlight) }
+                        }) { Text("◇", color = LucidColors.Highlight, fontSize = 21.sp) }
                     }
                 }
             }
         } else if (saved.isEmpty()) {
-            WorkspaceEmptyState("Your saved space is empty", "Save conversations from here to keep useful answers and ideas easy to find.", Icons.Default.Bookmark)
+            WorkspaceEmptyState("Your saved space is empty", "Save conversations from here to keep useful answers and ideas easy to find.", "◇")
         } else LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             items(saved, key = { it.id }) { item ->
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
@@ -289,7 +292,7 @@ fun Modifier.lucidAmbientGradient(): Modifier = this
         )
     )
     .drawBehind {
-        val radius = size.maxDimension * 0.92f
+        val radius = maxOf(size.width, size.height) * 0.92f
         drawRect(
             Brush.radialGradient(
                 colors = listOf(Color(0xFF29486D).copy(alpha = 0.24f), Color.Transparent),
