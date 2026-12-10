@@ -2,10 +2,15 @@
 package com.lookupai
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -32,6 +37,21 @@ data class FennAccount(
     val picture: String
 )
 
+enum class FennThinkingMode(
+    val label: String,
+    val effort: String,
+    val description: String
+) {
+    EASY("Easy", "low", "Quick answers"),
+    MEDIUM("Medium", "medium", "Balanced thinking"),
+    DEEP("Deep", "high", "Harder problems");
+
+    companion object {
+        fun fromStored(value: String?): FennThinkingMode =
+            entries.firstOrNull { it.name == value } ?: MEDIUM
+    }
+}
+
 object AIClient {
 
     private const val API_URL =
@@ -43,6 +63,7 @@ object AIClient {
     private const val EMAIL_KEY = "account_email"
     private const val NAME_KEY = "account_name"
     private const val PICTURE_KEY = "account_picture"
+    private const val THINKING_KEY = "thinking_mode"
 
     private lateinit var appContext: Context
 
@@ -84,6 +105,15 @@ object AIClient {
     fun signOut() {
         preferences().edit()
             .clear()
+            .apply()
+    }
+
+    fun getThinkingMode(): FennThinkingMode =
+        FennThinkingMode.fromStored(preferences().getString(THINKING_KEY, null))
+
+    fun saveThinkingMode(mode: FennThinkingMode) {
+        preferences().edit()
+            .putString(THINKING_KEY, mode.name)
             .apply()
     }
 
@@ -241,13 +271,24 @@ object AIClient {
         question: String,
         conversationId: String,
         previousMessages: List<ChatMessage> = emptyList(),
-        webSearch: Boolean = false
+        webSearch: Boolean = false,
+        thinkingMode: FennThinkingMode = getThinkingMode(),
+        imageUri: Uri? = null
     ): AIReply {
+
+        if (imageUri != null && (isGuest() || !isSignedIn())) {
+            throw Exception("Photo recognition is available only with a Google account.")
+        }
 
         val body = JSONObject().apply {
             put("question", question)
             put("conversationId", conversationId)
             put("webSearch", webSearch)
+            put("thinkingMode", thinkingMode.effort)
+
+            if (imageUri != null) {
+                put("imageDataUrl", encodeImage(imageUri))
+            }
 
             if (isGuest()) {
                 put(
@@ -288,6 +329,45 @@ object AIClient {
             answer = data.getString("answer"),
             conversationId = data.getString("conversationId")
         )
+    }
+
+    private suspend fun encodeImage(uri: Uri): String = withContext(Dispatchers.IO) {
+        val resolver = appContext.contentResolver
+
+        val original = resolver.openInputStream(uri)?.use { input ->
+            BitmapFactory.decodeStream(input)
+        } ?: throw Exception("Could not read this photo. Choose another one.")
+
+        val maxSide = 1280
+        val scale = minOf(
+            1f,
+            maxSide.toFloat() / maxOf(original.width, original.height)
+        )
+
+        val scaled = if (scale < 1f) {
+            Bitmap.createScaledBitmap(
+                original,
+                (original.width * scale).toInt().coerceAtLeast(1),
+                (original.height * scale).toInt().coerceAtLeast(1),
+                true
+            )
+        } else {
+            original
+        }
+
+        val bytes = ByteArrayOutputStream()
+        scaled.compress(Bitmap.CompressFormat.JPEG, 82, bytes)
+
+        if (scaled !== original) scaled.recycle()
+        original.recycle()
+
+        val encoded = Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP)
+
+        if (encoded.length > 5_500_000) {
+            throw Exception("This photo is too large. Choose a smaller one.")
+        }
+
+        "data:image/jpeg;base64,$encoded"
     }
 
     // ---------------------------------------------------------

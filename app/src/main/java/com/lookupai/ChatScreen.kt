@@ -1,6 +1,10 @@
 
 package com.lookupai
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -22,7 +26,10 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Send
@@ -50,17 +57,10 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
-private data class FennSuggestion(
+private data class FennQuickAction(
     val label: String,
-    val prompt: String,
-    val icon: ImageVector
-)
-
-private val FennSuggestions = listOf(
-    FennSuggestion("Explain simply", "Explain something simply", FennIcons.Sparkle),
-    FennSuggestion("Write with me", "Help me write a message", FennIcons.Pen),
-    FennSuggestion("Brainstorm ideas", "Brainstorm ideas with me", FennIcons.Bulb),
-    FennSuggestion("Plan my day", "Plan my day", FennIcons.Calendar)
+    val icon: ImageVector,
+    val onClick: () -> Unit
 )
 
 private enum class FennTab(
@@ -88,6 +88,7 @@ fun ChatScreen(
     val authState by viewModel.authState.collectAsState()
     val account by viewModel.account.collectAsState()
     val webSearch by viewModel.webSearch.collectAsState()
+    val thinkingMode by viewModel.thinkingMode.collectAsState()
 
     val context = LocalContext.current
     var appearance by remember { mutableStateOf(FennAppearanceStore.load(context)) }
@@ -266,13 +267,12 @@ fun ChatScreen(
                                 viewModel.clearChat()
                                 input = ""
                             },
-                            onSend = { text ->
-                                viewModel.askAI(text)
+                            onSend = { text, imageUri ->
+                                viewModel.askAI(text, imageUri)
                                 input = ""
                             },
-                            onSuggestion = { prompt ->
-                                viewModel.askAI(prompt)
-                            },
+                            thinkingMode = thinkingMode,
+                            onThinkingModeChange = { viewModel.setThinkingMode(it) },
                             onSetWebSearch = { viewModel.setWebSearch(it) }
                         )
 
@@ -342,18 +342,9 @@ private fun SignInScreen(
                 .widthIn(max = 420.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            FennLogo(logoSize = 58.dp, fontSize = 36.sp)
+            FennLogo(logoSize = 64.dp, fontSize = 40.sp)
 
             Spacer(Modifier.height(FennSpace.Xl))
-
-            Text(
-                "fenn",
-                color = palette.ink,
-                style = FennType.DisplaySmall,
-                fontSize = 44.sp
-            )
-
-            Spacer(Modifier.height(FennSpace.Xs))
 
             Text(
                 "A little space to think.",
@@ -686,8 +677,9 @@ private fun ChatTabContent(
     onVoiceMode: () -> Unit,
     onFennRoom: () -> Unit,
     onNewChat: () -> Unit,
-    onSend: (String) -> Unit,
-    onSuggestion: (String) -> Unit,
+    onSend: (String, Uri?) -> Unit,
+    thinkingMode: FennThinkingMode,
+    onThinkingModeChange: (FennThinkingMode) -> Unit,
     onSetWebSearch: (Boolean) -> Unit
 ) {
     val palette = LocalFennPalette.current
@@ -698,11 +690,8 @@ private fun ChatTabContent(
             .imePadding()
     ) {
         ChatTopBar(
-            authState = authState,
             onOpenDrawer = onOpenDrawer,
-            onVoiceMode = onVoiceMode,
-            onFennRoom = onFennRoom,
-            onNewChat = onNewChat
+            onFennRoom = onFennRoom
         )
 
         if (messages.isEmpty() && !loading) {
@@ -711,7 +700,10 @@ private fun ChatTabContent(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                onSuggestion = onSuggestion
+                onVoiceMode = onVoiceMode,
+                onFennRoom = onFennRoom,
+                onNewChat = onNewChat,
+                onHistory = onOpenDrawer
             )
         } else {
             LazyColumn(
@@ -772,19 +764,17 @@ private fun ChatTabContent(
             webSearch = webSearch,
             onSetWebSearch = onSetWebSearch,
             onSend = onSend,
-            onVoiceMode = onVoiceMode,
-            onNewChat = onNewChat
+            thinkingMode = thinkingMode,
+            onThinkingModeChange = onThinkingModeChange,
+            onVoiceMode = onVoiceMode
         )
     }
 }
 
 @Composable
 private fun ChatTopBar(
-    authState: FennAuthState,
     onOpenDrawer: () -> Unit,
-    onVoiceMode: () -> Unit,
-    onFennRoom: () -> Unit,
-    onNewChat: () -> Unit
+    onFennRoom: () -> Unit
 ) {
     val palette = LocalFennPalette.current
 
@@ -805,25 +795,8 @@ private fun ChatTopBar(
         }
 
         Spacer(Modifier.width(FennSpace.Xs))
-        FennLogo(logoSize = 30.dp, fontSize = 19.sp)
-        Spacer(Modifier.width(FennSpace.Md))
-
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                "Fenn",
-                color = palette.ink,
-                style = FennType.BodyStrong
-            )
-            Text(
-                if (authState == FennAuthState.GUEST) "Guest mode" else "Your space",
-                color = palette.muted,
-                style = FennType.Caption
-            )
-        }
-
-        IconButton(onClick = onVoiceMode) {
-            MicIcon(color = palette.muted, iconSize = 20.dp)
-        }
+        FennLogo(logoSize = 34.dp, fontSize = 22.sp)
+        Spacer(Modifier.weight(1f))
 
         IconButton(onClick = onFennRoom) {
             Icon(
@@ -833,28 +806,29 @@ private fun ChatTopBar(
                 modifier = Modifier.size(20.dp)
             )
         }
-
-        IconButton(onClick = onNewChat) {
-            Icon(
-                Icons.Default.Add,
-                contentDescription = "New chat",
-                tint = palette.ink,
-                modifier = Modifier.size(22.dp)
-            )
-        }
     }
 }
 
 @Composable
 private fun EmptyChatState(
     loading: Boolean,
-    onSuggestion: (String) -> Unit,
+    onVoiceMode: () -> Unit,
+    onFennRoom: () -> Unit,
+    onNewChat: () -> Unit,
+    onHistory: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = LocalFennPalette.current
     var visible by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { visible = true }
+
+    val actions = listOf(
+        FennQuickAction("Voice chat", Icons.Default.Call, onVoiceMode),
+        FennQuickAction("Fenn Room", FennIcons.Sparkle, onFennRoom),
+        FennQuickAction("New chat", Icons.Default.Add, onNewChat),
+        FennQuickAction("History", FennIcons.Chat, onHistory)
+    )
 
     Box(
         modifier = modifier.fennGlow(centerX = 0.5f, centerY = 0.32f),
@@ -893,33 +867,22 @@ private fun EmptyChatState(
 
             Spacer(Modifier.height(FennSpace.Xxl))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(FennSpace.Md)
-            ) {
-                FennSuggestions.take(2).forEach { suggestion ->
-                    SuggestionCard(
-                        suggestion = suggestion,
-                        enabled = !loading,
-                        onClick = { onSuggestion(suggestion.prompt) },
-                        modifier = Modifier.weight(1f)
-                    )
+            actions.chunked(2).forEachIndexed { index, row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(FennSpace.Md)
+                ) {
+                    row.forEach { action ->
+                        QuickActionCard(
+                            action = action,
+                            enabled = !loading,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
-            }
 
-            Spacer(Modifier.height(FennSpace.Md))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(FennSpace.Md)
-            ) {
-                FennSuggestions.drop(2).forEach { suggestion ->
-                    SuggestionCard(
-                        suggestion = suggestion,
-                        enabled = !loading,
-                        onClick = { onSuggestion(suggestion.prompt) },
-                        modifier = Modifier.weight(1f)
-                    )
+                if (index == 0) {
+                    Spacer(Modifier.height(FennSpace.Md))
                 }
             }
         }
@@ -927,10 +890,9 @@ private fun EmptyChatState(
 }
 
 @Composable
-private fun SuggestionCard(
-    suggestion: FennSuggestion,
+private fun QuickActionCard(
+    action: FennQuickAction,
     enabled: Boolean,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = LocalFennPalette.current
@@ -942,7 +904,7 @@ private fun SuggestionCard(
             .clip(shape)
             .background(palette.surface, shape)
             .border(1.dp, palette.border.copy(alpha = 0.9f), shape)
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(enabled = enabled, onClick = action.onClick)
             .padding(FennSpace.Lg),
         verticalArrangement = Arrangement.spacedBy(FennSpace.Md)
     ) {
@@ -961,7 +923,7 @@ private fun SuggestionCard(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                suggestion.icon,
+                action.icon,
                 contentDescription = null,
                 tint = palette.accent,
                 modifier = Modifier.size(18.dp)
@@ -969,7 +931,7 @@ private fun SuggestionCard(
         }
 
         Text(
-            suggestion.label,
+            action.label,
             color = palette.ink,
             style = FennType.Callout,
             fontWeight = FontWeight.Medium
@@ -988,13 +950,17 @@ private fun Composer(
     loading: Boolean,
     webSearch: Boolean,
     onSetWebSearch: (Boolean) -> Unit,
-    onSend: (String) -> Unit,
-    onVoiceMode: () -> Unit,
-    onNewChat: () -> Unit
+    onSend: (String, Uri?) -> Unit,
+    thinkingMode: FennThinkingMode,
+    onThinkingModeChange: (FennThinkingMode) -> Unit,
+    onVoiceMode: () -> Unit
 ) {
     val palette = LocalFennPalette.current
-    val canSend = input.isNotBlank() && !loading
-    var attachMenu by remember { mutableStateOf(false) }
+    var selectedImage by remember { mutableStateOf<Uri?>(null) }
+    val canSend = (input.isNotBlank() || selectedImage != null) && !loading
+    val photoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri -> if (uri != null) selectedImage = uri }
 
     Column(
         modifier = Modifier
@@ -1031,6 +997,40 @@ private fun Composer(
                     bottom = FennSpace.Sm
                 )
         ) {
+            if (selectedImage != null) {
+                Row(
+                    modifier = Modifier
+                        .padding(end = FennSpace.Md, bottom = FennSpace.Sm)
+                        .background(palette.surfaceHigh, RoundedCornerShape(FennRadius.Pill))
+                        .padding(start = FennSpace.Md, end = FennSpace.Xs, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Default.Check,
+                        contentDescription = null,
+                        tint = palette.accent,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(Modifier.width(FennSpace.Sm))
+                    Text("Photo attached", color = palette.ink, style = FennType.Caption)
+                    Spacer(Modifier.weight(1f))
+                    Box(
+                        modifier = Modifier
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .clickable { selectedImage = null },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = "Remove photo",
+                            tint = palette.muted,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
+            }
+
             BasicTextField(
                 value = input,
                 onValueChange = onInputChange,
@@ -1061,41 +1061,17 @@ private fun Composer(
             Spacer(Modifier.height(FennSpace.Sm))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box {
-                    QuietIconButton(
-                        icon = Icons.Default.Add,
-                        description = "Add attachment or start a new chat",
-                        onClick = { attachMenu = true }
-                    )
-
-                    DropdownMenu(
-                        expanded = attachMenu,
-                        onDismissRequest = { attachMenu = false },
-                        containerColor = palette.surfaceHigh,
-                        shape = RoundedCornerShape(FennRadius.Md)
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("New chat", style = FennType.Callout, color = palette.ink) },
-                            leadingIcon = {
-                                Icon(Icons.Default.Add, contentDescription = null, tint = palette.muted)
-                            },
-                            onClick = {
-                                attachMenu = false
-                                onNewChat()
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Voice mode", style = FennType.Callout, color = palette.ink) },
-                            leadingIcon = {
-                                Icon(FennIcons.Sparkle, contentDescription = null, tint = palette.muted)
-                            },
-                            onClick = {
-                                attachMenu = false
-                                onVoiceMode()
-                            }
+                QuietIconButton(
+                    icon = Icons.Default.Add,
+                    description = "Attach photo",
+                    onClick = {
+                        photoPicker.launch(
+                            PickVisualMediaRequest(
+                                ActivityResultContracts.PickVisualMedia.ImageOnly
+                            )
                         )
                     }
-                }
+                )
 
                 QuietIconButton(
                     icon = null,
@@ -1107,7 +1083,11 @@ private fun Composer(
 
                 Spacer(Modifier.weight(1f))
 
-                ModelPill("Medium")
+                ThinkingPill(
+                    mode = thinkingMode,
+                    enabled = !loading,
+                    onSelect = onThinkingModeChange
+                )
 
                 Spacer(Modifier.width(FennSpace.Sm))
 
@@ -1115,7 +1095,8 @@ private fun Composer(
                     enabled = canSend,
                     onClick = {
                         if (canSend) {
-                            onSend(input.trim())
+                            onSend(input.trim(), selectedImage)
+                            selectedImage = null
                         }
                     }
                 )
@@ -1228,28 +1209,85 @@ private fun QuietIconButton(
 }
 
 @Composable
-private fun ModelPill(label: String) {
+private fun ThinkingPill(
+    mode: FennThinkingMode,
+    enabled: Boolean,
+    onSelect: (FennThinkingMode) -> Unit
+) {
     val palette = LocalFennPalette.current
+    var expanded by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(FennRadius.Pill)
 
-    Row(
-        modifier = Modifier
-            .background(palette.surfaceHigh.copy(alpha = 0.7f), RoundedCornerShape(FennRadius.Pill))
-            .border(1.dp, palette.border.copy(alpha = 0.8f), RoundedCornerShape(FennRadius.Pill))
-            .padding(horizontal = FennSpace.Md, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Box(
-            Modifier
-                .size(5.dp)
-                .background(palette.accentAlt, CircleShape)
-        )
-        Text(
-            label,
-            color = palette.muted,
-            style = FennType.Caption,
-            fontWeight = FontWeight.Medium
-        )
+    Box {
+        Row(
+            modifier = Modifier
+                .clip(shape)
+                .background(palette.surfaceHigh.copy(alpha = 0.7f), shape)
+                .border(1.dp, palette.border.copy(alpha = 0.8f), shape)
+                .clickable(enabled = enabled) { expanded = true }
+                .padding(horizontal = FennSpace.Md, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(
+                Modifier
+                    .size(5.dp)
+                    .background(palette.accentAlt, CircleShape)
+            )
+            Text(
+                mode.label,
+                color = palette.muted,
+                style = FennType.Caption,
+                fontWeight = FontWeight.Medium
+            )
+            Icon(
+                Icons.Default.KeyboardArrowDown,
+                contentDescription = "Change thinking mode",
+                tint = palette.muted,
+                modifier = Modifier.size(14.dp)
+            )
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = palette.surfaceHigh,
+            shape = RoundedCornerShape(FennRadius.Md)
+        ) {
+            FennThinkingMode.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(
+                                option.label,
+                                color = palette.ink,
+                                style = FennType.Callout,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                option.description,
+                                color = palette.muted,
+                                style = FennType.Caption
+                            )
+                        }
+                    },
+                    trailingIcon = {
+                        if (option == mode) {
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = null,
+                                tint = palette.accent,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    },
+                    onClick = {
+                        onSelect(option)
+                        expanded = false
+                    }
+                )
+            }
+        }
     }
 }
 
