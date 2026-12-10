@@ -21,43 +21,36 @@ import androidx.compose.ui.unit.dp
 
 object LucidColors {
     val Background = Color(0xFF000000)
-    val Surface = Color(0xFF15181E)
-    val SurfaceHigh = Color(0xFF202B3A)
-    val Border = Color(0xFF292F38)
-    val Ink = Color(0xFFE8EDF5)
-    val Muted = Color(0xFF8294A8)
-    val Ember = Color(0xFF526B8B)
-    val Amber = Color(0xFF526B8B)
-    val OnAccent = Color(0xFFFFFFFF)
+    val Surface = Color(0xFF171513)
+    val SurfaceHigh = Color(0xFF29211B)
+    val Border = Color(0xFF352A23)
+    val Ink = Color(0xFFF3EFEA)
+    val Muted = Color(0xFFA69A8E)
+    val Ember = Color(0xFFFF7A2F)
+    val Amber = Color(0xFFFF7A2F)
+    val OnAccent = Color(0xFF17100B)
     val Danger = Color(0xFFE57373)
-    val Highlight = Color(0xFF91B1D9)
-    val Subtle = Color(0xFF65778D)
-    val SurfaceElevated = Color(0xFF111923)
+    val Highlight = Color(0xFFFF9A57)
+    val Subtle = Color(0xFF8C7768)
+    val SurfaceElevated = Color(0xFF100D0B)
 }
 
-/** LUCID's continuous impossible-loop mark, drawn on a transparent canvas. */
+/** Fenn's continuous impossible-loop mark, drawn on a transparent canvas. */
 @Composable
 fun LucidLogo(logoSize: Dp, fontSize: TextUnit, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.size(logoSize)) {
         val w = size.width
         val h = size.height
         if (w <= 0f || h <= 0f) return@Canvas
-        val loop = Path().apply {
-            moveTo(w * .51f, h * .09f)
-            cubicTo(w * .73f, h * .09f, w * .90f, h * .25f, w * .90f, h * .45f)
-            cubicTo(w * .90f, h * .61f, w * .77f, h * .72f, w * .62f, h * .80f)
-            lineTo(w * .40f, h * .92f)
-            cubicTo(w * .22f, h * 1.01f, w * .08f, h * .87f, w * .08f, h * .69f)
-            cubicTo(w * .08f, h * .55f, w * .18f, h * .47f, w * .32f, h * .39f)
-            lineTo(w * .64f, h * .20f)
-            cubicTo(w * .72f, h * .15f, w * .72f, h * .10f, w * .64f, h * .08f)
+        val mark = Path().apply {
+            moveTo(w * .57f, h * .12f)
+            cubicTo(w * .39f, h * .12f, w * .34f, h * .24f, w * .34f, h * .40f)
+            lineTo(w * .34f, h * .88f)
+            moveTo(w * .20f, h * .47f)
+            lineTo(w * .72f, h * .47f)
         }
-        val stroke = w * .155f
-        drawPath(loop, Color(0xFF263B56), style = Stroke(stroke * 1.28f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        drawPath(loop, Brush.linearGradient(listOf(Color(0xFFC5D7EC), Color(0xFF819FC3), Color(0xFF405D82))), style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        val crossing = Path().apply { moveTo(w * .32f, h * .39f); lineTo(w * .64f, h * .20f) }
-        drawPath(crossing, Color(0xFFD0DDED), style = Stroke(stroke * .94f, cap = StrokeCap.Round))
-        drawPath(crossing, Color.White.copy(alpha = .22f), style = Stroke(stroke * .13f, cap = StrokeCap.Round))
+        drawPath(mark, Color(0xFFF3EFEA), style = Stroke(w * .13f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawCircle(Color(0xFFFF7A2F), radius = w * .075f, center = Offset(w * .72f, h * .20f))
     }
 }
 
