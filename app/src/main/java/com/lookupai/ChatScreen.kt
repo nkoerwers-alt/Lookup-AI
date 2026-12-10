@@ -342,7 +342,7 @@ private fun SignInScreen(
                 .widthIn(max = 420.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            FennLogo(logoSize = 64.dp, fontSize = 40.sp)
+            FennLogo(logoSize = 64.dp)
 
             Spacer(Modifier.height(FennSpace.Xl))
 
@@ -795,7 +795,7 @@ private fun ChatTopBar(
         }
 
         Spacer(Modifier.width(FennSpace.Xs))
-        FennLogo(logoSize = 34.dp, fontSize = 22.sp)
+        FennLogo(logoSize = 32.dp)
         Spacer(Modifier.weight(1f))
 
         IconButton(onClick = onFennRoom) {

@@ -131,7 +131,7 @@ fun MessageBubble(message: ChatMessage) {
         horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.Top
     ) {
-        FennLogo(logoSize = 28.dp, fontSize = 18.sp)
+        FennLogo(logoSize = 28.dp)
 
         Spacer(Modifier.width(FennSpace.Md))
 

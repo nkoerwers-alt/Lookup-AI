@@ -20,8 +20,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
@@ -315,30 +317,53 @@ fun FennTheme(
     }
 }
 
+/** Fixed brand colors, so the mark looks the same in the dark and the light theme. */
+val FennBrandCream = Color(0xFFF6F1EA)
+val FennBrandInk = Color(0xFF14100D)
+val FennBrandOrange = Color(0xFFFF8A4C)
+
 /**
- * The Fenn logo: a rounded square with "f" and an accent dot.
+ * The Fenn logo mark: a cream rounded square with a bold "f" and an orange dot.
+ * The shape is drawn in code, so it is the same on every phone and does not
+ * depend on the font of the device.
  */
 @Composable
 fun FennLogo(
     logoSize: Dp,
-    fontSize: TextUnit,
     modifier: Modifier = Modifier
 ) {
-    val palette = LocalFennPalette.current
-    Box(
-        modifier = modifier
-            .size(logoSize)
-            .background(palette.ink, RoundedCornerShape(logoSize * 0.3f)),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = buildAnnotatedString {
-                withStyle(SpanStyle(color = palette.background)) { append("f") }
-                withStyle(SpanStyle(color = palette.accent)) { append(".") }
-            },
-            fontSize = fontSize,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.SansSerif
+    Canvas(modifier = modifier.size(logoSize)) {
+        val s = size.width
+        val stroke = s * 0.135f
+
+        drawRoundRect(
+            color = FennBrandCream,
+            cornerRadius = CornerRadius(s * 0.30f, s * 0.30f)
+        )
+
+        val stem = Path().apply {
+            moveTo(s * 0.400f, s * 0.745f)
+            lineTo(s * 0.400f, s * 0.370f)
+            cubicTo(s * 0.400f, s * 0.255f, s * 0.455f, s * 0.230f, s * 0.552f, s * 0.230f)
+        }
+        drawPath(
+            path = stem,
+            color = FennBrandInk,
+            style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+
+        drawLine(
+            color = FennBrandInk,
+            start = Offset(s * 0.210f, s * 0.460f),
+            end = Offset(s * 0.560f, s * 0.460f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round
+        )
+
+        drawCircle(
+            color = FennBrandOrange,
+            radius = s * 0.061f,
+            center = Offset(s * 0.625f, s * 0.740f)
         )
     }
 }
