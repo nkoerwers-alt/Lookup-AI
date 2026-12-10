@@ -118,7 +118,7 @@ fun LucidProjectsScreen(context: Context, onBack: () -> Unit) {
                 Text("${projects.size} projects", color = LucidColors.Ink, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
             }
             Button(onClick = { editing = LucidProject(UUID.randomUUID().toString(), "", "") },
-                colors = ButtonDefaults.buttonColors(containerColor = LucidColors.Highlight, contentColor = Color(0xFF080B10)),
+                colors = ButtonDefaults.buttonColors(containerColor = LucidColors.Highlight, contentColor = Color(0xFF17100B)),
                 shape = RoundedCornerShape(13.dp)) {
                 Icon(Icons.Default.Add, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(6.dp)); Text("New project")
             }
@@ -129,7 +129,7 @@ fun LucidProjectsScreen(context: Context, onBack: () -> Unit) {
             LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
                 items(projects, key = { it.id }) { project ->
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(19.dp))
-                        .background(Brush.linearGradient(listOf(Color(0xFF192638), LucidColors.Surface, Color(0xFF111820))))
+                        .background(Brush.linearGradient(listOf(Color(0xFF24150F), LucidColors.Surface, Color(0xFF17100C))))
                         .border(1.dp, LucidColors.Border.copy(alpha = .8f), RoundedCornerShape(19.dp))
                         .clickable { editing = project }.padding(17.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -231,7 +231,7 @@ fun LucidSavedScreen(
         } else LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             items(saved, key = { it.id }) { item ->
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                    .background(Brush.linearGradient(listOf(Color(0xFF192638), LucidColors.Surface)))
+                    .background(Brush.linearGradient(listOf(Color(0xFF24150F), LucidColors.Surface)))
                     .border(1.dp, LucidColors.Border, RoundedCornerShape(16.dp)).padding(start = 15.dp, end = 7.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text("◇", color = LucidColors.Highlight, fontSize = 21.sp)
@@ -282,10 +282,10 @@ fun Modifier.lucidAmbientGradient(): Modifier = this
             start = Offset.Zero,
             end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
             colorStops = arrayOf(
-                0.0f to Color(0xFF101D2D),
-                0.22f to Color(0xFF0B1420),
-                0.48f to Color(0xFF070C13),
-                0.76f to Color(0xFF030609),
+                0.0f to Color(0xFF21140E),
+                0.22f to Color(0xFF170F0B),
+                0.48f to Color(0xFF0D0907),
+                0.76f to Color(0xFF050403),
                 1.0f to Color(0xFF000000)
             )
         )
@@ -294,14 +294,14 @@ fun Modifier.lucidAmbientGradient(): Modifier = this
         val radius = maxOf(size.width, size.height) * 0.92f
         drawRect(
             Brush.radialGradient(
-                colors = listOf(Color(0xFF29486D).copy(alpha = 0.24f), Color.Transparent),
+                colors = listOf(Color(0xFF8D421C).copy(alpha = 0.24f), Color.Transparent),
                 center = Offset(size.width * 0.84f, size.height * 0.10f),
                 radius = radius
             )
         )
         drawRect(
             Brush.radialGradient(
-                colors = listOf(Color(0xFF182A40).copy(alpha = 0.16f), Color.Transparent),
+                colors = listOf(Color(0xFF6D351B).copy(alpha = 0.16f), Color.Transparent),
                 center = Offset(size.width * 0.05f, size.height * 0.72f),
                 radius = radius * 0.72f
             )
