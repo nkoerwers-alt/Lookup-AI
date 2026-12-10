@@ -129,7 +129,7 @@ fun MessageBubble(message: ChatMessage) {
                 )
         ) {
             if (!message.isUser) {
-                Text("Fenn", color = LucidColors.Highlight, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.15.sp)
+                Text("fenn", color = LucidColors.Highlight, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.15.sp)
                 Spacer(Modifier.height(7.dp))
             }
             if (message.text.isNotBlank()) {
