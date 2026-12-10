@@ -1,11 +1,16 @@
 package com.lookupai
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.CornerRadius
@@ -18,6 +23,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.font.FontWeight
 
 object LucidColors {
     val Background = Color(0xFF000000)
@@ -35,22 +42,31 @@ object LucidColors {
     val SurfaceElevated = Color(0xFF100D0B)
 }
 
-/** Fenn's lowercase f mark with its orange dot, drawn on a transparent canvas. */
+/** Fenn's official app mark: black lowercase f and orange dot on an off-white rounded square. */
 @Composable
 fun LucidLogo(logoSize: Dp, fontSize: TextUnit, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(logoSize)) {
-        val w = size.width
-        val h = size.height
-        if (w <= 0f || h <= 0f) return@Canvas
-        val mark = Path().apply {
-            moveTo(w * .57f, h * .12f)
-            cubicTo(w * .39f, h * .12f, w * .34f, h * .24f, w * .34f, h * .40f)
-            lineTo(w * .34f, h * .88f)
-            moveTo(w * .20f, h * .47f)
-            lineTo(w * .72f, h * .47f)
-        }
-        drawPath(mark, Color(0xFFF3EFEA), style = Stroke(w * .13f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        drawCircle(Color(0xFFFF7A2F), radius = w * .075f, center = Offset(w * .72f, h * .20f))
+    Box(
+        modifier = modifier.size(logoSize)
+            .clip(RoundedCornerShape(logoSize * 0.24f))
+            .background(LucidColors.Ink),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "f",
+            color = LucidColors.Background,
+            fontSize = fontSize,
+            fontWeight = FontWeight.Black,
+            lineHeight = fontSize,
+            modifier = Modifier.offset(y = -(logoSize * 0.035f))
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .offset(x = -(logoSize * 0.20f), y = -(logoSize * 0.19f))
+                .size(logoSize * 0.15f)
+                .clip(RoundedCornerShape(50))
+                .background(LucidColors.Ember)
+        )
     }
 }
 
