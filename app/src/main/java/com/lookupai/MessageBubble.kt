@@ -1,7 +1,7 @@
-
 package com.lookupai
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -17,8 +17,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,7 +70,7 @@ private fun formatInline(text: String): AnnotatedString {
 
             when {
                 bold.isNotEmpty() -> withStyle(
-                    SpanStyle(fontWeight = FontWeight.Bold)
+                    SpanStyle(fontWeight = FontWeight.SemiBold)
                 ) { append(bold) }
 
                 italic.isNotEmpty() -> withStyle(
@@ -89,61 +89,66 @@ private fun formatInline(text: String): AnnotatedString {
 
 @Composable
 fun MessageBubble(message: ChatMessage) {
-    val userColor = Color(0xFFFF9C43)
-    val aiColor = Color(0xFF000000)
-    val textColor = Color(0xFFF4F2FA)
-    val amberColor = Color(0xFFFFBF7A)
+    val palette = LocalFennPalette.current
+
+    if (message.isUser) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 300.dp)
+                    .background(
+                        palette.surfaceHigh,
+                        RoundedCornerShape(
+                            topStart = FennRadius.Lg,
+                            topEnd = FennRadius.Lg,
+                            bottomStart = FennRadius.Lg,
+                            bottomEnd = FennSpace.Xs
+                        )
+                    )
+                    .border(
+                        1.dp,
+                        palette.border,
+                        RoundedCornerShape(
+                            topStart = FennRadius.Lg,
+                            topEnd = FennRadius.Lg,
+                            bottomStart = FennRadius.Lg,
+                            bottomEnd = FennSpace.Xs
+                        )
+                    )
+                    .padding(horizontal = FennSpace.Lg, vertical = FennSpace.Md)
+            ) {
+                FormattedText(message.text, palette.ink)
+            }
+        }
+        return
+    }
 
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = if (message.isUser) Arrangement.End else Arrangement.Start,
+        horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.Top
     ) {
-        if (!message.isUser) {
-            Box(
-                modifier = Modifier
-                    .padding(end = 8.dp)
-                    .size(32.dp)
-                    .background(amberColor, RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "F",
-                    color = Color(0xFF1A0E05),
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
+        FennLogo(logoSize = 28.dp, fontSize = 18.sp)
 
-        Column(
-            modifier = Modifier
-                .widthIn(max = 290.dp)
-                .background(
-                    color = if (message.isUser) userColor else aiColor,
-                    shape = RoundedCornerShape(
-                        topStart = 18.dp,
-                        topEnd = 18.dp,
-                        bottomStart = if (message.isUser) 18.dp else 5.dp,
-                        bottomEnd = if (message.isUser) 5.dp else 18.dp
-                    )
-                )
-                .padding(horizontal = 15.dp, vertical = 12.dp)
-        ) {
-            if (!message.isUser) {
-                Text(
-                    "Fenn AI",
-                    color = amberColor,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(5.dp))
-            }
+        Spacer(Modifier.width(FennSpace.Md))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                "Fenn",
+                color = palette.muted,
+                style = FennType.Eyebrow
+            )
+
+            Spacer(Modifier.height(FennSpace.Sm))
 
             splitMessage(message.text).forEach { part ->
                 if (part.isCode) {
                     CodeBlockView(part.content, part.language)
                 } else {
-                    FormattedText(part.content, textColor)
+                    FormattedText(part.content, palette.ink)
                 }
             }
         }
@@ -154,7 +159,7 @@ fun MessageBubble(message: ChatMessage) {
 private fun FormattedText(text: String, color: Color) {
     val lines = text.lines()
 
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(FennSpace.Xs)) {
         lines.forEach { line ->
             val heading = Regex("""^(#{1,3})\s+(.+)$""").find(line)
             val bullet = Regex("""^\s*[-*+]\s+(.+)$""").find(line)
@@ -171,23 +176,24 @@ private fun FormattedText(text: String, color: Color) {
                             2 -> 21.sp
                             else -> 18.sp
                         },
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 29.sp
+                        fontWeight = FontWeight.SemiBold,
+                        lineHeight = 29.sp,
+                        letterSpacing = (-0.2).sp
                     )
                 }
 
                 bullet != null -> {
                     Row(verticalAlignment = Alignment.Top) {
                         Text(
-                            "•  ",
-                            color = Color(0xFFFFBF7A),
-                            fontSize = 15.sp
+                            "•",
+                            color = LocalFennPalette.current.accent,
+                            style = FennType.Body
                         )
+                        Spacer(Modifier.width(FennSpace.Sm))
                         Text(
                             formatInline(bullet.groupValues[1]),
                             color = color,
-                            fontSize = 15.sp,
-                            lineHeight = 22.sp
+                            style = FennType.Body
                         )
                     }
                 }
@@ -196,18 +202,16 @@ private fun FormattedText(text: String, color: Color) {
                     Text(
                         formatInline(line.trim()),
                         color = color,
-                        fontSize = 15.sp,
-                        lineHeight = 22.sp
+                        style = FennType.Body
                     )
                 }
 
-                line.isBlank() -> Spacer(Modifier.height(5.dp))
+                line.isBlank() -> Spacer(Modifier.height(FennSpace.Xs))
 
                 else -> Text(
                     formatInline(line),
                     color = color,
-                    fontSize = 15.sp,
-                    lineHeight = 22.sp
+                    style = FennType.Body
                 )
             }
         }
@@ -216,15 +220,17 @@ private fun FormattedText(text: String, color: Color) {
 
 @Composable
 private fun CodeBlockView(code: String, language: String) {
+    val palette = LocalFennPalette.current
     val clipboard = LocalClipboardManager.current
     var copied by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 7.dp)
-            .background(Color(0xFF0D0D13), RoundedCornerShape(12.dp))
-            .padding(10.dp)
+            .padding(vertical = FennSpace.Sm)
+            .background(palette.background, RoundedCornerShape(FennRadius.Md))
+            .border(1.dp, palette.border, RoundedCornerShape(FennRadius.Md))
+            .padding(FennSpace.Md)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -233,26 +239,27 @@ private fun CodeBlockView(code: String, language: String) {
         ) {
             Text(
                 language.uppercase(),
-                color = Color(0xFFFFBF7A),
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold
+                color = palette.muted,
+                style = FennType.Caption,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.8.sp
             )
 
             Text(
-                if (copied) "Copied!" else "Copy code",
-                color = Color(0xFFFFBF7A),
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                if (copied) "Copied" else "Copy",
+                color = palette.accent,
+                style = FennType.Caption,
+                fontWeight = FontWeight.Medium,
                 modifier = Modifier
                     .clickable {
                         clipboard.setText(AnnotatedString(code))
                         copied = true
                     }
-                    .padding(4.dp)
+                    .padding(FennSpace.Xs)
             )
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(FennSpace.Sm))
 
         Box(
             modifier = Modifier
@@ -261,9 +268,8 @@ private fun CodeBlockView(code: String, language: String) {
         ) {
             Text(
                 code,
-                color = Color(0xFFE5E1F0),
-                fontSize = 12.sp,
-                lineHeight = 19.sp,
+                color = palette.ink,
+                style = FennType.Mono,
                 fontFamily = FontFamily.Monospace
             )
         }

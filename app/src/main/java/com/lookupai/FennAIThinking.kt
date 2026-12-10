@@ -23,9 +23,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val ThinkingInk = Color(0xFFF3EFEA)
-private val ThinkingEmber = Color(0xFFFF7A2F)
-
 // When each step of the dot's journey happens (0 = start, 1 = end of loop).
 private val KeyTimes = floatArrayOf(0f, 0.28f, 0.42f, 0.62f, 0.68f, 0.74f, 0.95f, 1f)
 
@@ -46,6 +43,7 @@ fun FennAIThinking(
     name: String = "FennAI",
     message: String = " is thinking…"
 ) {
+    val palette = LocalFennPalette.current
     val density = LocalDensity.current
     val fontSize = (cubeSize.value * 1.1f).sp
     val fontPx = with(density) { fontSize.toPx() }
@@ -78,7 +76,7 @@ fun FennAIThinking(
                 end = rightPad,
                 bottom = bottomPad
             ),
-            color = ThinkingInk,
+            color = palette.ink,
             fontSize = fontSize,
             fontWeight = FontWeight.Bold,
             onTextLayout = { layout ->
@@ -144,7 +142,7 @@ fun FennAIThinking(
             }
 
             drawCircle(
-                color = ThinkingEmber.copy(alpha = alpha),
+                color = palette.accent.copy(alpha = alpha),
                 radius = fontPx * 0.10f,
                 center = Offset(x, y)
             )
