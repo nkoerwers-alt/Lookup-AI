@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
                                 CrashDiagnostics.clear(applicationContext)
                                 crashReport = null
                             },
-                            title = { Text("LUCID crash report") },
+                            title = { Text("Fenn crash report") },
                             text = {
                                 Text(crashReport.orEmpty(), maxLines = 12, overflow = TextOverflow.Ellipsis)
                             },
