@@ -12,7 +12,7 @@
 
     <application
         android:allowBackup="true"
-        android:label="LUCID"
+        android:label="Fenn AI"
         android:icon="@drawable/lucid_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.LookupAI">
