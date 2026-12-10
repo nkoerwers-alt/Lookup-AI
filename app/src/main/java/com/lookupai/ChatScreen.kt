@@ -240,7 +240,7 @@ fun ChatScreen(
                 Spacer(Modifier.height(27.dp))
 
                 Text(
-                    "lucid",
+                    "fenn",
                     color = LucidColors.Ink,
                     fontSize = 46.sp,
                     fontWeight = FontWeight.Bold,
@@ -803,7 +803,7 @@ fun ChatScreen(
                 .lucidAmbientGradient()
                 .padding(horizontal = if (wideLayout) 42.dp else 20.dp)
         ) {
-            // Lucid workspace header
+            // Fenn workspace header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -948,7 +948,7 @@ fun ChatScreen(
                             Box {
                                 if (input.isEmpty()) {
                                     Text(
-                                        "Ask Lucid anything...",
+                                        "Ask Fenn anything...",
                                         color = LucidColors.Muted,
                                         fontSize = 14.sp
                                     )
