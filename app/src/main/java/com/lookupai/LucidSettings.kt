@@ -36,7 +36,7 @@ fun LucidSettingsScreen(
         Column(Modifier.padding(horizontal = 18.dp)) {
             LucidPageHeader(
                 title = "Settings",
-                subtitle = "Make LUCID work the way you do.",
+                subtitle = "Make Fenn work the way you do.",
                 onBack = onBack
             )
         }
@@ -50,7 +50,7 @@ fun LucidSettingsScreen(
                     Modifier.fillMaxWidth().background(LucidColors.Surface, RoundedCornerShape(17.dp)).padding(15.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(Modifier.size(43.dp).background(Color(0xFF263A55), CircleShape), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(43.dp).background(Color(0xFF4A291A), CircleShape), contentAlignment = Alignment.Center) {
                         Text((account?.name?.firstOrNull() ?: 'U').uppercase(), color = LucidColors.Ink, fontWeight = FontWeight.SemiBold)
                     }
                     Spacer(Modifier.width(12.dp))
@@ -62,21 +62,21 @@ fun LucidSettingsScreen(
             }
             item {
                 SettingsSection("GENERAL") {
-                    SettingsRow("Appearance", "LUCID's dark interface and muted blue palette", "Dark")
+                    SettingsRow("Appearance", "Fenn's dark interface and warm orange accents", "Dark")
                     SettingsDivider()
                     SettingsRow("Language", "Uses your Android system language", "System")
                 }
             }
             item {
                 SettingsSection("PERSONALIZATION") {
-                    SettingsSwitch("Memory", "Allow LUCID to save useful details for future chats", memoryEnabled) {
+                    SettingsSwitch("Memory", "Allow Fenn to save useful details for future chats", memoryEnabled) {
                         memoryEnabled = it
                         AIClient.setMemoryEnabled(it)
                     }
                     SettingsDivider()
                     SettingsRow(
                         "Custom instructions",
-                        if (customInstructions.isBlank()) "Set preferences for how LUCID responds" else "Your response preferences are saved",
+                        if (customInstructions.isBlank()) "Set preferences for how Fenn responds" else "Your response preferences are saved",
                         onClick = { instructionsDraft = customInstructions; editingInstructions = true }
                     )
                 }
@@ -84,7 +84,7 @@ fun LucidSettingsScreen(
             item {
                 SettingsSection("AI & CHAT") {
                     Text("Default thinking mode", color = LucidColors.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Choose how much reasoning LUCID uses by default.", color = LucidColors.Muted, fontSize = 11.sp)
+                    Text("Choose how much reasoning Fenn uses by default.", color = LucidColors.Muted, fontSize = 11.sp)
                     Spacer(Modifier.height(5.dp))
                     LucidThinkingMode.entries.forEach { mode ->
                         Row(Modifier.fillMaxWidth().clickable { viewModel.setThinkingMode(mode) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -114,7 +114,7 @@ fun LucidSettingsScreen(
                         onClick = { confirmDeleteMemories = true }
                     )
                     SettingsDivider()
-                    SettingsRow("Sign out", "Sign out of this LUCID session", danger = true, onClick = onSignOut)
+                    SettingsRow("Sign out", "Sign out of this Fenn session", danger = true, onClick = onSignOut)
                 }
             }
             item {
@@ -123,7 +123,7 @@ fun LucidSettingsScreen(
                         LucidLogo(31.dp, 18.sp)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("LUCID", color = LucidColors.Ink, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
+                            Text("Fenn", color = LucidColors.Ink, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
                             Text("Intelligence without limits.", color = LucidColors.Muted, fontSize = 11.sp)
                         }
                     }
@@ -131,12 +131,12 @@ fun LucidSettingsScreen(
                     SettingsRow("AI infrastructure", "Powered by NVIDIA API")
                     SettingsRow("Developer", "Developed by Vibe")
                     SettingsDivider()
-                    SettingsRow("Terms of Service", "Read the terms for using LUCID", onClick = { legalDocument = "terms" })
-                    SettingsRow("Privacy Policy", "How LUCID handles account and chat data", onClick = { legalDocument = "privacy" })
+                    SettingsRow("Terms of Service", "Read the terms for using Fenn", onClick = { legalDocument = "terms" })
+                    SettingsRow("Privacy Policy", "How Fenn handles account and chat data", onClick = { legalDocument = "privacy" })
                 }
             }
             item {
-                Text("LUCID  •  Intelligence without limits.", Modifier.fillMaxWidth().padding(top = 4.dp), color = LucidColors.Muted.copy(alpha = .65f), fontSize = 10.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("Fenn  •  Intelligence without limits.", Modifier.fillMaxWidth().padding(top = 4.dp), color = LucidColors.Muted.copy(alpha = .65f), fontSize = 10.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
     }
@@ -148,7 +148,7 @@ fun LucidSettingsScreen(
             title = { Text("Custom instructions", color = LucidColors.Ink) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text("Tell LUCID how you prefer responses. Maximum 2,000 characters.", color = LucidColors.Muted, fontSize = 12.sp)
+                    Text("Tell Fenn how you prefer responses. Maximum 2,000 characters.", color = LucidColors.Muted, fontSize = 12.sp)
                     OutlinedTextField(
                         value = instructionsDraft,
                         onValueChange = { instructionsDraft = it.take(2000) },
@@ -186,8 +186,8 @@ fun LucidSettingsScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        if (isTerms) "By using LUCID, you agree to use the service lawfully and respectfully. AI responses can be inaccurate, incomplete or outdated. You are responsible for checking important information before relying on it. Do not use LUCID to violate others' rights or applicable laws. Features may change or become unavailable. Access may be limited or suspended to protect the service or its users. These terms should be reviewed and completed with the operator's legal identity and contact details before public release."
-                        else "LUCID processes the messages and content you submit to generate AI responses. If you sign in with Google, account and conversation data may be stored to provide chat history and memory features. Guest conversations are handled according to the guest-session design. Do not submit passwords, API keys or other highly sensitive information. Service providers may process request data to deliver inference and other enabled features. You can manage available memories and account data in the app. A complete public privacy notice must identify the operator, legal basis, retention periods, user rights and contact details before release.",
+                        if (isTerms) "By using Fenn, you agree to use the service lawfully and respectfully. AI responses can be inaccurate, incomplete or outdated. You are responsible for checking important information before relying on it. Do not use Fenn to violate others' rights or applicable laws. Features may change or become unavailable. Access may be limited or suspended to protect the service or its users. These terms should be reviewed and completed with the operator's legal identity and contact details before public release."
+                        else "Fenn processes the messages and content you submit to generate AI responses. If you sign in with Google, account and conversation data may be stored to provide chat history and memory features. Guest conversations are handled according to the guest-session design. Do not submit passwords, API keys or other highly sensitive information. Service providers may process request data to deliver inference and other enabled features. You can manage available memories and account data in the app. A complete public privacy notice must identify the operator, legal basis, retention periods, user rights and contact details before release.",
                         color = LucidColors.Muted,
                         fontSize = 12.sp,
                         lineHeight = 18.sp
@@ -203,7 +203,7 @@ fun LucidSettingsScreen(
             onDismissRequest = { confirmDeleteMemories = false },
             containerColor = LucidColors.Surface,
             title = { Text("Delete saved memories?", color = LucidColors.Ink) },
-            text = { Text("This permanently deletes the memories saved to your LUCID account.", color = LucidColors.Muted) },
+            text = { Text("This permanently deletes the memories saved to your Fenn account.", color = LucidColors.Muted) },
             confirmButton = {
                 TextButton(onClick = { viewModel.deleteMemories(); confirmDeleteMemories = false }) {
                     Text("Delete", color = LucidColors.Danger)
