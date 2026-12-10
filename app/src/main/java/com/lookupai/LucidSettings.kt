@@ -123,7 +123,7 @@ fun LucidSettingsScreen(
                         LucidLogo(31.dp, 18.sp)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("Fenn", color = LucidColors.Ink, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
+                            Text("fenn", color = LucidColors.Ink, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
                             Text("Intelligence without limits.", color = LucidColors.Muted, fontSize = 11.sp)
                         }
                     }
@@ -136,7 +136,7 @@ fun LucidSettingsScreen(
                 }
             }
             item {
-                Text("Fenn  •  Intelligence without limits.", Modifier.fillMaxWidth().padding(top = 4.dp), color = LucidColors.Muted.copy(alpha = .65f), fontSize = 10.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("fenn  •  Intelligence without limits.", Modifier.fillMaxWidth().padding(top = 4.dp), color = LucidColors.Muted.copy(alpha = .65f), fontSize = 10.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
     }
