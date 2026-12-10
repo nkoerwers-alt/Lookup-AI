@@ -1,0 +1,33 @@
+name: Apply Fenn logo patch
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    name: Apply patch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply and push
+        env:
+          PATCH: 'H4sICDzKGmsCA2Zlbm4zLnBhdGNoAJVUTW+jMBC98yt8hCWAIRi2h0rVIq20UqWu0ko9O2ASN2AjA+l+qP99bUgCmKTZ+ABj+834zfiNM5rnwHE2tAHYw1Xl1SL1SkyZ94b32Et56RWc79oKU+87YexlS0ri7hqwvgVtUJaRX8CPfOivY9cNCY6C9A74EEZhaDiOc9vphm3bNzJ4eADOchku/BjYh79cylsGFOyRb7hpAAv8NYAaCWZ7XJslz2hOiQD34Gi6Nf1DzELin6VhnTzU2OMC1BKrIO47zZqt4Uz2GsF3RAHAFwBdf4lyw/4MgGBugCF+JvD7ircsW5G0MYd1NVJecMVTZfNNYJYlguByMRDoQYIRscIZbRXPZDQ1+yOXMF+Ak2kN9P7PPUDo5K9sayBpjTPpkyWljPITN1vTcuVdFr9lMSd8S74nL/wQO4QDtzhUsSfYgrLz2GUMdWzarml6FjxOIBwnMyoMQsFkXavSZdLBDHuZNJpX/xPSgx2GI9LB14F0ACfro5v5mCqsu5CpuCq5pFQpb2zRdxKSHRTJTur/806ahnyUaV7T6w+209RaN1g0EvKU5zVpjgrzR7lGskiaE2GZ7oKimYt99Rz/biSEeO507pxw5gKm56juflXvQldMNdMgKa7k1nO3leDK7br9Qg+pwiZUpMXV0j7Jz4ZohRLHNu4Jw8jP9deCsKZ7+yZZRgEateFMpXpYJCWo6fh8WH/Qagz1l+Mg0w/jH/GilMiwBgAA'
+        run: |
+          set -euo pipefail
+          printf '%s' "$PATCH" | base64 -d | gunzip > /tmp/fenn.patch
+          git apply --whitespace=nowarn /tmp/fenn.patch
+          git config user.name "Fenn"
+          git config user.email "nkoerwers@gmail.com"
+          git add app/src/main/java/com/lookupai/FennTheme.kt
+          git commit -m "Match the Fenn logo proportions"
+          git rm -q .github/workflows/fenn-apply.yml
+          git commit -m "Remove the temporary patch workflow"
+          git push
