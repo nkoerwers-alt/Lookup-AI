@@ -35,7 +35,7 @@ object LucidColors {
     val SurfaceElevated = Color(0xFF100D0B)
 }
 
-/** Fenn's continuous impossible-loop mark, drawn on a transparent canvas. */
+/** Fenn's lowercase f mark with its orange dot, drawn on a transparent canvas. */
 @Composable
 fun LucidLogo(logoSize: Dp, fontSize: TextUnit, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.size(logoSize)) {
