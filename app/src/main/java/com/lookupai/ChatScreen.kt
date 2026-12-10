@@ -94,7 +94,7 @@ fun ChatScreen(
                 Spacer(Modifier.weight(1f))
                 LucidLogo(logoSize = 76.dp, fontSize = 40.sp)
                 Spacer(Modifier.height(24.dp))
-                Text("LUCID", color = LucidColors.Ink, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.2.sp)
+                Text("Fenn", color = LucidColors.Ink, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.2.sp)
                 Spacer(Modifier.height(10.dp))
                 Text("Intelligence without limits.", color = LucidColors.Muted, fontSize = 14.sp)
                 Spacer(Modifier.height(54.dp))
@@ -105,7 +105,7 @@ fun ChatScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text("NVIDIA", color = LucidColors.Highlight, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                         Text("This AI runs on the NVIDIA API.", color = LucidColors.Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-                        Text("LUCID uses NVIDIA-powered inference to generate its responses.", color = LucidColors.Muted, fontSize = 12.sp, lineHeight = 18.sp, textAlign = TextAlign.Center)
+                        Text("Fenn uses NVIDIA-powered inference to generate its responses.", color = LucidColors.Muted, fontSize = 12.sp, lineHeight = 18.sp, textAlign = TextAlign.Center)
                     }
                 }
                 Spacer(Modifier.weight(1f))
@@ -812,7 +812,7 @@ fun ChatScreen(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     LucidLogo(logoSize = 30.dp, fontSize = 19.sp)
-                    Text("LUCID", color = LucidColors.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.35.sp)
+                    Text("Fenn", color = LucidColors.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.35.sp)
                 }
                 Spacer(Modifier.weight(1f))
                 IconButton(
@@ -886,7 +886,7 @@ fun ChatScreen(
                     item(key = "lucid_thinking") {
                         LucidAIThinking(
                             cubeSize = 26.dp,
-                            name = "LUCID",
+                            name = "Fenn",
                             message = if (webSearch) " is searching the web..." else " is thinking..."
                         )
                     }
@@ -1108,7 +1108,7 @@ fun ChatScreen(
                 }
 
                 Text(
-                    "LUCID can make mistakes. Check important information.",
+                    "Fenn can make mistakes. Check important information.",
                     modifier = Modifier.fillMaxWidth().padding(top = 9.dp, bottom = 6.dp),
                     color = LucidColors.Muted.copy(alpha = 0.55f),
                     fontSize = 9.sp,
@@ -1231,7 +1231,7 @@ private fun LucidSidebar(
             LucidLogo(logoSize = 31.dp, fontSize = 20.sp)
             if (!compact) {
                 Spacer(Modifier.height(8.dp))
-                Text("LUCID", color = LucidColors.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.8).sp)
+                Text("Fenn", color = LucidColors.Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.8).sp)
             }
         }
         Button(
@@ -1308,7 +1308,7 @@ private fun ModeButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val isWeb = text == "LUCID Web"
+    val isWeb = text == "Fenn Web"
     val backgroundColor = when {
         selected && isWeb -> LucidColors.Ember
         selected -> LucidColors.SurfaceHigh
