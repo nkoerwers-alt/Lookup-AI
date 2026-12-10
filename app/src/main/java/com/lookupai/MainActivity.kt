@@ -6,7 +6,6 @@ import android.os.Bundle
 import android.graphics.Color
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.remember
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
@@ -33,8 +32,8 @@ class MainActivity : ComponentActivity() {
         AIClient.initialize(applicationContext)
         credentialManager = CredentialManager.create(this)
 
-        window.statusBarColor = Color.BLACK
-        window.navigationBarColor = Color.BLACK
+        window.statusBarColor = Color.rgb(12, 10, 14)
+        window.navigationBarColor = Color.rgb(12, 10, 14)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
@@ -46,7 +45,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val viewModel = remember { ChatViewModel() }
 
-            MaterialTheme {
+            FennTheme {
                 ChatScreen(
                     viewModel = viewModel,
                     onGoogleSignIn = {
