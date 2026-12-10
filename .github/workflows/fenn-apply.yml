@@ -1,0 +1,33 @@
+name: Apply Fenn logo patch
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    name: Apply patch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply and push
+        env:
+          PATCH: 'H4sICIzFGmsCA2Zlbm4yLnBhdGNoAJ1XW3PaOBR+51do9skORtjGhiQzO9OELrPZaaedkN3uq7BlULElrywoaaf/fY8kwJfQFMqDkezvnKNz0bmkLMvQYLBkCpEhKcthJZNhQRgffiZbMkxEMcyFWG9KwobTFVHzRFLK8VqhxUXwHuMp3aE4vBkvkhuM/WRxcx0kKPD9cRT1BoPBhfJ7/X7/0jO8eYMGoyj0Jqhv/+BFKdmWKIqyDUdztuQP3OKdHur+8BeWqtUDdwqyQ7+jKPRxWrpeG7gSkn0VXJH8Lgd2BeUKsMc1nsKDyj+PqPy5pnfRt96gyWxGOX8nlsLJ4TFnXymwGkcg1UMZUO/fRD6uSrfXP4vS7aH2geclSah03ouUZYxKvKJsuVKOZmA+4X9zVxNp401uYm08+9cxnjb1kyjviWyY7ntTWleSMWdTUAWCBq9pMHqhexi2dT9JFVq9f3gOq3GQuS3jPCSC32+UEtwRfJqzZA28BNcSHoUotLPSC26Ppnta0YKedXma6P3duQ5juoh9jINx4AeLyUV3p8XvrKvTotDOD33vGvXhGfja96wohQS9eSoFS3cYiEtRUbxheElFQZV8xlMhOZWPJGWbqncWxYcsq6g6D6vd+zpSknLFkgrOkQvZ658D/UjU6jymc5Gz1HI+D6+kWNMpKc87iIX/JRg/j30qyZcqESXdU55HtaWJEhI/FGRJ/zHri+i0tT4SWVFpk2sQeyMfsmsw8eKRjhKdGY6RtE8MkBR0XugPr67QjO1oihYShKFE27LyUCWQWlFUELlGOhwrs61IQRHjZp3qT5pEb3J9e/UKQhVdDXv9LcmNzHvNdSopKeDiGkc5/m42m41nwR93bgf3wNctVBDB9XrbRX2Ax5K22c2u76IpAHsIFIL8dYVAWUOCdBK6RQRJsYErnKLqvw2RFH1haoV+y34zKhCOSJLoMpEKhSGTdeiNHTSTxGhyihVBC5GnTY7CnrPFsVqREixYIR0pXJsyESk15ob8xRpWFhzRLZXPqFwJTg3PVNAKcaEMt5SWFN4J6wydjZHIrGPolkEmBz+DI9CbqYkcssghGg+RYLKzDYRDjr5Fb0vPZv5Dar9FT3Sn/uZM7etrsc/Wt+iQt8ELh2WvLp3aXSXJqVLaTe9EQnIt9aN9hZONlGBri70XO6cuOEXN97BsV2NcwcGOhcXtfFyQZL003nH28jHjaw89WofZVDjXPqhr0xXy8QjKjlfzgqKj4ICvNQ8W3GoWtLGc9oEUvALixYbl6R0H10GhTiE1ML7sthn6pwNprp5z6kB55HZlLiTwOOhTq+iCdAQFBMLAgbBz4UL/Ekcb+S1u+CW3715736j/h+UJxCdT1gEzO27wPdyTE9AZKVj+vIfaDZ4TXs2pZJltLqaEb0nlnAiSTlhovxzbER2NFWA1xPY7nW8mVWuAiYVgFIO4GqJvqomfR0i3TrvDO5iynem8LqguwCZr1VvHihz5mYeOy0Yn5TYPYs9KdSLVKd9xMbgLLPatLa4QW/ok9pwjv2Y9ieKs06HmjJ/GjiZ+F5tsFiw5CQ7j+LiOGuuwoVcch633Debf27Y2urVFl/BK+weU937iACghHUilgx4gtiI7JgAMM731UELK40foC7BxtYc+Q80/vtcNgP3wI9/og78DYzq/cDwi9QWxTdfeumFQWy4ag7U6RDrzd0ji8eskVt9Pbe07pz1lilcUnjKZ5D9V2Zbrjih5uA32wP44yLqHMWm2q+U4jBvxrMOoHtwajc0lM8F7WlXQeN1vFlAiz5oLuhSH2SAbBUGQYjyK4uhmEl00G7zgedZ88IJKN4DBKNADov3bt38toFPY3a2ZF/efdMo8NUBL475DFax30OFC4DYGb2hWFEt+NHLDVNp7OV+fmhTD6+58GVz/fL40VO4lk+771Iya/wO5Q/m/fREAAA=='
+        run: |
+          set -euo pipefail
+          printf '%s' "$PATCH" | base64 -d | gunzip > /tmp/fenn.patch
+          git apply --whitespace=nowarn /tmp/fenn.patch
+          git config user.name "Fenn"
+          git config user.email "nkoerwers@gmail.com"
+          git add app/src/main/java/com/lookupai/ChatScreen.kt app/src/main/java/com/lookupai/FennTheme.kt app/src/main/java/com/lookupai/MessageBubble.kt
+          git commit -m "Draw the Fenn logo mark in code"
+          git rm -q .github/workflows/fenn-apply.yml
+          git commit -m "Remove the temporary patch workflow"
+          git push
