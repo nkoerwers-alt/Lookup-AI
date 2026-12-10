@@ -81,7 +81,7 @@ fun LucidMemoryGraphScreen(onBack: () -> Unit) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("No memories yet", color = LucidColors.Ink, fontSize = 18.sp, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.height(7.dp))
-                    Text("As LUCID saves useful memories, they will appear here.", color = LucidColors.Muted, fontSize = 12.sp)
+                    Text("As Fenn saves useful memories, they will appear here.", color = LucidColors.Muted, fontSize = 12.sp)
                 }
             }
             else -> {
