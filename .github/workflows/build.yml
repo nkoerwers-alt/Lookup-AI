@@ -38,25 +38,25 @@ jobs:
 
       - name: Prepare persistent Android signing key
         env:
-          Fenn_KEYSTORE_BASE64: ${{ secrets.Fenn_KEYSTORE_BASE64 }}
-          Fenn_KEYSTORE_PASSWORD: ${{ secrets.Fenn_KEYSTORE_PASSWORD }}
-          Fenn_KEY_ALIAS: ${{ secrets.Fenn_KEY_ALIAS }}
-          Fenn_KEY_PASSWORD: ${{ secrets.Fenn_KEY_PASSWORD }}
+          LUCID_KEYSTORE_BASE64: ${{ secrets.LUCID_KEYSTORE_BASE64 }}
+          LUCID_KEYSTORE_PASSWORD: ${{ secrets.LUCID_KEYSTORE_PASSWORD }}
+          LUCID_KEY_ALIAS: ${{ secrets.LUCID_KEY_ALIAS }}
+          LUCID_KEY_PASSWORD: ${{ secrets.LUCID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -z "$Fenn_KEYSTORE_BASE64" ] || [ -z "$Fenn_KEYSTORE_PASSWORD" ] || [ -z "$Fenn_KEY_ALIAS" ] || [ -z "$Fenn_KEY_PASSWORD" ]; then
+          if [ -z "$LUCID_KEYSTORE_BASE64" ] || [ -z "$LUCID_KEYSTORE_PASSWORD" ] || [ -z "$LUCID_KEY_ALIAS" ] || [ -z "$LUCID_KEY_PASSWORD" ]; then
             echo "::warning::Signing secrets are missing. Running a compile-only check so source errors are still reported."
             gradle :app:compileDebugKotlin
-            echo "::error::Persistent signing is not configured. Add the four Fenn signing secrets from the secure setup file."
+            echo "::error::Persistent signing is not configured. Add the four LUCID signing secrets from the secure setup file."
             exit 1
           fi
           SIGNING_DIR="$RUNNER_TEMP/lucid-signing"
           mkdir -p "$SIGNING_DIR"
-          printf '%s' "$Fenn_KEYSTORE_BASE64" | base64 --decode > "$SIGNING_DIR/lucid-upload.jks"
-          echo "Fenn_KEYSTORE_PATH=$SIGNING_DIR/lucid-upload.jks" >> "$GITHUB_ENV"
-          echo "Fenn_KEYSTORE_PASSWORD=$Fenn_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "Fenn_KEY_ALIAS=$Fenn_KEY_ALIAS" >> "$GITHUB_ENV"
-          echo "Fenn_KEY_PASSWORD=$Fenn_KEY_PASSWORD" >> "$GITHUB_ENV"
+          printf '%s' "$LUCID_KEYSTORE_BASE64" | base64 --decode > "$SIGNING_DIR/lucid-upload.jks"
+          echo "LUCID_KEYSTORE_PATH=$SIGNING_DIR/lucid-upload.jks" >> "$GITHUB_ENV"
+          echo "LUCID_KEYSTORE_PASSWORD=$LUCID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "LUCID_KEY_ALIAS=$LUCID_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "LUCID_KEY_PASSWORD=$LUCID_KEY_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Verify Manifest
         run: |
