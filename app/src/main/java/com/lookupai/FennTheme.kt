@@ -334,17 +334,17 @@ fun FennLogo(
 ) {
     Canvas(modifier = modifier.size(logoSize)) {
         val s = size.width
-        val stroke = s * 0.135f
+        val stroke = s * 0.150f
 
         drawRoundRect(
             color = FennBrandCream,
-            cornerRadius = CornerRadius(s * 0.30f, s * 0.30f)
+            cornerRadius = CornerRadius(s * 0.255f, s * 0.255f)
         )
 
         val stem = Path().apply {
-            moveTo(s * 0.400f, s * 0.745f)
-            lineTo(s * 0.400f, s * 0.370f)
-            cubicTo(s * 0.400f, s * 0.255f, s * 0.455f, s * 0.230f, s * 0.552f, s * 0.230f)
+            moveTo(s * 0.400f, s * 0.720f)
+            lineTo(s * 0.400f, s * 0.350f)
+            cubicTo(s * 0.400f, s * 0.250f, s * 0.445f, s * 0.228f, s * 0.520f, s * 0.228f)
         }
         drawPath(
             path = stem,
@@ -354,16 +354,16 @@ fun FennLogo(
 
         drawLine(
             color = FennBrandInk,
-            start = Offset(s * 0.210f, s * 0.460f),
-            end = Offset(s * 0.560f, s * 0.460f),
+            start = Offset(s * 0.195f, s * 0.470f),
+            end = Offset(s * 0.545f, s * 0.470f),
             strokeWidth = stroke,
             cap = StrokeCap.Round
         )
 
         drawCircle(
             color = FennBrandOrange,
-            radius = s * 0.061f,
-            center = Offset(s * 0.625f, s * 0.740f)
+            radius = s * 0.058f,
+            center = Offset(s * 0.618f, s * 0.705f)
         )
     }
 }
