@@ -43,7 +43,7 @@ object LucidColors {
     val SurfaceElevated = Color(0xFF100D0B)
 }
 
-/** Fenn's official app mark: black lowercase f and orange dot on an off-white rounded square. */
+/** Official Fenn brand mark: black lowercase f and orange dot on an off-white rounded square. */
 @Composable
 fun LucidLogo(logoSize: Dp, fontSize: TextUnit, modifier: Modifier = Modifier) {
     Box(
