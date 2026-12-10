@@ -272,7 +272,7 @@ fun OwnerMode(
                 Spacer(Modifier.height(8.dp))
 
                 Text(
-                    "Secure LUCID AI administration",
+                    "Secure Fenn AI administration",
                     color = OwnerMuted,
                     fontSize = 13.sp
                 )
@@ -350,7 +350,7 @@ fun OwnerMode(
                 }
 
                 TextButton(onClick = onClose) {
-                    Text("Back to LUCID AI", color = OwnerMuted)
+                    Text("Back to Fenn AI", color = OwnerMuted)
                 }
             }
         } else {
@@ -435,7 +435,7 @@ private fun OwnerDashboard(
                 )
 
                 Text(
-                    "LUCID AI • Created by Vibe",
+                    "Fenn AI • Created by Vibe",
                     color = OwnerMuted,
                     fontSize = 12.sp
                 )
@@ -561,7 +561,7 @@ private fun OwnerDashboard(
                             modifier = Modifier.padding(14.dp)
                         ) {
                             Text(
-                                if (message.role == "user") "USER" else "LUCID AI",
+                                if (message.role == "user") "USER" else "Fenn AI",
                                 color = OwnerMuted,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold
@@ -762,7 +762,7 @@ private fun OwnerDashboard(
             onClick = onClose,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Back to LUCID AI", color = OwnerMuted)
+            Text("Back to Fenn AI", color = OwnerMuted)
         }
     }
 }
