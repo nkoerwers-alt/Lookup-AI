@@ -65,7 +65,7 @@ private fun formatInline(text: String): AnnotatedString = buildAnnotatedString {
         val bold = match.groupValues[2].ifEmpty { match.groupValues[3] }
         val italic = match.groupValues[4].ifEmpty { match.groupValues[5] }
         when {
-            token.startsWith("`") -> withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = Color(0xFF202B3A))) { append(token.removeSurrounding("`")) }
+            token.startsWith("`") -> withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = Color(0xFF29211B))) { append(token.removeSurrounding("`")) }
             bold.isNotEmpty() -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(bold) }
             italic.isNotEmpty() -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(italic) }
         }
@@ -129,7 +129,7 @@ fun MessageBubble(message: ChatMessage) {
                 )
         ) {
             if (!message.isUser) {
-                Text("LUCID", color = LucidColors.Highlight, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.15.sp)
+                Text("Fenn", color = LucidColors.Highlight, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.15.sp)
                 Spacer(Modifier.height(7.dp))
             }
             if (message.text.isNotBlank()) {
