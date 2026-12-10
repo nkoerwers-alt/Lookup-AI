@@ -34,8 +34,15 @@ jobs:
       - name: Verify Gradle Version
         run: gradle --version
 
-      - name: Build APK
-        run: gradle assembleDebug
+      - name: Build APKs
+        run: gradle assembleDebug assembleRelease
+
+      - name: Print APK Sizes
+        run: |
+          echo "========== FENN APK SIZES =========="
+          ls -lh app/build/outputs/apk/debug/app-debug.apk
+          ls -lh app/build/outputs/apk/release/ || true
+          echo "==================================="
 
       - name: Print Android Signing SHA-1
         run: |
@@ -47,7 +54,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Fenn-AI-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 14
 
