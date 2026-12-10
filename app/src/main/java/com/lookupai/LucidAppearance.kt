@@ -19,12 +19,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 // ------------------------------------------------------------
-// LUCID APPEARANCE SETTINGS
+// Fenn APPEARANCE SETTINGS
 // ------------------------------------------------------------
 
 data class LucidAppearance(
     val theme: String = "Dark",
-    val accent: Long = 0xFF526B8B,
+    val accent: Long = 0xFFFF7A2F,
     val bubbleStyle: String = "Rounded",
     val background: String = "Gradient",
     val font: String = "Default",
@@ -58,7 +58,7 @@ object LucidAppearanceStore {
             theme = prefs.getString("theme", "Dark") ?: "Dark",
             accent = prefs.getLong(
                 "accent",
-                0xFF526B8B
+                0xFFFF7A2F
             ),
             bubbleStyle = prefs.getString(
                 "bubble",
@@ -136,12 +136,12 @@ fun LucidAppearanceSettingsScreen(
     }
 
     val accentOptions = listOf(
-        0xFF526B8B,
+        0xFFFF7A2F,
         0xFF7188A6,
         0xFF91A6C0,
-        0xFF405D82,
+        0xFFE85F22,
         0xFF607A9B,
-        0xFF819FC3,
+        0xFFFF873D,
         0xFFE5E5E5,
         0xFFB5C9E0
     )
@@ -153,11 +153,11 @@ fun LucidAppearanceSettingsScreen(
 
     val cardBackground = when (settings.theme) {
         "Light" -> Color.White
-        else -> Color(0xFF15181E)
+        else -> Color(0xFF171513)
     }
 
     val mainText = when (settings.theme) {
-        "Light" -> Color(0xFF171821)
+        "Light" -> Color(0xFF171513)
         else -> Color.White
     }
 
@@ -214,7 +214,7 @@ fun LucidAppearanceSettingsScreen(
                 item {
                     AppearanceCard(
                         title = "App theme",
-                        description = "Choose how LUCID looks."
+                        description = "Choose how Fenn looks."
                     ) {
                         ChoiceRow(
                             options = listOf(
@@ -235,7 +235,7 @@ fun LucidAppearanceSettingsScreen(
                 item {
                     AppearanceCard(
                         title = "Accent colour",
-                        description = "Choose your LUCID identity."
+                        description = "Choose your Fenn identity."
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -338,7 +338,7 @@ fun LucidAppearanceSettingsScreen(
                                 horizontalAlignment = Alignment.Start
                             ) {
                                 Text(
-                                    "LUCID AI",
+                                    "Fenn AI",
                                     color = settings.accentColor,
                                     fontSize = 13.sp
                                 )
@@ -518,7 +518,7 @@ private fun AppearanceCard(
     val background = if (current.value.theme == "Light") {
         Color.White
     } else {
-        Color(0xFF1B1D26)
+        Color(0xFF211A15)
     }
 
     Column(
