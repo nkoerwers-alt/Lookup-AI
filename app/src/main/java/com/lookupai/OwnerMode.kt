@@ -30,11 +30,11 @@ import java.net.URLEncoder
 private const val ADMIN_BASE_URL =
     "https://lookup-ai-backend.nkoerwers.workers.dev"
 
-private val OwnerBackground = Color(0xFF101010)
-private val OwnerSurface = Color(0xFF1C1C1C)
-private val OwnerWhite = Color.White
-private val OwnerMuted = Color(0xFF999999)
-private val OwnerRed = Color(0xFFE57373)
+private val OwnerBackground = FennColors.Background
+private val OwnerSurface = FennColors.Surface
+private val OwnerWhite = FennColors.Ink
+private val OwnerMuted = FennColors.Muted
+private val OwnerRed = FennColors.Danger
 
 private data class AdminStats(
     val users: Int,
