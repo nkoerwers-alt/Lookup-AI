@@ -1,5 +1,5 @@
 
-name: Build LUCID Android APK
+name: Build Fenn Android APK
 
 on:
   workflow_dispatch:
@@ -14,11 +14,11 @@ permissions:
 
 concurrency:
   group: lucid-apk-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
-    name: Build LUCID
+    name: Build Fenn
     runs-on: ubuntu-latest
 
     steps:
@@ -38,25 +38,25 @@ jobs:
 
       - name: Prepare persistent Android signing key
         env:
-          LUCID_KEYSTORE_BASE64: ${{ secrets.LUCID_KEYSTORE_BASE64 }}
-          LUCID_KEYSTORE_PASSWORD: ${{ secrets.LUCID_KEYSTORE_PASSWORD }}
-          LUCID_KEY_ALIAS: ${{ secrets.LUCID_KEY_ALIAS }}
-          LUCID_KEY_PASSWORD: ${{ secrets.LUCID_KEY_PASSWORD }}
+          Fenn_KEYSTORE_BASE64: ${{ secrets.Fenn_KEYSTORE_BASE64 }}
+          Fenn_KEYSTORE_PASSWORD: ${{ secrets.Fenn_KEYSTORE_PASSWORD }}
+          Fenn_KEY_ALIAS: ${{ secrets.Fenn_KEY_ALIAS }}
+          Fenn_KEY_PASSWORD: ${{ secrets.Fenn_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -z "$LUCID_KEYSTORE_BASE64" ] || [ -z "$LUCID_KEYSTORE_PASSWORD" ] || [ -z "$LUCID_KEY_ALIAS" ] || [ -z "$LUCID_KEY_PASSWORD" ]; then
+          if [ -z "$Fenn_KEYSTORE_BASE64" ] || [ -z "$Fenn_KEYSTORE_PASSWORD" ] || [ -z "$Fenn_KEY_ALIAS" ] || [ -z "$Fenn_KEY_PASSWORD" ]; then
             echo "::warning::Signing secrets are missing. Running a compile-only check so source errors are still reported."
             gradle :app:compileDebugKotlin
-            echo "::error::Persistent signing is not configured. Add the four LUCID signing secrets from the secure setup file."
+            echo "::error::Persistent signing is not configured. Add the four Fenn signing secrets from the secure setup file."
             exit 1
           fi
           SIGNING_DIR="$RUNNER_TEMP/lucid-signing"
           mkdir -p "$SIGNING_DIR"
-          printf '%s' "$LUCID_KEYSTORE_BASE64" | base64 --decode > "$SIGNING_DIR/lucid-upload.jks"
-          echo "LUCID_KEYSTORE_PATH=$SIGNING_DIR/lucid-upload.jks" >> "$GITHUB_ENV"
-          echo "LUCID_KEYSTORE_PASSWORD=$LUCID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "LUCID_KEY_ALIAS=$LUCID_KEY_ALIAS" >> "$GITHUB_ENV"
-          echo "LUCID_KEY_PASSWORD=$LUCID_KEY_PASSWORD" >> "$GITHUB_ENV"
+          printf '%s' "$Fenn_KEYSTORE_BASE64" | base64 --decode > "$SIGNING_DIR/lucid-upload.jks"
+          echo "Fenn_KEYSTORE_PATH=$SIGNING_DIR/lucid-upload.jks" >> "$GITHUB_ENV"
+          echo "Fenn_KEYSTORE_PASSWORD=$Fenn_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "Fenn_KEY_ALIAS=$Fenn_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "Fenn_KEY_PASSWORD=$Fenn_KEY_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Verify Manifest
         run: |
@@ -74,19 +74,19 @@ jobs:
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           SIZE=$(stat -c%s "$APK")
-          echo "LUCID APK size: $SIZE bytes ($(numfmt --to=iec-i --suffix=B "$SIZE"))"
+          echo "Fenn APK size: $SIZE bytes ($(numfmt --to=iec-i --suffix=B "$SIZE"))"
           sha256sum "$APK"
 
       - name: Print Android Signing SHA-1
         run: |
-          echo "========== LUCID SIGNING REPORT =========="
+          echo "========== Fenn SIGNING REPORT =========="
           gradle :app:signingReport
           echo "============================================"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LUCID-APK
+          name: Fenn-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -95,9 +95,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: beta-${{ github.run_number }}
-          name: LUCID Beta #${{ github.run_number }}
+          name: Fenn Beta #${{ github.run_number }}
           body: |
-            LUCID Beta Update
+            Fenn Beta Update
 
             Manually triggered build.
           files: app/build/outputs/apk/debug/app-debug.apk
