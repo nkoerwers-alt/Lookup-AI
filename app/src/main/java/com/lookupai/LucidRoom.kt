@@ -31,7 +31,7 @@ private val RoomBorder = LucidColors.Border
 private val RoomInk = LucidColors.Ink
 private val RoomMuted = LucidColors.Muted
 private val RoomAmber = LucidColors.Highlight
-private val RoomOnAccent = Color(0xFF07101A)
+private val RoomOnAccent = Color(0xFF17100B)
 
 @Composable
 fun LucidRoomScreen(
@@ -76,13 +76,13 @@ fun LucidRoomScreen(
 
             Column {
                 Text(
-                    text = "LUCID Room",
+                    text = "Fenn Room",
                     color = RoomInk,
                     fontSize = 21.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Chat with LUCID together",
+                    text = "Chat with Fenn together",
                     color = RoomMuted,
                     fontSize = 12.sp
                 )
@@ -98,7 +98,7 @@ fun LucidRoomScreen(
 
         // Header
         Text(
-            text = "Everyone.\nOne LUCID.",
+            text = "Everyone.\nOne Fenn.",
             color = RoomInk,
             fontSize = 31.sp,
             lineHeight = 38.sp,
@@ -108,7 +108,7 @@ fun LucidRoomScreen(
         Spacer(Modifier.height(9.dp))
 
         Text(
-            text = "Invite people into one shared AI conversation. Everyone can ask LUCID, and LUCID makes it clear who each answer is for.",
+            text = "Invite people into one shared AI conversation. Everyone can ask Fenn, and Fenn makes it clear who each answer is for.",
             color = RoomMuted,
             fontSize = 14.sp,
             lineHeight = 21.sp
@@ -264,7 +264,7 @@ fun LucidRoomScreen(
         Spacer(Modifier.weight(1f))
 
         Text(
-            text = "LUCID ROOM  •  PRIVATE SHARED CHATS",
+            text = "Fenn ROOM  •  PRIVATE SHARED CHATS",
             color = RoomMuted.copy(alpha = 0.65f),
             fontSize = 10.sp,
             letterSpacing = 1.2.sp,
@@ -319,7 +319,7 @@ private fun LucidRoomChatScreen(
             Text("‹", color = RoomInk, fontSize = 32.sp, modifier = Modifier.clickable { onBack() })
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("LUCID Room", color = RoomInk, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text("Fenn Room", color = RoomInk, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Text(room.code, color = RoomAmber, fontSize = 12.sp, letterSpacing = 2.sp)
             }
             Text("LEAVE", color = RoomMuted, fontSize = 11.sp, modifier = Modifier.clickable { onLeaveRoom() }.padding(8.dp))
@@ -343,7 +343,7 @@ private fun LucidRoomChatScreen(
                 item { Text("No messages yet. Start the conversation.", color = RoomMuted, fontSize = 13.sp) }
             }
             items(room.messages, key = { it.id }) { item ->
-                val isLucid = item.type == "assistant" || item.sender.equals("LUCID", ignoreCase = true)
+                val isLucid = item.type == "assistant" || item.sender.equals("Fenn", ignoreCase = true)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = if (item.isMine && !isLucid) Arrangement.End else Arrangement.Start,
@@ -364,7 +364,7 @@ private fun LucidRoomChatScreen(
                         modifier = Modifier
                             .widthIn(max = 310.dp)
                             .background(
-                                if (isLucid) RoomSurfaceHigh else if (item.isMine) Color(0xFF292522) else RoomSurface,
+                                if (isLucid) RoomSurfaceHigh else if (item.isMine) Color(0xFF29211B) else RoomSurface,
                                 RoundedCornerShape(15.dp)
                             )
                             .border(
@@ -376,7 +376,7 @@ private fun LucidRoomChatScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                if (isLucid) "LUCID  ✦" else item.sender,
+                                if (isLucid) "Fenn  ✦" else item.sender,
                                 color = if (isLucid) RoomAmber else if (item.isMine) RoomInk else RoomAmber,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold
