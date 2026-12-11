@@ -372,7 +372,7 @@ fun FennLogo(
  * A microphone icon drawn in code. No image asset is needed.
  */
 @Composable
-fun MicIcon(
+fun FennMicIcon(
     color: Color,
     iconSize: Dp = 24.dp,
     modifier: Modifier = Modifier
