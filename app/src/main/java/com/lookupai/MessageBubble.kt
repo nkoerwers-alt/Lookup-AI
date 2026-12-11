@@ -17,6 +17,18 @@ import androidx.compose.ui.layout.ContentScale
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -301,6 +313,91 @@ private fun CodeBlockView(code: String, language: String) {
                 color = palette.ink,
                 style = FennType.Mono,
                 fontFamily = FontFamily.Monospace
+            )
+        }
+    }
+}
+
+
+@Composable
+fun FennImageGenerationAnimation() {
+    val palette = LocalFennPalette.current
+    val transition = rememberInfiniteTransition(label = "fenn-image-generation")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "particle-phase"
+    )
+    val glow by transition.animateFloat(
+        initialValue = 0.12f,
+        targetValue = 0.28f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "glow-pulse"
+    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = FennSpace.Sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier.size(58.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val orbit = size.minDimension * 0.36f
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            palette.accent.copy(alpha = glow),
+                            palette.accent.copy(alpha = 0.035f),
+                            Color.Transparent
+                        ),
+                        center = center,
+                        radius = size.minDimension * 0.49f
+                    ),
+                    radius = size.minDimension * 0.49f,
+                    center = center
+                )
+                for (i in 0 until 6) {
+                    val angle = (i * (2.0 * PI / 6.0)) + phase * (2.0 * PI)
+                    val distance = orbit * (0.78f + 0.18f * sin(angle * 1.7).toFloat())
+                    val point = Offset(
+                        x = center.x + cos(angle).toFloat() * distance,
+                        y = center.y + sin(angle).toFloat() * distance
+                    )
+                    drawCircle(
+                        color = palette.accent.copy(alpha = 0.45f + 0.45f * glow),
+                        radius = (1.7f + (i % 3) * 0.55f).dp.toPx(),
+                        center = point
+                    )
+                }
+            }
+            FennLogo(logoSize = 27.dp)
+        }
+
+        Spacer(Modifier.width(FennSpace.Md))
+
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                "Creating your image",
+                color = palette.ink,
+                style = FennType.Callout,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                "Fenn is bringing it to life",
+                color = palette.muted,
+                style = FennType.Caption
             )
         }
     }
