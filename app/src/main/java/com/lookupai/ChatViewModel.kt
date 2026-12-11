@@ -29,6 +29,9 @@ class ChatViewModel : ViewModel() {
     private val _loading = MutableStateFlow(false)
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
 
+    private val _imageGenerating = MutableStateFlow(false)
+    val imageGenerating: StateFlow<Boolean> = _imageGenerating.asStateFlow()
+
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
@@ -269,6 +272,7 @@ class ChatViewModel : ViewModel() {
 
         _error.value = null
         _messages.value = _messages.value + ChatMessage(prompt.trim(), true)
+        _imageGenerating.value = true
         _loading.value = true
 
         viewModelScope.launch {
@@ -282,6 +286,7 @@ class ChatViewModel : ViewModel() {
             } catch (e: Exception) {
                 _error.value = e.message ?: "Image generation failed."
             } finally {
+                _imageGenerating.value = false
                 _loading.value = false
             }
         }
