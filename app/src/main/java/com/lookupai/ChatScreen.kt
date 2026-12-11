@@ -82,6 +82,7 @@ fun ChatScreen(
 ) {
     val messages by viewModel.messages.collectAsState()
     val loading by viewModel.loading.collectAsState()
+    val imageGenerating by viewModel.imageGenerating.collectAsState()
     val error by viewModel.error.collectAsState()
     val conversations by viewModel.conversations.collectAsState()
     val currentConversationId by viewModel.currentConversationId.collectAsState()
@@ -256,6 +257,7 @@ fun ChatScreen(
                         FennTab.Chat -> ChatTabContent(
                             messages = messages,
                             loading = loading,
+                            imageGenerating = imageGenerating,
                             error = error,
                             webSearch = webSearch,
                             authState = authState,
@@ -675,6 +677,7 @@ private fun FennDrawerContent(
 private fun ChatTabContent(
     messages: List<ChatMessage>,
     loading: Boolean,
+    imageGenerating: Boolean,
     error: String?,
     webSearch: Boolean,
     authState: LucidAuthState,
@@ -734,11 +737,15 @@ private fun ChatTabContent(
 
                 if (loading) {
                     item(key = "fenn_thinking") {
-                        FennAIThinking(
-                            cubeSize = 29.dp,
-                            name = "fenn",
-                            message = if (webSearch) " is searching the web..." else " is thinking..."
-                        )
+                        if (imageGenerating) {
+                            FennImageGenerationAnimation()
+                        } else {
+                            FennAIThinking(
+                                cubeSize = 29.dp,
+                                name = "fenn",
+                                message = if (webSearch) " is searching the web..." else " is thinking..."
+                            )
+                        }
                     }
                 }
 
