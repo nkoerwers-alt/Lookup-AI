@@ -278,6 +278,10 @@ fun ChatScreen(
                                 viewModel.askAI(text, imageUri)
                                 input = ""
                             },
+                            onGenerateImage = { prompt ->
+                                viewModel.generateImage(prompt)
+                                input = ""
+                            },
                             thinkingMode = thinkingMode,
                             onThinkingModeChange = { viewModel.setThinkingMode(it) },
                             onSetWebSearch = { viewModel.setWebSearch(it) }
@@ -682,6 +686,7 @@ private fun ChatTabContent(
     onFennRoom: () -> Unit,
     onNewChat: () -> Unit,
     onSend: (String, Uri?) -> Unit,
+    onGenerateImage: (String) -> Unit,
     thinkingMode: LucidThinkingMode,
     onThinkingModeChange: (LucidThinkingMode) -> Unit,
     onSetWebSearch: (Boolean) -> Unit
@@ -768,6 +773,7 @@ private fun ChatTabContent(
             webSearch = webSearch,
             onSetWebSearch = onSetWebSearch,
             onSend = onSend,
+            onGenerateImage = onGenerateImage,
             thinkingMode = thinkingMode,
             onThinkingModeChange = onThinkingModeChange,
             onVoiceMode = onVoiceMode
@@ -955,13 +961,15 @@ private fun Composer(
     webSearch: Boolean,
     onSetWebSearch: (Boolean) -> Unit,
     onSend: (String, Uri?) -> Unit,
+    onGenerateImage: (String) -> Unit,
     thinkingMode: LucidThinkingMode,
     onThinkingModeChange: (LucidThinkingMode) -> Unit,
     onVoiceMode: () -> Unit
 ) {
     val palette = LocalFennPalette.current
     var selectedImage by remember { mutableStateOf<Uri?>(null) }
-    val canSend = (input.isNotBlank() || selectedImage != null) && !loading
+    var imageMode by remember { mutableStateOf(false) }
+    val canSend = (if (imageMode) input.isNotBlank() else input.isNotBlank() || selectedImage != null) && !loading
     val photoPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri -> if (uri != null) selectedImage = uri }
@@ -974,9 +982,30 @@ private fun Composer(
     ) {
         ModeSelector(
             webSearch = webSearch,
-            enabled = !loading,
+            enabled = !loading && !imageMode,
             onSetWebSearch = onSetWebSearch
         )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            Text(
+                if (imageMode) "Image creation enabled · tap to return to chat" else "Create image",
+                color = if (imageMode) palette.accent else palette.muted,
+                style = FennType.Caption,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(FennRadius.Pill))
+                    .clickable(enabled = !loading) {
+                        imageMode = !imageMode
+                        if (imageMode) {
+                            selectedImage = null
+                            onSetWebSearch(false)
+                        }
+                    }
+                    .padding(horizontal = FennSpace.Md, vertical = FennSpace.Xs)
+            )
+        }
 
         Spacer(Modifier.height(FennSpace.Sm))
 
@@ -1052,7 +1081,7 @@ private fun Composer(
                     Box {
                         if (input.isEmpty()) {
                             Text(
-                                "Ask Fenn anything…",
+                                if (imageMode) "Describe the image you want Fenn to create…" else "Ask Fenn anything…",
                                 color = palette.muted,
                                 style = FennType.Body
                             )
@@ -1065,17 +1094,19 @@ private fun Composer(
             Spacer(Modifier.height(FennSpace.Sm))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                QuietIconButton(
-                    icon = Icons.Default.Add,
-                    description = "Attach photo",
-                    onClick = {
-                        photoPicker.launch(
-                            PickVisualMediaRequest(
-                                ActivityResultContracts.PickVisualMedia.ImageOnly
+                if (!imageMode) {
+                    QuietIconButton(
+                        icon = Icons.Default.Add,
+                        description = "Attach photo",
+                        onClick = {
+                            photoPicker.launch(
+                                PickVisualMediaRequest(
+                                    ActivityResultContracts.PickVisualMedia.ImageOnly
+                                )
                             )
-                        )
-                    }
-                )
+                        }
+                    )
+                }
 
                 QuietIconButton(
                     icon = null,
@@ -1099,7 +1130,11 @@ private fun Composer(
                     enabled = canSend,
                     onClick = {
                         if (canSend) {
-                            onSend(input.trim(), selectedImage)
+                            if (imageMode) {
+                                onGenerateImage(input.trim())
+                            } else {
+                                onSend(input.trim(), selectedImage)
+                            }
                             selectedImage = null
                         }
                     }
