@@ -22,6 +22,7 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.CustomCredential
 import androidx.credentials.exceptions.NoCredentialException
+import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.lifecycle.lifecycleScope
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
@@ -122,14 +123,7 @@ class MainActivity : ComponentActivity() {
             .addCredentialOption(googleOption)
             .build()
 
-        val result = try {
-            credentialManager.getCredential(
-                context = this,
-                request = normalRequest
-            )
-        } catch (_: NoCredentialException) {
-
-            // Fallback: explicitly display Google's sign-in flow.
+        suspend fun explicitGoogleSignIn(): androidx.credentials.Credential {
             val signInOption = GetSignInWithGoogleOption.Builder(
                 serverClientId = GOOGLE_WEB_CLIENT_ID
             ).build()
@@ -138,27 +132,47 @@ class MainActivity : ComponentActivity() {
                 .addCredentialOption(signInOption)
                 .build()
 
-            credentialManager.getCredential(
-                context = this,
+            return credentialManager.getCredential(
+                context = this@MainActivity,
                 request = fallbackRequest
-            )
+            ).credential
         }
 
-        val credential = result.credential
+        val credential = try {
+            credentialManager.getCredential(
+                context = this,
+                request = normalRequest
+            ).credential
+        } catch (_: NoCredentialException) {
+            // No saved/authorized credential: show Google's explicit sign-in flow.
+            explicitGoogleSignIn()
+        } catch (error: GetCredentialCancellationException) {
+            // Google Play services can report a failed account re-authentication
+            // as status 16. Clear the provider session only for that specific
+            // failure, then offer the explicit Google sign-in flow once.
+            if (!error.message.orEmpty().contains("Account reauth failed", ignoreCase = true)) {
+                throw error
+            }
+
+            try {
+                credentialManager.clearCredentialState(
+                    androidx.credentials.ClearCredentialStateRequest()
+                )
+            } catch (_: Exception) {
+                // The explicit sign-in attempt below is still worth trying.
+            }
+
+            explicitGoogleSignIn()
+        }
 
         if (
             credential is CustomCredential &&
-            credential.type ==
-            GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+            credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
         ) {
-            val googleCredential =
-                GoogleIdTokenCredential.createFrom(credential.data)
-
+            val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
             AIClient.signInWithGoogle(googleCredential.idToken)
-
             viewModel.onGoogleSignedIn()
         } else {
             throw Exception("Google did not return a valid ID token.")
         }
-    }
-}
+    }}
