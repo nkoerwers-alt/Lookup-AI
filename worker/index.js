@@ -381,7 +381,24 @@ async function lucidStreamResponse(env, messages, reasoningEffort, conversationI
         await onComplete(finalAnswer);
         send({ done: true, answer: finalAnswer, conversationId, webSearch: sources.length > 0, sources });
       } catch (error) {
-        send({ error: "LUCID is temporarily unavailable. Please try again shortly." });
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        const hasImageInput = messages.some((message) =>
+          Array.isArray(message.content) &&
+          message.content.some((part) => part && part.type === "image_url")
+        );
+
+        // Keep diagnostics in Cloudflare logs only. Never log prompts,
+        // image data, authorization headers, or other user content.
+        console.error("[Fenn AI] Inference request failed", {
+          timestamp: new Date().toISOString(),
+          model: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          hasImageInput,
+          errorName: error instanceof Error ? error.name : "UnknownError",
+          errorMessage,
+          stack: error instanceof Error ? error.stack : undefined
+        });
+
+        send({ error: "Fenn is temporarily unavailable. Please try again shortly." });
       } finally {
         controller.close();
       }
