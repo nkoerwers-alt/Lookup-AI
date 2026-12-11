@@ -54,12 +54,19 @@ object FennAppearanceStore {
             Context.MODE_PRIVATE
         )
 
+        val storedAccent = prefs.getLong("accent", 0xFFFF8A4C)
+        val allowedAccents = setOf(
+            0xFFFF8A4C,
+            0xFFFFA45C,
+            0xFFE9652A,
+            0xFFFFC078,
+            0xFFE5E5E5
+        )
+        val safeAccent = if (storedAccent in allowedAccents) storedAccent else 0xFFFF8A4C
+
         return FennAppearance(
             theme = prefs.getString("theme", "Dark") ?: "Dark",
-            accent = prefs.getLong(
-                "accent",
-                0xFFFF8A4C
-            ),
+            accent = safeAccent,
             bubbleStyle = prefs.getString(
                 "bubble",
                 "Rounded"
