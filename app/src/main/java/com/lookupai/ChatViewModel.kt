@@ -260,6 +260,33 @@ class ChatViewModel : ViewModel() {
         _error.value = null
     }
 
+    fun generateImage(prompt: String) {
+        if (prompt.isBlank() || _loading.value) return
+        if (_authState.value != LucidAuthState.GOOGLE) {
+            _error.value = "Image generation requires a Google account."
+            return
+        }
+
+        _error.value = null
+        _messages.value = _messages.value + ChatMessage(prompt.trim(), true)
+        _loading.value = true
+
+        viewModelScope.launch {
+            try {
+                val imageDataUrl = AIClient.generateImage(prompt)
+                _messages.value = _messages.value + ChatMessage(
+                    text = "Here's the image I created.",
+                    isUser = false,
+                    imageDataUrl = imageDataUrl
+                )
+            } catch (e: Exception) {
+                _error.value = e.message ?: "Image generation failed."
+            } finally {
+                _loading.value = false
+            }
+        }
+    }
+
     fun askAI(question: String, imageUri: Uri? = null) {
         if ((question.isBlank() && imageUri == null) || _loading.value) return
         if (_authState.value == LucidAuthState.SIGNED_OUT) return
