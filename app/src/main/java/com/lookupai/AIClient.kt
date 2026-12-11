@@ -361,6 +361,28 @@ object AIClient {
             ?: throw Exception("Please sign in with Google.")
     }
 
+    suspend fun generateImage(prompt: String): String {
+        val cleanPrompt = prompt.trim()
+        if (cleanPrompt.isBlank()) throw Exception("Describe the image you want Fenn to create.")
+        if (cleanPrompt.length > 3000) throw Exception("Keep the image description under 3,000 characters.")
+
+        val body = JSONObject().put("prompt", cleanPrompt)
+        val result = request(
+            path = "/images/generate",
+            method = "POST",
+            body = body,
+            token = requireGoogleToken()
+        )
+        if (result.first !in 200..299) {
+            throw Exception(errorMessage(result.second, "Image generation failed.", result.first))
+        }
+        val imageDataUrl = JSONObject(result.second).optString("imageDataUrl")
+        if (!imageDataUrl.startsWith("data:image/")) {
+            throw Exception("Fenn did not receive a valid generated image.")
+        }
+        return imageDataUrl
+    }
+
     // ---------------------------------------------------------
     // NORMAL LUCID CHAT AND LUCID WEB
     // ---------------------------------------------------------
