@@ -283,22 +283,19 @@ fun ChatScreen(
                             onSetWebSearch = { viewModel.setWebSearch(it) }
                         )
 
-                        FennTab.Projects -> PlaceholderTab(
-                            title = "Projects",
-                            eyebrow = "YOUR WORKSPACE",
-                            icon = FennIcons.Folder,
-                            headline = "Projects are on the way",
-                            body = "Soon you can keep related chats, notes and files together in one calm place.",
-                            hint = "For now, start a new chat and Fenn will keep it in your history."
+                        FennTab.Projects -> LucidProjectsScreen(
+                            context = context,
+                            onBack = { tab = FennTab.Chat }
                         )
 
-                        FennTab.Saved -> PlaceholderTab(
-                            title = "Saved",
-                            eyebrow = "KEPT FOR LATER",
-                            icon = FennIcons.Bookmark,
-                            headline = "Nothing saved yet",
-                            body = "When a reply is worth keeping, save it and it will wait for you here.",
-                            hint = "Saved items stay private to your account."
+                        FennTab.Saved -> LucidSavedScreen(
+                            context = context,
+                            conversations = conversations,
+                            onOpenConversation = { id ->
+                                viewModel.openConversation(id)
+                                tab = FennTab.Chat
+                            },
+                            onBack = { tab = FennTab.Chat }
                         )
 
                         FennTab.Settings -> FennSettingsTab(
