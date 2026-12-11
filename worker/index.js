@@ -1256,6 +1256,66 @@ export default {
         }, 410);
       }
 
+      // IMAGE GENERATION (Google-account authenticated; NVIDIA key stays server-side).
+      if (path === "/images/generate" && request.method === "POST") {
+        const token = bearer(request);
+        const userId = token ? await verifyToken(token, env.SESSION_SECRET) : null;
+        if (!userId || !userId.startsWith("google_")) {
+          return json({ error: "Sign in with Google to generate images." }, 401);
+        }
+
+        const body = await request.json();
+        const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+        if (!prompt || prompt.length > 3000) {
+          return json({ error: "Enter an image description (up to 3,000 characters)." }, 400);
+        }
+
+        const upstream = await fetch(
+          "https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.2-klein-4b",
+          {
+            method: "POST",
+            headers: {
+              "Authorization": `Bearer ${env.NVIDIA_API_KEY}`,
+              "Content-Type": "application/json",
+              "Accept": "application/json"
+            },
+            body: JSON.stringify({
+              prompt,
+              width: 1024,
+              height: 1024,
+              steps: 4
+            })
+          }
+        );
+
+        const result = await upstream.json().catch(() => ({}));
+        if (!upstream.ok) {
+          const detail = typeof result.detail === "string"
+            ? result.detail
+            : Array.isArray(result.detail)
+              ? result.detail.map(item => item.msg).filter(Boolean).join("; ")
+              : result.message || `NVIDIA image generation failed (HTTP ${upstream.status}).`;
+          console.error("[Fenn AI] Image generation failed", {
+            status: upstream.status,
+            detail: String(detail).slice(0, 500)
+          });
+          return json({ error: String(detail).slice(0, 500) }, 502);
+        }
+
+        const artifact = result.artifacts?.[0];
+        if (artifact?.finishReason === "CONTENT_FILTERED") {
+          return json({ error: "That image request couldn't be generated. Try a different description." }, 422);
+        }
+        if (artifact?.finishReason !== "SUCCESS" || typeof artifact.base64 !== "string" || !artifact.base64) {
+          return json({ error: "The image model returned no image. Please try again." }, 502);
+        }
+
+        return json({
+          imageDataUrl: "data:image/jpeg;base64," + artifact.base64,
+          model: "black-forest-labs/flux.2-klein-4b"
+        });
+      }
+
       // GUEST CHAT: NEVER SAVE GUEST CONVERSATIONS OR MEMORIES.
       if (path === "/guest/chat" && request.method === "POST") {
         const body = await request.json();
