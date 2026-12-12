@@ -11,14 +11,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,25 +64,78 @@ private fun splitMessage(text: String): List<MessagePart> {
     return parts
 }
 
-private fun formatInline(text: String): AnnotatedString {
-    val result = buildAnnotatedString {
-        val regex = Regex("""(\*\*(.+?)\*\*|__(.+?)__|\*(.+?)\*|_(.+?)_)""")
+/** The backend adds a markdown source list at the end of web answers. */
+private val sourceTailRegex = Regex(
+    "\\n*---\\s*\\n\\*\\*Sources\\*\\*[\\s\\S]*$",
+    RegexOption.IGNORE_CASE
+)
+
+/** Link or emphasis in one pass. Group 1 + 2 = markdown link, 3 = bare link. */
+private val inlineRegex = Regex(
+    "\\[([^\\]]+)\\]\\((https?://[^)\\s]+)\\)" +
+        "|(https?://[^\\s<>()\\[\\]]+)" +
+        "|(\\*\\*.+?\\*\\*|__.+?__|\\*.+?\\*|_.+?_)"
+)
+
+private fun cleanUrl(raw: String): String =
+    raw.trimEnd('.', ',', ';', ':', '!', '?', '\'')
+
+private fun formatInline(text: String, linkColor: Color): AnnotatedString {
+    val linkStyles = TextLinkStyles(
+        style = SpanStyle(
+            color = linkColor,
+            fontWeight = FontWeight.Medium,
+            textDecoration = TextDecoration.Underline
+        )
+    )
+
+    return buildAnnotatedString {
         var position = 0
 
-        for (match in regex.findAll(text)) {
-            append(text.substring(position, match.range.first))
+        for (match in inlineRegex.findAll(text)) {
+            if (match.range.first > position) {
+                append(text.substring(position, match.range.first))
+            }
 
-            val bold = match.groupValues[2].ifEmpty { match.groupValues[3] }
-            val italic = match.groupValues[4].ifEmpty { match.groupValues[5] }
+            val groups = match.groupValues
+            val label = groups[1]
+            val markdownUrl = groups[2]
+            val bareUrl = groups[3]
+            val emphasis = groups[4]
 
             when {
-                bold.isNotEmpty() -> withStyle(
-                    SpanStyle(fontWeight = FontWeight.SemiBold)
-                ) { append(bold) }
+                markdownUrl.isNotEmpty() -> {
+                    withLink(LinkAnnotation.Url(markdownUrl, linkStyles)) {
+                        append(label.ifBlank { markdownUrl })
+                    }
+                }
 
-                italic.isNotEmpty() -> withStyle(
-                    SpanStyle(fontStyle = FontStyle.Italic)
-                ) { append(italic) }
+                bareUrl.isNotEmpty() -> {
+                    val url = cleanUrl(bareUrl)
+                    withLink(LinkAnnotation.Url(url, linkStyles)) {
+                        append(url)
+                    }
+                    append(bareUrl.removePrefix(url))
+                }
+
+                emphasis.isNotEmpty() -> {
+                    val inner = emphasis
+                        .removePrefix("**").removeSuffix("**")
+                        .removePrefix("__").removeSuffix("__")
+                        .removePrefix("*").removeSuffix("*")
+                        .removePrefix("_").removeSuffix("_")
+
+                    when {
+                        emphasis.startsWith("**") || emphasis.startsWith("__") ->
+                            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) {
+                                append(inner)
+                            }
+
+                        else -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
+                            append(inner)
+                        }
+                    }
+                }
             }
 
             position = match.range.last + 1
@@ -83,8 +143,6 @@ private fun formatInline(text: String): AnnotatedString {
 
         append(text.substring(position))
     }
-
-    return result
 }
 
 @Composable
@@ -144,12 +202,102 @@ fun MessageBubble(message: ChatMessage) {
 
             Spacer(Modifier.height(FennSpace.Sm))
 
-            splitMessage(message.text).forEach { part ->
+            val body = if (message.sources.isEmpty()) {
+                message.text
+            } else {
+                message.text.replace(sourceTailRegex, "").trimEnd()
+            }
+
+            splitMessage(body).forEach { part ->
                 if (part.isCode) {
                     CodeBlockView(part.content, part.language)
                 } else {
                     FormattedText(part.content, palette.ink)
                 }
+            }
+
+            if (message.sources.isNotEmpty()) {
+                SourcesSection(message.sources)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SourcesSection(sources: List<WebSource>) {
+    val palette = LocalFennPalette.current
+    val uriHandler = LocalUriHandler.current
+
+    Column(
+        modifier = Modifier.padding(top = FennSpace.Md),
+        verticalArrangement = Arrangement.spacedBy(FennSpace.Sm)
+    ) {
+        Text(
+            "SOURCES",
+            color = palette.muted,
+            style = FennType.Caption,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.1.sp
+        )
+
+        sources.forEach { source ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(FennRadius.Md))
+                    .background(palette.surfaceHigh)
+                    .border(1.dp, palette.border, RoundedCornerShape(FennRadius.Md))
+                    .clickable {
+                        runCatching { uriHandler.openUri(source.url) }
+                    }
+                    .padding(horizontal = FennSpace.Md, vertical = FennSpace.Md),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .clip(RoundedCornerShape(FennRadius.Sm))
+                        .background(palette.accent.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        source.id.toString(),
+                        color = palette.accent,
+                        style = FennType.Caption,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Spacer(Modifier.width(FennSpace.Md))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        source.title.ifBlank { source.url },
+                        color = palette.ink,
+                        style = FennType.Caption,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    if (source.domain.isNotBlank()) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            source.domain,
+                            color = palette.muted,
+                            style = FennType.Caption
+                        )
+                    }
+                }
+
+                Spacer(Modifier.width(FennSpace.Sm))
+
+                Text(
+                    "↗",
+                    color = palette.accent,
+                    style = FennType.Caption,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
     }
@@ -157,6 +305,7 @@ fun MessageBubble(message: ChatMessage) {
 
 @Composable
 private fun FormattedText(text: String, color: Color) {
+    val palette = LocalFennPalette.current
     val lines = text.lines()
 
     Column(verticalArrangement = Arrangement.spacedBy(FennSpace.Xs)) {
@@ -169,7 +318,7 @@ private fun FormattedText(text: String, color: Color) {
                 heading != null -> {
                     val level = heading.groupValues[1].length
                     Text(
-                        text = formatInline(heading.groupValues[2]),
+                        text = formatInline(heading.groupValues[2], palette.accent),
                         color = color,
                         fontSize = when (level) {
                             1 -> 24.sp
@@ -186,12 +335,12 @@ private fun FormattedText(text: String, color: Color) {
                     Row(verticalAlignment = Alignment.Top) {
                         Text(
                             "•",
-                            color = LocalFennPalette.current.accent,
+                            color = palette.accent,
                             style = FennType.Body
                         )
                         Spacer(Modifier.width(FennSpace.Sm))
                         Text(
-                            formatInline(bullet.groupValues[1]),
+                            formatInline(bullet.groupValues[1], palette.accent),
                             color = color,
                             style = FennType.Body
                         )
@@ -200,7 +349,7 @@ private fun FormattedText(text: String, color: Color) {
 
                 numbered != null -> {
                     Text(
-                        formatInline(line.trim()),
+                        formatInline(line.trim(), palette.accent),
                         color = color,
                         style = FennType.Body
                     )
@@ -209,7 +358,7 @@ private fun FormattedText(text: String, color: Color) {
                 line.isBlank() -> Spacer(Modifier.height(FennSpace.Xs))
 
                 else -> Text(
-                    formatInline(line),
+                    formatInline(line, palette.accent),
                     color = color,
                     style = FennType.Body
                 )

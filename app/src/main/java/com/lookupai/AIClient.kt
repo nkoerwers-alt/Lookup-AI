@@ -15,9 +15,17 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
+data class WebSource(
+    val id: Int,
+    val title: String,
+    val url: String,
+    val domain: String
+)
+
 data class AIReply(
     val answer: String,
-    val conversationId: String
+    val conversationId: String,
+    val sources: List<WebSource> = emptyList()
 )
 
 data class SavedConversation(
@@ -327,8 +335,31 @@ object AIClient {
 
         return AIReply(
             answer = data.getString("answer"),
-            conversationId = data.getString("conversationId")
+            conversationId = data.getString("conversationId"),
+            sources = parseSources(data)
         )
+    }
+
+    private fun parseSources(data: JSONObject): List<WebSource> {
+        val array = data.optJSONArray("sources") ?: return emptyList()
+
+        return (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            val url = item.optString("url", "").trim()
+
+            if (url.isBlank()) return@mapNotNull null
+
+            WebSource(
+                id = item.optInt("id", index + 1),
+                title = item.optString("title", "").trim().ifBlank { url },
+                url = url,
+                domain = item.optString("domain", "").trim().ifBlank {
+                    runCatching {
+                        URL(url).host.removePrefix("www.")
+                    }.getOrDefault("")
+                }
+            )
+        }
     }
 
     private suspend fun encodeImage(uri: Uri): String = withContext(Dispatchers.IO) {

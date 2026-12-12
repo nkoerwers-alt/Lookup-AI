@@ -150,7 +150,8 @@ class ChatViewModel : ViewModel() {
 
                 _messages.value += ChatMessage(
                     text = response.answer,
-                    isUser = false
+                    isUser = false,
+                    sources = response.sources
                 )
 
                 if (_authState.value == FennAuthState.GOOGLE) {
