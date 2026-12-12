@@ -12,6 +12,16 @@ const DEFAULT_DAILY_LIMIT = 10;
 const DEFAULT_MONTHLY_LIMIT = 2000;
 const SEARCH_CACHE_SECONDS = 600;
 
+function missingConfig(env) {
+  const missing = [];
+
+  if (!env.SESSION_SECRET) missing.push("SESSION_SECRET (secret)");
+  if (!env.GROQ_API_KEY) missing.push("GROQ_API_KEY (secret)");
+  if (!env.DB) missing.push("DB (D1 binding to database fenn-memory)");
+
+  return missing;
+}
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -707,10 +717,24 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "");
 
+    // HEALTH CHECK: names the missing settings, never their values.
+    if (path === "/health") {
+      const missing = missingConfig(env);
+
+      return json({
+        ok: missing.length === 0,
+        missing,
+        webSearch: Boolean(env.EXA_API_KEY)
+      }, missing.length === 0 ? 200 : 503);
+    }
+
     try {
-      if (!env.SESSION_SECRET || !env.GROQ_API_KEY || !env.DB) {
+      const missing = missingConfig(env);
+
+      if (missing.length > 0) {
         return json({
-          error: "Backend configuration is incomplete."
+          error: "Backend configuration is incomplete.",
+          missing
         }, 500);
       }
 
