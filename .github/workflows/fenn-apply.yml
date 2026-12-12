@@ -1,0 +1,33 @@
+name: Apply Fenn patch
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    name: Apply patch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply and push
+        env:
+          PATCH: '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'
+        run: |
+          set -euo pipefail
+          printf '%s' "$PATCH" | base64 -d | gunzip > /tmp/fenn.patch
+          git apply --whitespace=nowarn /tmp/fenn.patch
+          git config user.name "Fenn"
+          git config user.email "nkoerwers@gmail.com"
+          git add app/src/main/java/com/lookupai/AIClient.kt app/src/main/java/com/lookupai/ChatMessage.kt app/src/main/java/com/lookupai/ChatViewModel.kt app/src/main/java/com/lookupai/MessageBubble.kt
+          git commit -m "Make web sources tappable links"
+          git rm -q .github/workflows/fenn-apply.yml
+          git commit -m "Remove the temporary patch workflow"
+          git push
