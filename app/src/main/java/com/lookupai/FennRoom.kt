@@ -1,4 +1,3 @@
-
 package com.lookupai
 
 import androidx.compose.foundation.background
@@ -6,48 +5,37 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.runtime.*
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.material3.Text
 
-private val RoomBackground = Color(0xFF0B0B0C)
-private val RoomSurface = Color(0xFF141415)
-private val RoomSurfaceHigh = Color(0xFF1D1D1F)
-private val RoomBorder = Color(0xFF2A2A2D)
-private val RoomInk = Color(0xFFF3EFEA)
-private val RoomMuted = Color(0xFF8E8A85)
+private val RoomBackground = Color(0xFF0B0A09)
+private val RoomSurface = Color(0xFF151311)
+private val RoomBorder = Color(0xFF2C2723)
+private val RoomInk = Color(0xFFF6F1EA)
+private val RoomMuted = Color(0xFFA69C93)
 private val RoomAmber = Color(0xFFFFBF7A)
-private val RoomOnAccent = Color(0xFF1A0E05)
 
+/**
+ * Fenn Room screen.
+ *
+ * The backend has no room endpoints yet, so this screen does not show
+ * create or join controls that cannot work. It says what is true.
+ */
 @Composable
-fun FennRoomScreen(
-    isGoogleSignedIn: Boolean,
-    onBack: () -> Unit,
-    onCreateRoom: () -> Unit,
-    onJoinRoom: (String) -> Unit
-) {
-    var roomCode by remember { mutableStateOf("") }
-
-    val validCode = roomCode.length == 6
-
+fun FennRoomScreen(onBack: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(RoomBackground)
             .padding(horizontal = 22.dp, vertical = 18.dp)
     ) {
-        // Top bar
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -56,7 +44,9 @@ fun FennRoomScreen(
                 text = "‹",
                 color = RoomInk,
                 fontSize = 34.sp,
-                modifier = Modifier.clickable { onBack() }
+                modifier = Modifier
+                    .clickable { onBack() }
+                    .padding(horizontal = 4.dp)
             )
 
             Spacer(Modifier.width(14.dp))
@@ -78,7 +68,6 @@ fun FennRoomScreen(
 
         Spacer(Modifier.height(38.dp))
 
-        // Header
         Text(
             text = "Your people.\nOne room.",
             color = RoomInk,
@@ -90,7 +79,7 @@ fun FennRoomScreen(
         Spacer(Modifier.height(9.dp))
 
         Text(
-            text = "Create a room or join a friend using their room code.",
+            text = "A shared chat for friends, teams and small groups.",
             color = RoomMuted,
             fontSize = 14.sp,
             lineHeight = 21.sp
@@ -98,7 +87,6 @@ fun FennRoomScreen(
 
         Spacer(Modifier.height(30.dp))
 
-        // Join room card
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -107,7 +95,7 @@ fun FennRoomScreen(
                 .padding(18.dp)
         ) {
             Text(
-                text = "JOIN A ROOM",
+                text = "IN DEVELOPMENT",
                 color = RoomAmber,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -117,7 +105,7 @@ fun FennRoomScreen(
             Spacer(Modifier.height(10.dp))
 
             Text(
-                text = "Got a room code?",
+                text = "Rooms are not open yet.",
                 color = RoomInk,
                 fontSize = 19.sp,
                 fontWeight = FontWeight.SemiBold
@@ -126,120 +114,13 @@ fun FennRoomScreen(
             Spacer(Modifier.height(6.dp))
 
             Text(
-                text = "Enter the six-character code your friend shared.",
-                color = RoomMuted,
-                fontSize = 13.sp
-            )
-
-            Spacer(Modifier.height(18.dp))
-
-            BasicTextField(
-                value = roomCode,
-                onValueChange = { input ->
-                    roomCode = input
-                        .uppercase()
-                        .filter { it in "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" }
-                        .take(6)
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(RoomBackground, RoundedCornerShape(12.dp))
-                    .border(1.dp, RoomBorder, RoundedCornerShape(12.dp))
-                    .padding(horizontal = 14.dp, vertical = 17.dp),
-                singleLine = true,
-                textStyle = TextStyle(
-                    color = RoomInk,
-                    fontSize = 23.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 5.sp,
-                    textAlign = TextAlign.Center
-                ),
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Characters,
-                    keyboardType = KeyboardType.Ascii
-                ),
-                decorationBox = { innerTextField ->
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (roomCode.isEmpty()) {
-                            Text(
-                                text = "ABC123",
-                                color = RoomMuted.copy(alpha = 0.55f),
-                                fontSize = 23.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 5.sp
-                            )
-                        }
-                        innerTextField()
-                    }
-                }
-            )
-
-            Spacer(Modifier.height(15.dp))
-
-            RoomButton(
-                text = "Join room",
-                enabled = validCode,
-                onClick = { onJoinRoom(roomCode) }
-            )
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        // Create room card
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(RoomSurface, RoundedCornerShape(18.dp))
-                .border(1.dp, RoomBorder, RoundedCornerShape(18.dp))
-                .padding(18.dp)
-        ) {
-            Text(
-                text = "CREATE A ROOM",
-                color = RoomAmber,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.5.sp
-            )
-
-            Spacer(Modifier.height(10.dp))
-
-            Text(
-                text = "Start something together.",
-                color = RoomInk,
-                fontSize = 19.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-
-            Spacer(Modifier.height(6.dp))
-
-            Text(
-                text = "Create a room and get a code to share with your friends.",
+                text = "Rooms need a shared backend that Fenn does not have yet. " +
+                    "When it is ready, you can create a room, share a code and " +
+                    "chat together in the same conversation.",
                 color = RoomMuted,
                 fontSize = 13.sp,
                 lineHeight = 19.sp
             )
-
-            Spacer(Modifier.height(17.dp))
-
-            RoomButton(
-                text = if (isGoogleSignedIn) "Create room" else "Google login required",
-                enabled = isGoogleSignedIn,
-                onClick = onCreateRoom
-            )
-
-            if (!isGoogleSignedIn) {
-                Spacer(Modifier.height(10.dp))
-
-                Text(
-                    text = "You can join rooms as a guest, but creating a room requires a Google account.",
-                    color = RoomMuted,
-                    fontSize = 12.sp,
-                    lineHeight = 18.sp
-                )
-            }
         }
 
         Spacer(Modifier.weight(1f))
@@ -253,32 +134,6 @@ fun FennRoomScreen(
                 .fillMaxWidth()
                 .padding(bottom = 8.dp),
             textAlign = TextAlign.Center
-        )
-    }
-}
-
-@Composable
-private fun RoomButton(
-    text: String,
-    enabled: Boolean,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                color = if (enabled) RoomAmber else RoomSurfaceHigh,
-                shape = RoundedCornerShape(12.dp)
-            )
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 15.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            color = if (enabled) RoomOnAccent else RoomMuted,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold
         )
     }
 }

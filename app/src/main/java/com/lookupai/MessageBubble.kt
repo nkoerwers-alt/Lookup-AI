@@ -19,6 +19,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -29,6 +30,9 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private data class MessagePart(
     val content: String,
@@ -74,7 +78,7 @@ private val sourceTailRegex = Regex(
 private val inlineRegex = Regex(
     "\\[([^\\]]+)\\]\\((https?://[^)\\s]+)\\)" +
         "|(https?://[^\\s<>()\\[\\]]+)" +
-        "|(\\*\\*.+?\\*\\*|__.+?__|\\*.+?\\*|_.+?_)"
+        "|(\\*\\*.+?\\*\\*|__.+?__|\\*.+?\\*|_.+?_|`[^`\\n]+`)"
 )
 
 private fun cleanUrl(raw: String): String =
@@ -119,20 +123,32 @@ private fun formatInline(text: String, linkColor: Color): AnnotatedString {
                 }
 
                 emphasis.isNotEmpty() -> {
-                    val inner = emphasis
-                        .removePrefix("**").removeSuffix("**")
-                        .removePrefix("__").removeSuffix("__")
-                        .removePrefix("*").removeSuffix("*")
-                        .removePrefix("_").removeSuffix("_")
-
                     when {
+                        emphasis.startsWith("`") ->
+                            withStyle(
+                                SpanStyle(
+                                    fontFamily = FontFamily.Monospace,
+                                    background = linkColor.copy(alpha = 0.12f)
+                                )
+                            ) {
+                                append(emphasis.removePrefix("`").removeSuffix("`"))
+                            }
+
                         emphasis.startsWith("**") || emphasis.startsWith("__") ->
                             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) {
-                                append(inner)
+                                append(
+                                    emphasis
+                                        .removePrefix("**").removeSuffix("**")
+                                        .removePrefix("__").removeSuffix("__")
+                                )
                             }
 
                         else -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
-                            append(inner)
+                            append(
+                                emphasis
+                                    .removePrefix("*").removeSuffix("*")
+                                    .removePrefix("_").removeSuffix("_")
+                            )
                         }
                     }
                 }
@@ -145,41 +161,58 @@ private fun formatInline(text: String, linkColor: Color): AnnotatedString {
     }
 }
 
+/**
+ * One chat message.
+ *
+ * "bodyStyle" carries the text size and the font from the appearance settings.
+ * "bubbleStyle" is the user bubble shape: Rounded, Square or Minimal.
+ */
 @Composable
-fun MessageBubble(message: ChatMessage) {
+fun MessageBubble(
+    message: ChatMessage,
+    bodyStyle: TextStyle = FennType.Body,
+    bubbleStyle: String = "Rounded",
+    showTimestamp: Boolean = false
+) {
     val palette = LocalFennPalette.current
 
     if (message.isUser) {
-        Row(
+        val shape = when (bubbleStyle) {
+            "Square" -> RoundedCornerShape(FennRadius.Sm)
+            "Minimal" -> RoundedCornerShape(FennRadius.Md)
+            else -> RoundedCornerShape(
+                topStart = FennRadius.Lg,
+                topEnd = FennRadius.Lg,
+                bottomStart = FennRadius.Lg,
+                bottomEnd = FennSpace.Xs
+            )
+        }
+
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End
+            horizontalAlignment = Alignment.End
         ) {
             Column(
                 modifier = Modifier
                     .widthIn(max = 300.dp)
-                    .background(
-                        palette.surfaceHigh,
-                        RoundedCornerShape(
-                            topStart = FennRadius.Lg,
-                            topEnd = FennRadius.Lg,
-                            bottomStart = FennRadius.Lg,
-                            bottomEnd = FennSpace.Xs
-                        )
+                    .then(
+                        if (bubbleStyle == "Minimal") {
+                            Modifier.padding(vertical = FennSpace.Xs)
+                        } else {
+                            Modifier
+                                .background(palette.surfaceHigh, shape)
+                                .border(1.dp, palette.border, shape)
+                                .padding(
+                                    horizontal = FennSpace.Lg,
+                                    vertical = FennSpace.Md
+                                )
+                        }
                     )
-                    .border(
-                        1.dp,
-                        palette.border,
-                        RoundedCornerShape(
-                            topStart = FennRadius.Lg,
-                            topEnd = FennRadius.Lg,
-                            bottomStart = FennRadius.Lg,
-                            bottomEnd = FennSpace.Xs
-                        )
-                    )
-                    .padding(horizontal = FennSpace.Lg, vertical = FennSpace.Md)
             ) {
-                FormattedText(message.text, palette.ink)
+                FormattedText(message.text, palette.ink, bodyStyle)
             }
+
+            MessageTimestamp(message.createdAt, showTimestamp, Alignment.End)
         }
         return
     }
@@ -212,15 +245,73 @@ fun MessageBubble(message: ChatMessage) {
                 if (part.isCode) {
                     CodeBlockView(part.content, part.language)
                 } else {
-                    FormattedText(part.content, palette.ink)
+                    FormattedText(part.content, palette.ink, bodyStyle)
                 }
             }
 
             if (message.sources.isNotEmpty()) {
                 SourcesSection(message.sources)
             }
+
+            MessageActions(message.text)
+            MessageTimestamp(message.createdAt, showTimestamp, Alignment.Start)
         }
     }
+}
+
+@Composable
+private fun MessageActions(text: String) {
+    val palette = LocalFennPalette.current
+    val clipboard = LocalClipboardManager.current
+    var copied by remember { mutableStateOf(false) }
+
+    Row(
+        modifier = Modifier.padding(top = FennSpace.Sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            if (copied) "Copied" else "Copy",
+            color = if (copied) palette.accent else palette.muted,
+            style = FennType.Caption,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier
+                .clip(RoundedCornerShape(FennRadius.Sm))
+                .clickable {
+                    clipboard.setText(AnnotatedString(text))
+                    copied = true
+                }
+                .padding(horizontal = FennSpace.Sm, vertical = FennSpace.Xs)
+        )
+    }
+}
+
+@Composable
+private fun MessageTimestamp(
+    createdAt: Long,
+    show: Boolean,
+    alignment: Alignment.Horizontal
+) {
+    if (!show || createdAt <= 0L) return
+
+    val palette = LocalFennPalette.current
+    val label = remember(createdAt) {
+        SimpleDateFormat("HH:mm", Locale.getDefault())
+            .format(Date(createdAt))
+    }
+
+    Text(
+        label,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = FennSpace.Xs),
+        color = palette.muted.copy(alpha = 0.7f),
+        style = FennType.Caption,
+        textAlign = if (alignment == Alignment.End) {
+            androidx.compose.ui.text.style.TextAlign.End
+        } else {
+            androidx.compose.ui.text.style.TextAlign.Start
+        }
+    )
 }
 
 @Composable
@@ -304,9 +395,14 @@ private fun SourcesSection(sources: List<WebSource>) {
 }
 
 @Composable
-private fun FormattedText(text: String, color: Color) {
+private fun FormattedText(
+    text: String,
+    color: Color,
+    bodyStyle: TextStyle = FennType.Body
+) {
     val palette = LocalFennPalette.current
     val lines = text.lines()
+    val scale = bodyStyle.fontSize.value / 15f
 
     Column(verticalArrangement = Arrangement.spacedBy(FennSpace.Xs)) {
         lines.forEach { line ->
@@ -320,13 +416,13 @@ private fun FormattedText(text: String, color: Color) {
                     Text(
                         text = formatInline(heading.groupValues[2], palette.accent),
                         color = color,
-                        fontSize = when (level) {
-                            1 -> 24.sp
-                            2 -> 21.sp
-                            else -> 18.sp
-                        },
+                        fontSize = (when (level) {
+                            1 -> 24f
+                            2 -> 21f
+                            else -> 18f
+                        } * scale).sp,
                         fontWeight = FontWeight.SemiBold,
-                        lineHeight = 29.sp,
+                        lineHeight = (29f * scale).sp,
                         letterSpacing = (-0.2).sp
                     )
                 }
@@ -336,13 +432,13 @@ private fun FormattedText(text: String, color: Color) {
                         Text(
                             "•",
                             color = palette.accent,
-                            style = FennType.Body
+                            style = bodyStyle
                         )
                         Spacer(Modifier.width(FennSpace.Sm))
                         Text(
                             formatInline(bullet.groupValues[1], palette.accent),
                             color = color,
-                            style = FennType.Body
+                            style = bodyStyle
                         )
                     }
                 }
@@ -351,7 +447,7 @@ private fun FormattedText(text: String, color: Color) {
                     Text(
                         formatInline(line.trim(), palette.accent),
                         color = color,
-                        style = FennType.Body
+                        style = bodyStyle
                     )
                 }
 
@@ -360,7 +456,7 @@ private fun FormattedText(text: String, color: Color) {
                 else -> Text(
                     formatInline(line, palette.accent),
                     color = color,
-                    style = FennType.Body
+                    style = bodyStyle
                 )
             }
         }

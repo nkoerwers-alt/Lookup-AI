@@ -7,7 +7,10 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,16 +35,14 @@ private val KeyTimes = floatArrayOf(0f, 0.28f, 0.42f, 0.62f, 0.68f, 0.74f, 0.95f
  * the top of the "f", lands beside it like the dot in the Fenn logo,
  * rests for a moment, fades out and starts again.
  *
- * "cubeSize" controls how big the animation is. "name" and "message" are
- * kept only so existing code that calls this function keeps working.
+ * "cubeSize" controls how big the animation is. "message" is the label
+ * that tells the reader what Fenn is doing.
  */
-@Suppress("UNUSED_PARAMETER")
 @Composable
 fun FennAIThinking(
     modifier: Modifier = Modifier,
     cubeSize: Dp = 28.dp,
-    name: String = "FennAI",
-    message: String = " is thinking…"
+    message: String = "Thinking…"
 ) {
     val palette = LocalFennPalette.current
     val density = LocalDensity.current
@@ -67,25 +68,26 @@ fun FennAIThinking(
         label = "dot_journey"
     )
 
-    Box(modifier = modifier) {
-        Text(
-            text = "f",
-            modifier = Modifier.padding(
-                start = leftPad,
-                top = topPad,
-                end = rightPad,
-                bottom = bottomPad
-            ),
-            color = palette.ink,
-            fontSize = fontSize,
-            fontWeight = FontWeight.Bold,
-            onTextLayout = { layout ->
-                baseline = layout.getLineBaseline(0)
-                fWidth = layout.size.width.toFloat()
-            }
-        )
+    Row(modifier = modifier, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Box {
+            Text(
+                text = "f",
+                modifier = Modifier.padding(
+                    start = leftPad,
+                    top = topPad,
+                    end = rightPad,
+                    bottom = bottomPad
+                ),
+                color = palette.ink,
+                fontSize = fontSize,
+                fontWeight = FontWeight.Bold,
+                onTextLayout = { layout ->
+                    baseline = layout.getLineBaseline(0)
+                    fWidth = layout.size.width.toFloat()
+                }
+            )
 
-        Canvas(Modifier.matchParentSize()) {
+            Canvas(Modifier.matchParentSize()) {
             if (fWidth <= 0f) return@Canvas
 
             val left = leftPad.toPx()
@@ -141,11 +143,20 @@ fun FennAIThinking(
                 else -> 0f
             }
 
-            drawCircle(
-                color = palette.accent.copy(alpha = alpha),
-                radius = fontPx * 0.10f,
-                center = Offset(x, y)
-            )
+                drawCircle(
+                    color = palette.accent.copy(alpha = alpha),
+                    radius = fontPx * 0.10f,
+                    center = Offset(x, y)
+                )
+            }
         }
+
+        Spacer(Modifier.width(FennSpace.Sm))
+
+        Text(
+            text = message,
+            color = palette.muted,
+            style = FennType.Caption
+        )
     }
 }

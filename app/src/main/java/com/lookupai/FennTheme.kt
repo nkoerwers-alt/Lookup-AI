@@ -59,16 +59,17 @@ data class FennPalette(
     val isDark: Boolean
 )
 
+// Neutrals stay warm. Orange is the only accent colour in the brand.
 val FennDarkPalette = FennPalette(
-    background = Color(0xFF0C0A0E),
-    surface = Color(0xFF151217),
-    surfaceHigh = Color(0xFF1D1922),
-    surfaceElevated = Color(0xFF18141C),
-    border = Color(0xFF2B2531),
+    background = Color(0xFF0B0A09),
+    surface = Color(0xFF151311),
+    surfaceHigh = Color(0xFF1E1A17),
+    surfaceElevated = Color(0xFF181513),
+    border = Color(0xFF2C2723),
     ink = Color(0xFFF6F1EA),
-    muted = Color(0xFF9C93A1),
+    muted = Color(0xFFA69C93),
     accent = Color(0xFFFF8A4C),
-    accentAlt = Color(0xFF8E74FF),
+    accentAlt = Color(0xFFE2683A),
     onAccent = Color(0xFF1B0D04),
     danger = Color(0xFFF08A8A),
     isDark = true
@@ -77,13 +78,13 @@ val FennDarkPalette = FennPalette(
 val FennLightPalette = FennPalette(
     background = Color(0xFFFBF8F4),
     surface = Color(0xFFFFFFFF),
-    surfaceHigh = Color(0xFFF3EEF7),
+    surfaceHigh = Color(0xFFF4EFE9),
     surfaceElevated = Color(0xFFFFFFFF),
-    border = Color(0xFFE7E0EA),
-    ink = Color(0xFF1B1620),
-    muted = Color(0xFF746C7A),
+    border = Color(0xFFE8E1D8),
+    ink = Color(0xFF1B1713),
+    muted = Color(0xFF756D65),
     accent = Color(0xFFE4682A),
-    accentAlt = Color(0xFF6B49D6),
+    accentAlt = Color(0xFFC24E1C),
     onAccent = Color(0xFFFFFFFF),
     danger = Color(0xFFB3403C),
     isDark = false
