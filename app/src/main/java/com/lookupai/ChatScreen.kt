@@ -13,6 +13,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -23,6 +24,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -49,7 +52,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -105,19 +110,31 @@ fun ChatScreen(
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
-    FennTheme(
-        darkTheme = appearance.theme != "Light",
-        accent = appearance.accentColor
-    ) {
-        val palette = LocalFennPalette.current
+            FennTheme(
+            darkTheme = when (appearance.theme) {
+                "Light" -> false
+                "System" -> isSystemInDarkTheme()
+                else -> true
+            },
+            accent = appearance.accentColor
+        ) {
+            val palette = LocalFennPalette.current
 
-        LaunchedEffect(messages.size, loading) {
-            if (messages.isNotEmpty()) {
-                listState.animateScrollToItem(
-                    if (loading) messages.size else messages.lastIndex
-                )
+            // Follow a new message only when the reader is already at the end.
+            // If the reader scrolled up to read, the list stays where it is.
+            LaunchedEffect(messages.size, loading) {
+                if (messages.isEmpty()) return@LaunchedEffect
+
+                val info = listState.layoutInfo
+                val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: 0
+                val atBottom = lastVisible >= info.totalItemsCount - 2
+
+                if (atBottom) {
+                    listState.animateScrollToItem(
+                        if (loading) messages.size else messages.lastIndex
+                    )
+                }
             }
-        }
 
         if (showOwnerMode) {
             OwnerMode(onClose = { showOwnerMode = false })
@@ -133,16 +150,7 @@ fun ChatScreen(
         }
 
         if (showFennRoom) {
-            FennRoomScreen(
-                isGoogleSignedIn = authState == FennAuthState.GOOGLE,
-                onBack = { showFennRoom = false },
-                onCreateRoom = {
-                    // Room creation backend will be connected here.
-                },
-                onJoinRoom = { roomCode ->
-                    // Room joining backend will be connected here.
-                }
-            )
+            FennRoomScreen(onBack = { showFennRoom = false })
             return@FennTheme
         }
 
@@ -273,7 +281,8 @@ fun ChatScreen(
                             },
                             thinkingMode = thinkingMode,
                             onThinkingModeChange = { viewModel.setThinkingMode(it) },
-                            onSetWebSearch = { viewModel.setWebSearch(it) }
+                            onSetWebSearch = { viewModel.setWebSearch(it) },
+                            appearance = appearance
                         )
 
                         FennTab.Projects -> PlaceholderTab(
@@ -680,9 +689,13 @@ private fun ChatTabContent(
     onSend: (String, Uri?) -> Unit,
     thinkingMode: FennThinkingMode,
     onThinkingModeChange: (FennThinkingMode) -> Unit,
-    onSetWebSearch: (Boolean) -> Unit
+    onSetWebSearch: (Boolean) -> Unit,
+    appearance: FennAppearance
 ) {
     val palette = LocalFennPalette.current
+    val bodyStyle = remember(appearance.font, appearance.fontSize) {
+        bodyStyleFor(appearance)
+    }
 
     Column(
         modifier = Modifier
@@ -706,52 +719,73 @@ private fun ChatTabContent(
                 onHistory = onOpenDrawer
             )
         } else {
-            LazyColumn(
-                state = listState,
+            Box(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
-                contentPadding = PaddingValues(
-                    start = FennSpace.Lg,
-                    end = FennSpace.Lg,
-                    top = FennSpace.Lg,
-                    bottom = FennSpace.Xl
-                ),
-                verticalArrangement = Arrangement.spacedBy(FennSpace.Lg)
+                    .fillMaxWidth()
+                    .then(
+                        when (appearance.background) {
+                            "Gradient" -> Modifier.fennGlow(0.5f, 0.25f)
+                            "Dots" -> Modifier.fennDots()
+                            else -> Modifier
+                        }
+                    )
             ) {
-                items(messages) { message ->
-                    MessageBubble(message)
-                }
-
-                if (loading) {
-                    item(key = "fenn_thinking") {
-                        FennAIThinking(
-                            cubeSize = 29.dp,
-                            name = "fenn",
-                            message = if (webSearch) " is searching the web..." else " is thinking..."
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = FennSpace.Lg,
+                        end = FennSpace.Lg,
+                        top = FennSpace.Lg,
+                        bottom = FennSpace.Xl
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(
+                        appearance.messageSpacing.dp.coerceIn(4.dp, 40.dp)
+                    )
+                ) {
+                    items(messages) { message ->
+                        MessageBubble(
+                            message = message,
+                            bodyStyle = bodyStyle,
+                            bubbleStyle = appearance.bubbleStyle,
+                            showTimestamp = appearance.showTimestamps
                         )
                     }
-                }
 
-                if (error != null) {
-                    item(key = "fenn_error") {
-                        Text(
-                            error,
-                            color = palette.danger,
-                            style = FennType.Caption,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(
-                                    palette.danger.copy(alpha = 0.08f),
-                                    RoundedCornerShape(FennRadius.Md)
-                                )
-                                .border(
-                                    1.dp,
-                                    palette.danger.copy(alpha = 0.22f),
-                                    RoundedCornerShape(FennRadius.Md)
-                                )
-                                .padding(FennSpace.Md)
-                        )
+                    if (loading) {
+                        item(key = "fenn_thinking") {
+                            FennAIThinking(
+                                cubeSize = 29.dp,
+                                message = if (webSearch) {
+                                    "Searching the web…"
+                                } else {
+                                    "Thinking…"
+                                }
+                            )
+                        }
+                    }
+
+                    if (error != null) {
+                        item(key = "fenn_error") {
+                            Text(
+                                error,
+                                color = palette.danger,
+                                style = FennType.Caption,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(
+                                        palette.danger.copy(alpha = 0.08f),
+                                        RoundedCornerShape(FennRadius.Md)
+                                    )
+                                    .border(
+                                        1.dp,
+                                        palette.danger.copy(alpha = 0.22f),
+                                        RoundedCornerShape(FennRadius.Md)
+                                    )
+                                    .padding(FennSpace.Md)
+                            )
+                        }
                     }
                 }
             }
@@ -766,9 +800,28 @@ private fun ChatTabContent(
             onSend = onSend,
             thinkingMode = thinkingMode,
             onThinkingModeChange = onThinkingModeChange,
-            onVoiceMode = onVoiceMode
+            onVoiceMode = onVoiceMode,
+            enterToSend = appearance.enterToSend
         )
     }
+}
+
+/** Builds the message text style from the appearance settings. */
+private fun bodyStyleFor(appearance: FennAppearance): TextStyle {
+    val family = when (appearance.font) {
+        "Serif" -> FontFamily.Serif
+        "Mono" -> FontFamily.Monospace
+        else -> FontFamily.SansSerif
+    }
+
+    val size = appearance.fontSize.coerceIn(13f, 23f)
+    val scale = size / FennType.Body.fontSize.value
+
+    return FennType.Body.copy(
+        fontFamily = family,
+        fontSize = size.sp,
+        lineHeight = (FennType.Body.lineHeight.value * scale).sp
+    )
 }
 
 @Composable
@@ -953,11 +1006,19 @@ private fun Composer(
     onSend: (String, Uri?) -> Unit,
     thinkingMode: FennThinkingMode,
     onThinkingModeChange: (FennThinkingMode) -> Unit,
-    onVoiceMode: () -> Unit
+    onVoiceMode: () -> Unit,
+    enterToSend: Boolean
 ) {
     val palette = LocalFennPalette.current
     var selectedImage by remember { mutableStateOf<Uri?>(null) }
     val canSend = (input.isNotBlank() || selectedImage != null) && !loading
+
+    val submit: () -> Unit = {
+        if (canSend) {
+            onSend(input.trim(), selectedImage)
+            selectedImage = null
+        }
+    }
     val photoPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri -> if (uri != null) selectedImage = uri }
@@ -1044,6 +1105,10 @@ private fun Composer(
                 ),
                 cursorBrush = SolidColor(palette.accent),
                 maxLines = 5,
+                keyboardOptions = KeyboardOptions(
+                    imeAction = if (enterToSend) ImeAction.Send else ImeAction.Default
+                ),
+                keyboardActions = KeyboardActions(onSend = { submit() }),
                 decorationBox = { innerTextField ->
                     Box {
                         if (input.isEmpty()) {
@@ -1093,12 +1158,7 @@ private fun Composer(
 
                 SendButton(
                     enabled = canSend,
-                    onClick = {
-                        if (canSend) {
-                            onSend(input.trim(), selectedImage)
-                            selectedImage = null
-                        }
-                    }
+                    onClick = submit
                 )
             }
         }
@@ -1685,5 +1745,25 @@ private fun Modifier.fennGlow(centerX: Float, centerY: Float): Modifier {
             radius = radius * 0.85f,
             center = Offset(size.width * 0.18f, size.height * 0.62f)
         )
+    }
+}
+
+/** A quiet dot grid, used for the "Dots" chat background. */
+@Composable
+private fun Modifier.fennDots(): Modifier {
+    val palette = LocalFennPalette.current
+    return drawBehind {
+        val step = 24.dp.toPx()
+        val radius = 0.9.dp.toPx()
+        val dot = palette.muted.copy(alpha = if (palette.isDark) 0.16f else 0.18f)
+        var y = step / 2f
+        while (y < size.height) {
+            var x = step / 2f
+            while (x < size.width) {
+                drawCircle(dot, radius, Offset(x, y))
+                x += step
+            }
+            y += step
+        }
     }
 }

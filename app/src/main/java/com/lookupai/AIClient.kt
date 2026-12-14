@@ -564,7 +564,13 @@ object AIClient {
         )
 
         if (result.first !in 200..299) {
-            throw Exception("Could not load chat history.")
+            throw Exception(
+                errorMessage(
+                    result.second,
+                    "Could not load chat history.",
+                    result.first
+                )
+            )
         }
 
         val array = JSONObject(result.second)
@@ -590,7 +596,13 @@ object AIClient {
         )
 
         if (result.first !in 200..299) {
-            throw Exception("Could not open conversation.")
+            throw Exception(
+                errorMessage(
+                    result.second,
+                    "Could not open conversation.",
+                    result.first
+                )
+            )
         }
 
         val data = JSONObject(result.second)
@@ -626,7 +638,13 @@ object AIClient {
         )
 
         if (result.first !in 200..299) {
-            throw Exception("Could not delete conversation.")
+            throw Exception(
+                errorMessage(
+                    result.second,
+                    "Could not delete conversation.",
+                    result.first
+                )
+            )
         }
     }
 

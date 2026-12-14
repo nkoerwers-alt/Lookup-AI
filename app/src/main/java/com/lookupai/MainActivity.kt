@@ -6,12 +6,12 @@ import android.os.Bundle
 import android.graphics.Color
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.remember
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.CustomCredential
 import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -32,8 +32,8 @@ class MainActivity : ComponentActivity() {
         AIClient.initialize(applicationContext)
         credentialManager = CredentialManager.create(this)
 
-        window.statusBarColor = Color.rgb(12, 10, 14)
-        window.navigationBarColor = Color.rgb(12, 10, 14)
+        window.statusBarColor = Color.rgb(11, 10, 9)
+        window.navigationBarColor = Color.rgb(11, 10, 9)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
@@ -43,7 +43,9 @@ class MainActivity : ComponentActivity() {
         window.decorView.systemUiVisibility = 0
 
         setContent {
-            val viewModel = remember { ChatViewModel() }
+            // viewModel() keeps the chat when the activity is recreated,
+            // for example on a rotation or a theme change.
+            val viewModel: ChatViewModel = viewModel()
 
             FennTheme {
                 ChatScreen(

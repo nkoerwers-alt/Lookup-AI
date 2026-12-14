@@ -129,7 +129,8 @@ class ChatViewModel : ViewModel() {
 
         _messages.value = previousMessages + ChatMessage(
             text = question.ifBlank { "Photo attached" },
-            isUser = true
+            isUser = true,
+            createdAt = System.currentTimeMillis()
         )
         _loading.value = true
 
@@ -151,7 +152,8 @@ class ChatViewModel : ViewModel() {
                 _messages.value += ChatMessage(
                     text = response.answer,
                     isUser = false,
-                    sources = response.sources
+                    sources = response.sources,
+                    createdAt = System.currentTimeMillis()
                 )
 
                 if (_authState.value == FennAuthState.GOOGLE) {

@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -135,13 +136,13 @@ fun FennAppearanceSettingsScreen(
         FennAppearanceStore.save(context, newSettings)
     }
 
+    // Warm accents only. No purple or blue: orange is the Fenn signature.
     val accentOptions = listOf(
         0xFFFF8A4C,
-        0xFF8E74FF,
-        0xFF3988FF,
-        0xFF18BFC0,
-        0xFFFF648C,
-        0xFF38B878,
+        0xFFFFB27A,
+        0xFFE2683A,
+        0xFFB8431A,
+        0xFFE5C07B,
         0xFFE5E5E5,
         0xFFFF4F4F
     )
@@ -327,7 +328,11 @@ fun FennAppearanceSettingsScreen(
                             ) {
                                 Text(
                                     "Your message",
-                                    color = Color.White
+                                    color = if (settings.accentColor.luminance() > 0.55f) {
+                                        Color(0xFF1B0D04)
+                                    } else {
+                                        Color.White
+                                    }
                                 )
                             }
 
@@ -384,7 +389,7 @@ fun FennAppearanceSettingsScreen(
                         ChoiceRow(
                             options = listOf(
                                 "Default",
-                                "Modern",
+                                "Serif",
                                 "Mono"
                             ),
                             selected = settings.font,
@@ -505,27 +510,18 @@ private fun AppearanceCard(
     description: String,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val settings = remember {
-        mutableStateOf(FennAppearance())
-    }
+    val palette = LocalFennPalette.current
 
-    val context = androidx.compose.ui.platform.LocalContext.current
-
-    val current = remember {
-        mutableStateOf(FennAppearanceStore.load(context))
-    }
-
-    val background = if (current.value.theme == "Light") {
-        Color.White
-    } else {
-        Color(0xFF1B1D26)
-    }
-
-    Column(
+            Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                background,
+                palette.surface,
+                RoundedCornerShape(18.dp)
+            )
+            .border(
+                1.dp,
+                palette.border,
                 RoundedCornerShape(18.dp)
             )
             .padding(17.dp),
@@ -539,7 +535,7 @@ private fun AppearanceCard(
         Text(
             description,
             style = FennType.Caption,
-            color = Color.Gray
+            color = palette.muted
         )
 
         content()
