@@ -12,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.border
@@ -46,17 +47,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -1040,22 +1047,6 @@ private fun Composer(
             onSetWebSearch = onSetWebSearch
         )
 
-        if (webSearch && webUsage != null) {
-            Text(
-                text = webUsageLabel(webUsage),
-                color = when {
-                    webUsage.remainingToday == 0 -> palette.danger
-                    webUsage.remainingToday <= 2 -> palette.accent
-                    else -> palette.muted
-                },
-                style = FennType.Caption,
-                modifier = Modifier.padding(
-                    start = FennSpace.Xs,
-                    top = FennSpace.Xs
-                )
-            )
-        }
-
         Spacer(Modifier.height(FennSpace.Sm))
 
         Column(
@@ -1169,6 +1160,11 @@ private fun Composer(
 
                 Spacer(Modifier.weight(1f))
 
+                if (webUsage != null && webUsage.dailyLimit > 0) {
+                    UsageRing(usage = webUsage)
+                    Spacer(Modifier.width(FennSpace.Sm))
+                }
+
                 ThinkingPill(
                     mode = thinkingMode,
                     enabled = !loading,
@@ -1196,11 +1192,72 @@ private fun Composer(
     }
 }
 
-private fun webUsageLabel(usage: FennWebUsage): String {
-    if (usage.remainingToday <= 0) {
-        return "No web searches left today. More come back tomorrow."
+// Small ring that shows the part of today's usage that is left.
+// The number in the middle is the searches left today.
+@Composable
+private fun UsageRing(
+    usage: FennWebUsage,
+    size: Dp = 28.dp
+) {
+    val palette = LocalFennPalette.current
+    val fraction = (usage.remainingToday.toFloat() / usage.dailyLimit.toFloat())
+        .coerceIn(0f, 1f)
+    val low = usage.remainingToday <= 2
+    val ringColor = if (usage.remainingToday == 0) palette.danger else palette.accent
+    val label = if (usage.remainingToday == 1) {
+        "1 web search left today"
+    } else {
+        "${usage.remainingToday} web searches left today"
     }
-    return "${usage.remainingToday} of ${usage.dailyLimit} web searches left today"
+
+    Box(
+        modifier = Modifier
+            .size(size)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val strokeWidth = 2.5.dp.toPx()
+            val arcSize = Size(
+                this.size.width - strokeWidth,
+                this.size.height - strokeWidth
+            )
+            val topLeft = Offset(strokeWidth / 2f, strokeWidth / 2f)
+
+            drawArc(
+                color = palette.border,
+                startAngle = -90f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+            )
+
+            if (fraction > 0f) {
+                drawArc(
+                    color = ringColor,
+                    startAngle = -90f,
+                    sweepAngle = 360f * fraction,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                )
+            }
+        }
+
+        Text(
+            text = usage.remainingToday.toString(),
+            color = when {
+                usage.remainingToday == 0 -> palette.danger
+                low -> palette.accent
+                else -> palette.ink
+            },
+            style = FennType.Caption,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
 }
 
 @Composable
