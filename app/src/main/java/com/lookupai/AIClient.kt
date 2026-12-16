@@ -51,6 +51,13 @@ data class FennWebUsage(
     val remainingToday: Int
 )
 
+data class FennAiUsage(
+    val dailyTokenLimit: Int,
+    val usedToday: Int,
+    val remainingToday: Int,
+    val unlimited: Boolean
+)
+
 enum class FennThinkingMode(
     val label: String,
     val effort: String,
@@ -394,6 +401,31 @@ object AIClient {
             dailyLimit = web.optInt("dailyLimit", 0).coerceAtLeast(0),
             usedToday = web.optInt("usedToday", 0).coerceAtLeast(0),
             remainingToday = web.optInt("remainingToday", 0).coerceAtLeast(0)
+        )
+    }
+
+    suspend fun getAiUsage(): FennAiUsage {
+        val result = request(
+            path = "/ai-usage",
+            token = requireGoogleToken()
+        )
+
+        if (result.first !in 200..299) {
+            throw Exception(
+                errorMessage(
+                    result.second,
+                    "Could not load AI usage.",
+                    result.first
+                )
+            )
+        }
+
+        val ai = JSONObject(result.second).getJSONObject("ai")
+        return FennAiUsage(
+            dailyTokenLimit = ai.optInt("dailyTokenLimit", 0).coerceAtLeast(0),
+            usedToday = ai.optInt("usedToday", 0).coerceAtLeast(0),
+            remainingToday = ai.optInt("remainingToday", 0).coerceAtLeast(0),
+            unlimited = ai.optBoolean("unlimited", false)
         )
     }
 
