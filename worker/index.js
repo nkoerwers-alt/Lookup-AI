@@ -1143,6 +1143,12 @@ export default {
         }, 401);
       }
 
+      if (isOwner) {
+        await env.DB.prepare(
+          "INSERT OR IGNORE INTO users (id) VALUES (?)"
+        ).bind("fenn-owner").run();
+      }
+
       // AI TOKEN USAGE: owner is unlimited; Google users have an individual daily allowance.
       if (path === "/ai-usage" && request.method === "GET") {
         return json({ ai: await getAiUsage(env, userId, isOwner) });
