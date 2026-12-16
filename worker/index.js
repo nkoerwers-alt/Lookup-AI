@@ -9,6 +9,8 @@ const GOOGLE_KEYS_URL = "https://www.googleapis.com/oauth2/v3/certs";
 const EXA_SEARCH_URL = "https://api.exa.ai/search";
 
 const DEFAULT_DAILY_LIMIT = 10;
+const DEFAULT_AI_DAILY_TOKEN_LIMIT = 100000;
+const AI_MAX_OUTPUT_TOKENS = 2048;
 const DEFAULT_MONTHLY_LIMIT = 2000;
 const SEARCH_CACHE_SECONDS = 600;
 
@@ -242,7 +244,7 @@ async function verifyGoogleIdToken(idToken, clientId) {
   return claims;
 }
 
-async function groq(env, messages) {
+async function groqResult(env, messages) {
   const response = await fetch(
     "https://api.groq.com/openai/v1/chat/completions",
     {
@@ -253,7 +255,8 @@ async function groq(env, messages) {
       },
       body: JSON.stringify({
         model: "openai/gpt-oss-120b",
-        messages
+        messages,
+        max_tokens: AI_MAX_OUTPUT_TOKENS
       })
     }
   );
@@ -270,7 +273,16 @@ async function groq(env, messages) {
     throw new Error("The AI returned an empty response.");
   }
 
-  return answer;
+  return {
+    answer,
+    promptTokens: Number(data.usage?.prompt_tokens || 0),
+    completionTokens: Number(data.usage?.completion_tokens || 0)
+  };
+}
+
+async function groq(env, messages) {
+  const result = await groqResult(env, messages);
+  return result.answer;
 }
 
 // Create the additional D1 tables used for Fenn Web.
@@ -312,6 +324,56 @@ function getWebLimits(env) {
 
 function utcDayKey(date = new Date()) {
   return "day:" + date.toISOString().slice(0, 10);
+}
+
+function getAiDailyTokenLimit(env) {
+  const configured = Number(env.FENN_DAILY_TOKEN_LIMIT);
+  return Number.isInteger(configured) && configured > 0
+    ? Math.min(configured, 10000000)
+    : DEFAULT_AI_DAILY_TOKEN_LIMIT;
+}
+
+async function ensureAiUsageTable(env) {
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS fenn_ai_usage (
+      day TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      tokens INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (day, user_id)
+    )
+  `).run();
+}
+
+function estimateTokens(messages) {
+  const characters = messages.reduce((total, item) =>
+    total + String(item.content || "").length, 0);
+  return Math.max(1, Math.ceil(characters / 4));
+}
+
+async function getAiUsage(env, userId) {
+  const limit = getAiDailyTokenLimit(env);
+  await ensureAiUsageTable(env);
+  const row = await env.DB.prepare(
+    "SELECT tokens FROM fenn_ai_usage WHERE day = ? AND user_id = ?"
+  ).bind(utcDayKey(), userId).first();
+  const used = Math.max(0, Number(row?.tokens || 0));
+  return {
+    dailyTokenLimit: limit,
+    usedToday: used,
+    remainingToday: Math.max(0, limit - used),
+    unlimited: false
+  };
+}
+
+async function recordAiUsage(env, userId, tokens) {
+  if (!Number.isFinite(tokens) || tokens <= 0) return;
+  await ensureAiUsageTable(env);
+  await env.DB.prepare(`
+    INSERT INTO fenn_ai_usage (day, user_id, tokens)
+    VALUES (?, ?, ?)
+    ON CONFLICT(day, user_id)
+    DO UPDATE SET tokens = tokens + excluded.tokens
+  `).bind(utcDayKey(), userId, Math.ceil(tokens)).run();
 }
 
 // Read how many Fenn Web searches one user or guest has left today.
@@ -1046,6 +1108,11 @@ export default {
         }, 401);
       }
 
+      // AI TOKEN USAGE: individual daily allowance for Google accounts.
+      if (path === "/ai-usage" && request.method === "GET") {
+        return json({ ai: await getAiUsage(env, userId) });
+      }
+
       // GET MEMORIES
       if (path === "/memory" && request.method === "GET") {
         const result = await env.DB.prepare(`
@@ -1257,11 +1324,26 @@ export default {
 
       messages.push(...orderedHistory);
 
-      const answer = await groq(env, messages);
+      const usageBefore = await getAiUsage(env, userId);
+      const estimatedRequestTokens = estimateTokens(messages) + AI_MAX_OUTPUT_TOKENS;
+      if (estimatedRequestTokens > usageBefore.remainingToday) {
+        return json({
+          error: "Daily AI usage limit reached.",
+          ai: usageBefore
+        }, 429);
+      }
+
+      const aiResult = await groqResult(env, messages);
+      const actualTokens = aiResult.promptTokens + aiResult.completionTokens;
+      await recordAiUsage(
+        env,
+        userId,
+        actualTokens > 0 ? actualTokens : estimateTokens(messages) + estimateTokens([{ content: aiResult.answer }])
+      );
 
       const finalAnswer = sources.length > 0
-        ? appendSources(answer, sources)
-        : answer;
+        ? appendSources(aiResult.answer, sources)
+        : aiResult.answer;
 
       await env.DB.prepare(`
         INSERT INTO messages (id, conversation_id, role, content)
@@ -1279,7 +1361,8 @@ export default {
         answer: finalAnswer,
         conversationId,
         webSearch: sources.length > 0,
-        sources
+        sources,
+        ai: await getAiUsage(env, userId)
       });
 
     } catch (error) {
