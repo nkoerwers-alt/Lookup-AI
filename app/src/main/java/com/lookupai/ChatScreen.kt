@@ -101,6 +101,7 @@ fun ChatScreen(
     val account by viewModel.account.collectAsState()
     val webSearch by viewModel.webSearch.collectAsState()
     val webUsage by viewModel.webUsage.collectAsState()
+    val aiUsage by viewModel.aiUsage.collectAsState()
     val thinkingMode by viewModel.thinkingMode.collectAsState()
 
     val context = LocalContext.current
@@ -268,6 +269,7 @@ fun ChatScreen(
                             error = error,
                             webSearch = webSearch,
                             webUsage = webUsage,
+                            aiUsage = aiUsage,
                             authState = authState,
                             input = input,
                             onInputChange = { input = it },
@@ -688,6 +690,7 @@ private fun ChatTabContent(
     error: String?,
     webSearch: Boolean,
     webUsage: FennWebUsage?,
+    aiUsage: FennAiUsage?,
     authState: FennAuthState,
     input: String,
     onInputChange: (String) -> Unit,
@@ -807,6 +810,7 @@ private fun ChatTabContent(
             loading = loading,
             webSearch = webSearch,
             webUsage = webUsage,
+            aiUsage = aiUsage,
             onSetWebSearch = onSetWebSearch,
             onSend = onSend,
             thinkingMode = thinkingMode,
@@ -1014,6 +1018,7 @@ private fun Composer(
     loading: Boolean,
     webSearch: Boolean,
     webUsage: FennWebUsage?,
+    aiUsage: FennAiUsage?,
     onSetWebSearch: (Boolean) -> Unit,
     onSend: (String, Uri?) -> Unit,
     thinkingMode: FennThinkingMode,
@@ -1160,6 +1165,11 @@ private fun Composer(
 
                 Spacer(Modifier.weight(1f))
 
+                if (aiUsage != null && aiUsage.dailyTokenLimit > 0) {
+                    AiUsageRing(usage = aiUsage)
+                    Spacer(Modifier.width(FennSpace.Sm))
+                }
+
                 if (webUsage != null && webUsage.dailyLimit > 0) {
                     UsageRing(usage = webUsage)
                     Spacer(Modifier.width(FennSpace.Sm))
@@ -1188,6 +1198,75 @@ private fun Composer(
             color = palette.muted.copy(alpha = 0.7f),
             style = FennType.Caption,
             textAlign = TextAlign.Center
+        )
+    }
+}
+
+// Small ring showing the remaining daily AI token allowance.
+@Composable
+private fun AiUsageRing(
+    usage: FennAiUsage,
+    size: Dp = 30.dp
+) {
+    val palette = LocalFennPalette.current
+    val fraction = (usage.remainingToday.toFloat() /
+        usage.dailyTokenLimit.toFloat()).coerceIn(0f, 1f)
+    val low = fraction <= 0.1f
+    val ringColor = if (usage.remainingToday == 0) palette.danger else palette.accent
+    val remainingLabel = when {
+        usage.remainingToday >= 1_000_000 -> "${usage.remainingToday / 1_000_000}M"
+        usage.remainingToday >= 10_000 -> "${usage.remainingToday / 1_000}k"
+        else -> usage.remainingToday.toString()
+    }
+
+    Box(
+        modifier = Modifier
+            .size(size)
+            .semantics {
+                contentDescription = "${usage.remainingToday} AI tokens remaining today"
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val strokeWidth = 2.7.dp.toPx()
+            val arcSize = Size(
+                this.size.width - strokeWidth,
+                this.size.height - strokeWidth
+            )
+            val topLeft = Offset(strokeWidth / 2f, strokeWidth / 2f)
+
+            drawArc(
+                color = palette.border,
+                startAngle = -90f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+            )
+            if (fraction > 0f) {
+                drawArc(
+                    color = ringColor,
+                    startAngle = -90f,
+                    sweepAngle = 360f * fraction,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                )
+            }
+        }
+
+        Text(
+            text = remainingLabel,
+            color = when {
+                usage.remainingToday == 0 -> palette.danger
+                low -> palette.accent
+                else -> palette.ink
+            },
+            fontSize = 8.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
         )
     }
 }
