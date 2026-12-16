@@ -43,6 +43,10 @@ class ChatViewModel : ViewModel() {
     val webSearch: StateFlow<Boolean> =
         _webSearch.asStateFlow()
 
+    private val _webUsage = MutableStateFlow<FennWebUsage?>(null)
+    val webUsage: StateFlow<FennWebUsage?> =
+        _webUsage.asStateFlow()
+
     private val _thinkingMode =
         MutableStateFlow(AIClient.getThinkingMode())
     val thinkingMode: StateFlow<FennThinkingMode> =
@@ -70,14 +74,32 @@ class ChatViewModel : ViewModel() {
         if (_authState.value == FennAuthState.GOOGLE) {
             loadConversations()
         }
+        refreshWebUsage()
     }
 
     fun toggleWebSearch() {
-        _webSearch.value = !_webSearch.value
+        setWebSearch(!_webSearch.value)
     }
 
     fun setWebSearch(enabled: Boolean) {
         _webSearch.value = enabled
+        if (enabled) refreshWebUsage()
+    }
+
+    // Load the remaining Fenn Web searches for today.
+    // Keep the last known value when the backend cannot answer.
+    fun refreshWebUsage() {
+        if (_authState.value == FennAuthState.SIGNED_OUT) {
+            _webUsage.value = null
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                _webUsage.value = AIClient.getWebUsage()
+            } catch (_: Exception) {
+            }
+        }
     }
 
     fun onGoogleSignedIn() {
@@ -89,6 +111,7 @@ class ChatViewModel : ViewModel() {
         _webSearch.value = false
         _error.value = null
         loadConversations()
+        refreshWebUsage()
     }
 
     fun continueAsGuest() {
@@ -102,6 +125,7 @@ class ChatViewModel : ViewModel() {
         _currentConversationId.value = UUID.randomUUID().toString()
         _webSearch.value = false
         _error.value = null
+        refreshWebUsage()
     }
 
     fun signOut() {
@@ -115,6 +139,7 @@ class ChatViewModel : ViewModel() {
         _currentConversationId.value = UUID.randomUUID().toString()
         _webSearch.value = false
         _error.value = null
+        _webUsage.value = null
     }
 
     fun askAI(question: String, imageUri: Uri? = null) {
@@ -163,6 +188,7 @@ class ChatViewModel : ViewModel() {
                 _error.value = e.message ?: "Something went wrong."
             } finally {
                 _loading.value = false
+                if (useWebSearch) refreshWebUsage()
             }
         }
     }

@@ -310,6 +310,30 @@ function getWebLimits(env) {
   };
 }
 
+function utcDayKey(date = new Date()) {
+  return "day:" + date.toISOString().slice(0, 10);
+}
+
+// Read how many Fenn Web searches one user or guest has left today.
+async function getWebUsage(env, userId) {
+  const limits = getWebLimits(env);
+  await ensureWebTables(env);
+
+  const row = await env.DB.prepare(
+    "SELECT searches FROM fenn_web_usage WHERE period = ? AND user_id = ?"
+  ).bind(utcDayKey(), userId).first();
+
+  const used = Math.max(0, Number(row?.searches || 0));
+
+  return {
+    webSearch: {
+      dailyLimit: limits.daily,
+      usedToday: used,
+      remainingToday: Math.max(0, limits.daily - used)
+    }
+  };
+}
+
 // Reserve one search against the monthly global limit.
 async function reserveGlobalSearch(env, month, limit) {
   const result = await env.DB.prepare(`
@@ -391,7 +415,7 @@ async function searchWeb(env, question, userId) {
   const limits = getWebLimits(env);
   const currentDate = new Date();
 
-  const day = "day:" + currentDate.toISOString().slice(0, 10);
+  const day = utcDayKey(currentDate);
   const month = "month:" + currentDate.toISOString().slice(0, 7);
 
   // Enforce the global limit first.
@@ -822,6 +846,31 @@ export default {
           webSearch: sources.length > 0,
           sources
         });
+      }
+
+      // USAGE: remaining Fenn Web searches for the caller today.
+      if (path === "/usage" && request.method === "GET") {
+        const authorization = request.headers.get("Authorization") || "";
+        const token = authorization.startsWith("Bearer ")
+          ? authorization.slice(7)
+          : "";
+
+        let usageUserId = "";
+
+        if (token) {
+          const tokenUserId = await verifyToken(token, env.SESSION_SECRET);
+
+          if (tokenUserId && tokenUserId.startsWith("google_")) {
+            usageUserId = tokenUserId;
+          }
+        }
+
+        if (!usageUserId) {
+          const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+          usageUserId = "guest_" + await sha256Hex(ip);
+        }
+
+        return json(await getWebUsage(env, usageUserId));
       }
 
       // OWNER LOGIN

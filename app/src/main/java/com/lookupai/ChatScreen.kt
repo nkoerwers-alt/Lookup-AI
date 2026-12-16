@@ -93,6 +93,7 @@ fun ChatScreen(
     val authState by viewModel.authState.collectAsState()
     val account by viewModel.account.collectAsState()
     val webSearch by viewModel.webSearch.collectAsState()
+    val webUsage by viewModel.webUsage.collectAsState()
     val thinkingMode by viewModel.thinkingMode.collectAsState()
 
     val context = LocalContext.current
@@ -259,6 +260,7 @@ fun ChatScreen(
                             loading = loading,
                             error = error,
                             webSearch = webSearch,
+                            webUsage = webUsage,
                             authState = authState,
                             input = input,
                             onInputChange = { input = it },
@@ -678,6 +680,7 @@ private fun ChatTabContent(
     loading: Boolean,
     error: String?,
     webSearch: Boolean,
+    webUsage: FennWebUsage?,
     authState: FennAuthState,
     input: String,
     onInputChange: (String) -> Unit,
@@ -796,6 +799,7 @@ private fun ChatTabContent(
             onInputChange = onInputChange,
             loading = loading,
             webSearch = webSearch,
+            webUsage = webUsage,
             onSetWebSearch = onSetWebSearch,
             onSend = onSend,
             thinkingMode = thinkingMode,
@@ -1002,6 +1006,7 @@ private fun Composer(
     onInputChange: (String) -> Unit,
     loading: Boolean,
     webSearch: Boolean,
+    webUsage: FennWebUsage?,
     onSetWebSearch: (Boolean) -> Unit,
     onSend: (String, Uri?) -> Unit,
     thinkingMode: FennThinkingMode,
@@ -1034,6 +1039,22 @@ private fun Composer(
             enabled = !loading,
             onSetWebSearch = onSetWebSearch
         )
+
+        if (webSearch && webUsage != null) {
+            Text(
+                text = webUsageLabel(webUsage),
+                color = when {
+                    webUsage.remainingToday == 0 -> palette.danger
+                    webUsage.remainingToday <= 2 -> palette.accent
+                    else -> palette.muted
+                },
+                style = FennType.Caption,
+                modifier = Modifier.padding(
+                    start = FennSpace.Xs,
+                    top = FennSpace.Xs
+                )
+            )
+        }
 
         Spacer(Modifier.height(FennSpace.Sm))
 
@@ -1173,6 +1194,13 @@ private fun Composer(
             textAlign = TextAlign.Center
         )
     }
+}
+
+private fun webUsageLabel(usage: FennWebUsage): String {
+    if (usage.remainingToday <= 0) {
+        return "No web searches left today. More come back tomorrow."
+    }
+    return "${usage.remainingToday} of ${usage.dailyLimit} web searches left today"
 }
 
 @Composable

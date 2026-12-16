@@ -45,6 +45,12 @@ data class FennAccount(
     val picture: String
 )
 
+data class FennWebUsage(
+    val dailyLimit: Int,
+    val usedToday: Int,
+    val remainingToday: Int
+)
+
 enum class FennThinkingMode(
     val label: String,
     val effort: String,
@@ -360,6 +366,35 @@ object AIClient {
                 }
             )
         }
+    }
+
+    // ---------------------------------------------------------
+    // FENN WEB USAGE
+    // ---------------------------------------------------------
+
+    suspend fun getWebUsage(): FennWebUsage {
+        val result = request(
+            path = "/usage",
+            token = if (isGuest()) null else requireGoogleToken()
+        )
+
+        if (result.first !in 200..299) {
+            throw Exception(
+                errorMessage(
+                    result.second,
+                    "Could not load usage.",
+                    result.first
+                )
+            )
+        }
+
+        val web = JSONObject(result.second).getJSONObject("webSearch")
+
+        return FennWebUsage(
+            dailyLimit = web.optInt("dailyLimit", 0).coerceAtLeast(0),
+            usedToday = web.optInt("usedToday", 0).coerceAtLeast(0),
+            remainingToday = web.optInt("remainingToday", 0).coerceAtLeast(0)
+        )
     }
 
     private suspend fun encodeImage(uri: Uri): String = withContext(Dispatchers.IO) {
