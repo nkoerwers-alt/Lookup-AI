@@ -16,7 +16,9 @@ function missingConfig(env) {
   const missing = [];
 
   if (!env.SESSION_SECRET) missing.push("SESSION_SECRET (secret)");
-  if (!env.GROQ_API_KEY) missing.push("GROQ_API_KEY (secret)");
+  if (!env.FENN_AI_BASE_URL) missing.push("FENN_AI_BASE_URL (self-hosted OpenAI-compatible inference URL)");
+  if (!env.FENN_AI_MODEL) missing.push("FENN_AI_MODEL (model identifier served by your GPU host)");
+  if (!env.FENN_AI_SERVER_TOKEN) missing.push("FENN_AI_SERVER_TOKEN (secret shared with the private inference server)");
   if (!env.DB) missing.push("DB (D1 binding to database fenn-memory)");
 
   return missing;
@@ -242,35 +244,61 @@ async function verifyGoogleIdToken(idToken, clientId) {
   return claims;
 }
 
-async function groq(env, messages) {
-  const response = await fetch(
-    "https://api.groq.com/openai/v1/chat/completions",
-    {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${env.GROQ_API_KEY}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model: "openai/gpt-oss-120b",
-        messages
-      })
-    }
-  );
+async function fennAI(env, messages) {
+  const baseUrl = String(env.FENN_AI_BASE_URL || "").trim().replace(/\/+$/, "");
+  let endpoint;
 
-  const data = await response.json();
+  try {
+    const parsed = new URL(baseUrl);
+    if (parsed.protocol !== "https:") {
+      throw new Error("The inference endpoint must use HTTPS.");
+    }
+    endpoint = baseUrl + "/chat/completions";
+  } catch {
+    throw new Error("Fenn's self-hosted AI endpoint is missing or invalid.");
+  }
+
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${env.FENN_AI_SERVER_TOKEN}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model: env.FENN_AI_MODEL,
+      messages
+    })
+  });
+
+  const raw = await response.text();
+  let data;
+
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    throw new Error(`Fenn's AI server returned an invalid response (HTTP ${response.status}).`);
+  }
 
   if (!response.ok) {
-    throw new Error(data.error?.message || "Groq request failed.");
+    throw new Error(
+      data.error?.message ||
+      data.message ||
+      `Fenn's AI server request failed (HTTP ${response.status}).`
+    );
   }
 
   const answer = data.choices?.[0]?.message?.content;
+  const normalized = typeof answer === "string"
+    ? answer
+    : Array.isArray(answer)
+      ? answer.map(part => typeof part === "string" ? part : part?.text || "").join("")
+      : "";
 
-  if (typeof answer !== "string" || !answer.trim()) {
-    throw new Error("The AI returned an empty response.");
+  if (!normalized.trim()) {
+    throw new Error("Fenn's AI returned an empty response.");
   }
 
-  return answer;
+  return normalized;
 }
 
 // Create the additional D1 tables used for Fenn Web.
@@ -632,7 +660,7 @@ async function saveMemories(env, userId, question) {
     return;
   }
 
-  const extraction = await groq(env, [
+  const extraction = await fennAI(env, [
     {
       role: "system",
       content: `Extract stable, useful facts explicitly stated by the user.
@@ -832,7 +860,7 @@ export default {
           addWebResearch(messages, sources);
         }
 
-        const answer = await groq(env, messages);
+        const answer = await fennAI(env, messages);
 
         const finalAnswer = sources.length > 0
           ? appendSources(answer, sources)
@@ -1257,7 +1285,7 @@ export default {
 
       messages.push(...orderedHistory);
 
-      const answer = await groq(env, messages);
+      const answer = await fennAI(env, messages);
 
       const finalAnswer = sources.length > 0
         ? appendSources(answer, sources)
