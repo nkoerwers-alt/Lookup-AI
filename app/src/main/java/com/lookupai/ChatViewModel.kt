@@ -47,6 +47,10 @@ class ChatViewModel : ViewModel() {
     val webUsage: StateFlow<FennWebUsage?> =
         _webUsage.asStateFlow()
 
+    private val _aiUsage = MutableStateFlow<FennAiUsage?>(null)
+    val aiUsage: StateFlow<FennAiUsage?> =
+        _aiUsage.asStateFlow()
+
     private val _thinkingMode =
         MutableStateFlow(AIClient.getThinkingMode())
     val thinkingMode: StateFlow<FennThinkingMode> =
@@ -75,6 +79,7 @@ class ChatViewModel : ViewModel() {
             loadConversations()
         }
         refreshWebUsage()
+        refreshAiUsage()
     }
 
     fun toggleWebSearch() {
@@ -102,6 +107,21 @@ class ChatViewModel : ViewModel() {
         }
     }
 
+    fun refreshAiUsage() {
+        if (_authState.value != FennAuthState.GOOGLE) {
+            _aiUsage.value = null
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                _aiUsage.value = AIClient.getAiUsage()
+            } catch (_: Exception) {
+                // Keep the last known value if the usage endpoint is unavailable.
+            }
+        }
+    }
+
     fun onGoogleSignedIn() {
         _authState.value = FennAuthState.GOOGLE
         _account.value = AIClient.getAccount()
@@ -112,6 +132,7 @@ class ChatViewModel : ViewModel() {
         _error.value = null
         loadConversations()
         refreshWebUsage()
+        refreshAiUsage()
     }
 
     fun continueAsGuest() {
@@ -140,6 +161,7 @@ class ChatViewModel : ViewModel() {
         _webSearch.value = false
         _error.value = null
         _webUsage.value = null
+        _aiUsage.value = null
     }
 
     fun askAI(question: String, imageUri: Uri? = null) {
@@ -183,6 +205,7 @@ class ChatViewModel : ViewModel() {
 
                 if (_authState.value == FennAuthState.GOOGLE) {
                     loadConversations()
+                    refreshAiUsage()
                 }
             } catch (e: Exception) {
                 _error.value = e.message ?: "Something went wrong."
