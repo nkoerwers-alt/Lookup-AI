@@ -18,7 +18,7 @@ function missingConfig(env) {
   const missing = [];
 
   if (!env.SESSION_SECRET) missing.push("SESSION_SECRET (secret)");
-  if (!env.GROQ_API_KEY) missing.push("GROQ_API_KEY (secret)");
+  if (!env.AI) missing.push("AI (Workers AI binding)");
   if (!env.DB) missing.push("DB (D1 binding to database fenn-memory)");
 
   return missing;
@@ -244,44 +244,31 @@ async function verifyGoogleIdToken(idToken, clientId) {
   return claims;
 }
 
-async function groqResult(env, messages) {
-  const response = await fetch(
-    "https://api.groq.com/openai/v1/chat/completions",
-    {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${env.GROQ_API_KEY}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model: "openai/gpt-oss-120b",
-        messages,
-        max_tokens: AI_MAX_OUTPUT_TOKENS
-      })
-    }
-  );
+async function workersAiResult(env, messages) {
+  if (!env.AI) throw new Error("Cloudflare Workers AI binding is missing.");
 
-  const data = await response.json();
+  const result = await env.AI.run("@cf/openai/gpt-oss-120b", {
+    messages,
+    max_tokens: AI_MAX_OUTPUT_TOKENS
+  });
 
-  if (!response.ok) {
-    throw new Error(data.error?.message || "Groq request failed.");
-  }
-
-  const answer = data.choices?.[0]?.message?.content;
+  const answer = result?.response ??
+    result?.choices?.[0]?.message?.content ??
+    result?.output_text;
 
   if (typeof answer !== "string" || !answer.trim()) {
-    throw new Error("The AI returned an empty response.");
+    throw new Error("Cloudflare Workers AI returned an empty or unsupported response.");
   }
 
   return {
     answer,
-    promptTokens: Number(data.usage?.prompt_tokens || 0),
-    completionTokens: Number(data.usage?.completion_tokens || 0)
+    promptTokens: Number(result?.usage?.prompt_tokens || result?.usage?.input_tokens || 0),
+    completionTokens: Number(result?.usage?.completion_tokens || result?.usage?.output_tokens || 0)
   };
 }
 
-async function groq(env, messages) {
-  const result = await groqResult(env, messages);
+async function workersAi(env, messages) {
+  const result = await workersAiResult(env, messages);
   return result.answer;
 }
 
@@ -673,8 +660,8 @@ YOUR IDENTITY:
 - Fenn AI is independently developed by Vibe.
 
 YOUR TECHNOLOGY:
-- You currently use the openai/gpt-oss-120b model.
-- Groq provides the inference service.
+- You use the @cf/openai/gpt-oss-120b model through Cloudflare Workers AI.
+- Cloudflare provides the managed inference service.
 - Be honest about your underlying model and technology.
 - Do not claim Vibe created the underlying model.
 
@@ -694,7 +681,7 @@ async function saveMemories(env, userId, question) {
     return;
   }
 
-  const extraction = await groq(env, [
+  const extraction = await workersAi(env, [
     {
       role: "system",
       content: `Extract stable, useful facts explicitly stated by the user.
@@ -894,7 +881,7 @@ export default {
           addWebResearch(messages, sources);
         }
 
-        const answer = await groq(env, messages);
+        const answer = await workersAi(env, messages);
 
         const finalAnswer = sources.length > 0
           ? appendSources(answer, sources)
@@ -1333,7 +1320,7 @@ export default {
         }, 429);
       }
 
-      const aiResult = await groqResult(env, messages);
+      const aiResult = await workersAiResult(env, messages);
       const actualTokens = aiResult.promptTokens + aiResult.completionTokens;
       await recordAiUsage(
         env,
