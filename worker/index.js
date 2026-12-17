@@ -14,12 +14,14 @@ const AI_MAX_OUTPUT_TOKENS = 2048;
 const DEFAULT_MONTHLY_LIMIT = 2000;
 const SEARCH_CACHE_SECONDS = 600;
 
-function missingConfig(env) {
+function missingConfig(env, includeInference = false) {
   const missing = [];
 
   if (!env.SESSION_SECRET) missing.push("SESSION_SECRET (secret)");
-  if (!env.FENN_INFERENCE_URL) missing.push("FENN_INFERENCE_URL (your self-hosted model server URL)");
   if (!env.DB) missing.push("DB (D1 binding to database fenn-memory)");
+  if (includeInference && !env.FENN_INFERENCE_URL) {
+    missing.push("FENN_INFERENCE_URL (your self-hosted Fenn v2 model server URL)");
+  }
 
   return missing;
 }
@@ -820,11 +822,13 @@ export default {
 
     // HEALTH CHECK: names the missing settings, never their values.
     if (path === "/health") {
-      const missing = missingConfig(env);
+      const missing = missingConfig(env, true);
 
       return json({
         ok: missing.length === 0,
         missing,
+        database: Boolean(env.DB),
+        inferenceConfigured: Boolean(env.FENN_INFERENCE_URL),
         webSearch: Boolean(env.EXA_API_KEY)
       }, missing.length === 0 ? 200 : 503);
     }
@@ -837,6 +841,17 @@ export default {
           error: "Backend configuration is incomplete.",
           missing
         }, 500);
+      }
+
+      // AI routes need an inference server; authentication and database routes do not.
+      if (
+        ((path === "/guest/chat" || path === "/chat") && request.method === "POST") &&
+        !env.FENN_INFERENCE_URL
+      ) {
+        return json({
+          error: "Fenn v2 inference is not connected yet.",
+          missing: ["FENN_INFERENCE_URL"]
+        }, 503);
       }
 
       // GOOGLE SIGN-IN
