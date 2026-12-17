@@ -27,11 +27,33 @@ This confirms inference is local. It does not expose the model to the internet.
 
 ## Connecting the deployed Cloudflare Worker
 
-The Worker expects `FENN_INFERENCE_URL` to be the HTTPS base URL of a private, self-hosted inference endpoint that implements the OpenAI-compatible `POST /v1/chat/completions` route.
+The Worker expects these settings:
+
+- `FENN_INFERENCE_URL`: HTTPS base URL of the private model hostname (no trailing slash).
+- `FENN_MODEL_NAME`: actual Ollama model tag, for example `qwen2.5:3b`. If omitted, the Worker uses `qwen2.5:3b`.
+- `FENN_ACCESS_CLIENT_ID` and `FENN_ACCESS_CLIENT_SECRET`: Cloudflare Access service-token credentials for the protected hostname.
+
+The Worker sends the Access credentials as headers and calls the OpenAI-compatible `POST /v1/chat/completions` route. Fenn's public identity remains **Fenn v2**; the local model tag is an implementation detail.
 
 Do not set it to `localhost`: localhost inside a Cloudflare Worker is not your laptop.
 
-For a public beta, run the model on an always-on machine and connect it through a secured Cloudflare Tunnel / Access policy. Do not expose Ollama's port 11434 directly to the public internet. Keep the Access credentials on the Worker as private secrets; these are infrastructure credentials, not model-provider API keys.
+### Secure connection checklist
+
+1. Install `cloudflared` on the Windows machine running Ollama.
+2. In a Cloudflare account, create a named Tunnel and route a hostname on a domain you control and have added to Cloudflare to `http://localhost:11434`.
+3. Create a Cloudflare Access self-hosted application for that hostname. Set its policy to **Service Auth** and create a service token.
+4. Add the following Worker secrets (never put the values in GitHub or the Android app):
+
+   ```powershell
+   npx wrangler secret put FENN_INFERENCE_URL
+   npx wrangler secret put FENN_ACCESS_CLIENT_ID
+   npx wrangler secret put FENN_ACCESS_CLIENT_SECRET
+   ```
+
+5. If you use a different Ollama model tag, set the Worker variable `FENN_MODEL_NAME` to that exact tag (default: `qwen2.5:3b`).
+6. Keep Ollama and the named Tunnel running whenever Fenn chat should work.
+
+Do not expose Ollama's port 11434 directly to the public internet. Keep the Access credentials only in Worker secrets; these are infrastructure credentials, not model-provider API keys.
 
 The Worker code is prepared to call that endpoint, but it is intentionally not deployed until the inference host and secure tunnel exist. Otherwise chat would be unavailable.
 
