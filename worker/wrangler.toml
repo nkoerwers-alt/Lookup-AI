@@ -1,7 +1,7 @@
 
 name = "lookup-ai-backend"
 main = "index.js"
-compatibility_date = "2026-10-03"
+compatibility_date = "2026-12-17"
 
 [vars]
 GOOGLE_WEB_CLIENT_ID = "221027867375-rjbep5bfv4208ercuacb2htgrvdifvkf.apps.googleusercontent.com"
@@ -13,3 +13,18 @@ database_id = "5f6fb7a4-526e-42d9-801c-7c194fdb2890"
 
 [triggers]
 crons = ["*/5 * * * *"]
+
+# Fenn v2 self-hosted inference on Cloudflare Containers.
+[[containers]]
+class_name = "FennModel"
+image = "./Dockerfile"
+max_instances = 1
+instance_type = "standard-4"
+
+[[durable_objects.bindings]]
+name = "FENN_MODEL"
+class_name = "FennModel"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["FennModel"]
