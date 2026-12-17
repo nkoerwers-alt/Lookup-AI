@@ -1,11 +1,3 @@
-import { Container, getContainer } from "@cloudflare/containers";
-
-export class FennModel extends Container {
-  defaultPort = 8080;
-  sleepAfter = "15m";
-}
-
-
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
@@ -26,8 +18,11 @@ function missingConfig(env, includeInference = false) {
 
   if (!env.SESSION_SECRET) missing.push("SESSION_SECRET (secret)");
   if (!env.DB) missing.push("DB (D1 binding to database fenn-memory)");
-  if (includeInference && !env.FENN_MODEL) {
-    missing.push("FENN_MODEL (Cloudflare Container binding)");
+  if (includeInference && !env.FENN_INFERENCE_URL) {
+    missing.push("FENN_INFERENCE_URL (Vibe-hosted Fenn inference server)");
+  }
+  if (includeInference && !env.FENN_INFERENCE_TOKEN) {
+    missing.push("FENN_INFERENCE_TOKEN (shared secret)");
   }
 
   return missing;
@@ -254,32 +249,42 @@ async function verifyGoogleIdToken(idToken, clientId) {
 }
 
 async function selfHostedAiResult(env, messages) {
-  if (!env.FENN_MODEL) {
-    throw new Error("Fenn v2 inference container is not configured.");
+  if (!env.FENN_INFERENCE_URL || !env.FENN_INFERENCE_TOKEN) {
+    throw new Error("Vibe's Fenn inference server is not configured.");
   }
 
-  const container = getContainer(env.FENN_MODEL, "fenn-v2");
+  let endpoint;
+  try {
+    const base = new URL(env.FENN_INFERENCE_URL);
+    if (base.protocol !== "https:") {
+      throw new Error("Inference endpoint must use HTTPS.");
+    }
+    endpoint = base.toString().replace(/\/+$/, "") + "/v1/chat/completions";
+  } catch {
+    throw new Error("FENN_INFERENCE_URL must be a valid HTTPS URL.");
+  }
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 110000);
 
   try {
-    const response = await container.fetch(new Request(
-      "http://fenn-model/v1/chat/completions",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "Fenn v2",
-          messages,
-          max_tokens: AI_MAX_OUTPUT_TOKENS,
-          stream: false
-        }),
-        signal: controller.signal
-      }
-    ));
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + env.FENN_INFERENCE_TOKEN
+      },
+      body: JSON.stringify({
+        model: "Fenn v2",
+        messages,
+        max_tokens: AI_MAX_OUTPUT_TOKENS,
+        stream: false
+      }),
+      signal: controller.signal
+    });
 
     if (!response.ok) {
-      throw new Error("Fenn's Cloudflare inference container returned HTTP " + response.status + ".");
+      throw new Error("Vibe's Fenn inference server returned HTTP " + response.status + ".");
     }
 
     const data = await response.json();
@@ -696,13 +701,11 @@ YOUR IDENTITY:
 - Fenn AI is independently developed by Vibe.
 
 YOUR MODEL:
-- The model you run is named Fenn v2.
-- If asked "what model are you?", "what model do you use?", or similar, answer: "I'm Fenn v2, running on hardware controlled by Vibe."
-- Refer to the model as Fenn v2, not Qwen, Ollama, Groq, OpenAI, or a Cloudflare model.
-- The model runtime is infrastructure only; it is not the model's public name.
+- The intended model is Fenn v2, an original model being developed by Vibe.
+- Do not claim training is complete unless a trained Fenn checkpoint is actually deployed.
 - Cloudflare D1 stores app data; it does not generate responses.
-- Be honest: Fenn v2 is Vibe's model branding for the self-hosted model, not a claim that Vibe trained the underlying model weights from scratch.
-- Never claim the underlying model weights were created by Vibe unless that becomes true.
+- The model architecture and training code live in the fenn-core directory.
+- Never claim a model has been trained, deployed, or is running unless the backend confirms it.
 
 HOW TO RESPOND:
 - Be accurate, thoughtful, clear, and natural.
@@ -837,7 +840,7 @@ export default {
         ok: missing.length === 0,
         missing,
         database: Boolean(env.DB),
-        inferenceConfigured: Boolean(env.FENN_MODEL),
+        inferenceConfigured: Boolean(env.FENN_INFERENCE_URL && env.FENN_INFERENCE_TOKEN),
         webSearch: Boolean(env.EXA_API_KEY)
       }, missing.length === 0 ? 200 : 503);
     }
@@ -858,8 +861,8 @@ export default {
         !env.FENN_MODEL
       ) {
         return json({
-          error: "Fenn v2 inference container is not configured yet.",
-          missing: ["FENN_MODEL"]
+          error: "Vibe's Fenn inference server is not connected yet.",
+          missing: ["FENN_INFERENCE_URL", "FENN_INFERENCE_TOKEN"]
         }, 503);
       }
 
