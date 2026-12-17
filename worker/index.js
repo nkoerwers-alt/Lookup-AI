@@ -1,3 +1,10 @@
+import { Container, getContainer } from "@cloudflare/containers";
+
+export class FennModel extends Container {
+  defaultPort = 8080;
+  sleepAfter = "15m";
+}
+
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -19,8 +26,8 @@ function missingConfig(env, includeInference = false) {
 
   if (!env.SESSION_SECRET) missing.push("SESSION_SECRET (secret)");
   if (!env.DB) missing.push("DB (D1 binding to database fenn-memory)");
-  if (includeInference && !env.FENN_INFERENCE_URL) {
-    missing.push("FENN_INFERENCE_URL (your self-hosted Fenn v2 model server URL)");
+  if (includeInference && !env.FENN_MODEL) {
+    missing.push("FENN_MODEL (Cloudflare Container binding)");
   }
 
   return missing;
@@ -247,56 +254,49 @@ async function verifyGoogleIdToken(idToken, clientId) {
 }
 
 async function selfHostedAiResult(env, messages) {
-  const configuredEndpoint = String(env.FENN_INFERENCE_URL || "").trim();
-  if (!configuredEndpoint) throw new Error("Fenn's self-hosted model server is not configured.");
-
-  let parsed;
-  try { parsed = new URL(configuredEndpoint); }
-  catch { throw new Error("FENN_INFERENCE_URL must be a valid URL."); }
-  if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") {
-    throw new Error("Fenn's remote inference endpoint must use HTTPS.");
+  if (!env.FENN_MODEL) {
+    throw new Error("Fenn v2 inference container is not configured.");
   }
 
-  const endpoint = configuredEndpoint.endsWith("/")
-    ? configuredEndpoint.slice(0, -1)
-    : configuredEndpoint;
+  const container = getContainer(env.FENN_MODEL, "fenn-v2");
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 110000);
 
   try {
-    const headers = { "Content-Type": "application/json" };
+    const response = await container.fetch(new Request(
+      "http://fenn-model/v1/chat/completions",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "Fenn v2",
+          messages,
+          max_tokens: AI_MAX_OUTPUT_TOKENS,
+          stream: false
+        }),
+        signal: controller.signal
+      }
+    ));
 
-    // Cloudflare Access service-token credentials protect the private model tunnel.
-    if (env.FENN_ACCESS_CLIENT_ID && env.FENN_ACCESS_CLIENT_SECRET) {
-      headers["CF-Access-Client-Id"] = env.FENN_ACCESS_CLIENT_ID;
-      headers["CF-Access-Client-Secret"] = env.FENN_ACCESS_CLIENT_SECRET;
+    if (!response.ok) {
+      throw new Error("Fenn's Cloudflare inference container returned HTTP " + response.status + ".");
     }
 
-    const response = await fetch(endpoint + "/v1/chat/completions", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        // Ollama needs its actual local model tag, not Fenn's public-facing name.
-        model: env.FENN_MODEL_NAME || "qwen2.5:3b",
-        messages,
-        max_tokens: AI_MAX_OUTPUT_TOKENS,
-        stream: false
-      }),
-      signal: controller.signal
-    });
-    if (!response.ok) throw new Error("Fenn's self-hosted model server returned HTTP " + response.status + ".");
     const data = await response.json();
     const answer = data?.choices?.[0]?.message?.content;
     if (typeof answer !== "string" || !answer.trim()) {
-      throw new Error("Fenn's self-hosted model returned an empty response.");
+      throw new Error("Fenn's model returned an empty response.");
     }
+
     return {
       answer,
       promptTokens: Number(data?.usage?.prompt_tokens || 0),
       completionTokens: Number(data?.usage?.completion_tokens || 0)
     };
   } catch (error) {
-    if (error?.name === "AbortError") throw new Error("Fenn's self-hosted model took too long to respond.");
+    if (error?.name === "AbortError") {
+      throw new Error("Fenn's model took too long to respond.");
+    }
     throw error;
   } finally {
     clearTimeout(timeout);
@@ -837,7 +837,7 @@ export default {
         ok: missing.length === 0,
         missing,
         database: Boolean(env.DB),
-        inferenceConfigured: Boolean(env.FENN_INFERENCE_URL),
+        inferenceConfigured: Boolean(env.FENN_MODEL),
         webSearch: Boolean(env.EXA_API_KEY)
       }, missing.length === 0 ? 200 : 503);
     }
@@ -855,11 +855,11 @@ export default {
       // AI routes need an inference server; authentication and database routes do not.
       if (
         ((path === "/guest/chat" || path === "/chat") && request.method === "POST") &&
-        !env.FENN_INFERENCE_URL
+        !env.FENN_MODEL
       ) {
         return json({
-          error: "Fenn v2 inference is not connected yet.",
-          missing: ["FENN_INFERENCE_URL"]
+          error: "Fenn v2 inference container is not configured yet.",
+          missing: ["FENN_MODEL"]
         }, 503);
       }
 
