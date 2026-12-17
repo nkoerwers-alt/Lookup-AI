@@ -858,7 +858,7 @@ export default {
       // AI routes need an inference server; authentication and database routes do not.
       if (
         ((path === "/guest/chat" || path === "/chat") && request.method === "POST") &&
-        !env.FENN_MODEL
+        (!env.FENN_INFERENCE_URL || !env.FENN_INFERENCE_TOKEN)
       ) {
         return json({
           error: "Vibe's Fenn inference server is not connected yet.",
