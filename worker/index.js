@@ -18,7 +18,7 @@ function missingConfig(env) {
   const missing = [];
 
   if (!env.SESSION_SECRET) missing.push("SESSION_SECRET (secret)");
-  if (!env.AI) missing.push("AI (Workers AI binding)");
+  if (!env.FENN_INFERENCE_URL) missing.push("FENN_INFERENCE_URL (your self-hosted model server URL)");
   if (!env.DB) missing.push("DB (D1 binding to database fenn-memory)");
 
   return missing;
@@ -244,31 +244,56 @@ async function verifyGoogleIdToken(idToken, clientId) {
   return claims;
 }
 
-async function workersAiResult(env, messages) {
-  if (!env.AI) throw new Error("Cloudflare Workers AI binding is missing.");
+async function selfHostedAiResult(env, messages) {
+  const configuredEndpoint = String(env.FENN_INFERENCE_URL || "").trim();
+  if (!configuredEndpoint) throw new Error("Fenn's self-hosted model server is not configured.");
 
-  const result = await env.AI.run("@cf/openai/gpt-oss-120b", {
-    messages,
-    max_tokens: AI_MAX_OUTPUT_TOKENS
-  });
-
-  const answer = result?.response ??
-    result?.choices?.[0]?.message?.content ??
-    result?.output_text;
-
-  if (typeof answer !== "string" || !answer.trim()) {
-    throw new Error("Cloudflare Workers AI returned an empty or unsupported response.");
+  let parsed;
+  try { parsed = new URL(configuredEndpoint); }
+  catch { throw new Error("FENN_INFERENCE_URL must be a valid URL."); }
+  if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") {
+    throw new Error("Fenn's remote inference endpoint must use HTTPS.");
   }
 
-  return {
-    answer,
-    promptTokens: Number(result?.usage?.prompt_tokens || result?.usage?.input_tokens || 0),
-    completionTokens: Number(result?.usage?.completion_tokens || result?.usage?.output_tokens || 0)
-  };
+  const endpoint = configuredEndpoint.endsWith("/")
+    ? configuredEndpoint.slice(0, -1)
+    : configuredEndpoint;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 110000);
+
+  try {
+    const response = await fetch(endpoint + "/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "fenn-local",
+        messages,
+        max_tokens: AI_MAX_OUTPUT_TOKENS,
+        stream: false
+      }),
+      signal: controller.signal
+    });
+    if (!response.ok) throw new Error("Fenn's self-hosted model server returned HTTP " + response.status + ".");
+    const data = await response.json();
+    const answer = data?.choices?.[0]?.message?.content;
+    if (typeof answer !== "string" || !answer.trim()) {
+      throw new Error("Fenn's self-hosted model returned an empty response.");
+    }
+    return {
+      answer,
+      promptTokens: Number(data?.usage?.prompt_tokens || 0),
+      completionTokens: Number(data?.usage?.completion_tokens || 0)
+    };
+  } catch (error) {
+    if (error?.name === "AbortError") throw new Error("Fenn's self-hosted model took too long to respond.");
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
-async function workersAi(env, messages) {
-  const result = await workersAiResult(env, messages);
+async function selfHostedAi(env, messages) {
+  const result = await selfHostedAiResult(env, messages);
   return result.answer;
 }
 
@@ -660,8 +685,8 @@ YOUR IDENTITY:
 - Fenn AI is independently developed by Vibe.
 
 YOUR TECHNOLOGY:
-- You use the @cf/openai/gpt-oss-120b model through Cloudflare Workers AI.
-- Cloudflare provides the managed inference service.
+- You use the self-hosted model running on hardware controlled by Vibe.
+- Cloudflare D1 stores app data; it does not generate responses.
 - Be honest about your underlying model and technology.
 - Do not claim Vibe created the underlying model.
 
@@ -681,7 +706,7 @@ async function saveMemories(env, userId, question) {
     return;
   }
 
-  const extraction = await workersAi(env, [
+  const extraction = await selfHostedAi(env, [
     {
       role: "system",
       content: `Extract stable, useful facts explicitly stated by the user.
@@ -881,7 +906,7 @@ export default {
           addWebResearch(messages, sources);
         }
 
-        const answer = await workersAi(env, messages);
+        const answer = await selfHostedAi(env, messages);
 
         const finalAnswer = sources.length > 0
           ? appendSources(answer, sources)
@@ -1320,7 +1345,7 @@ export default {
         }, 429);
       }
 
-      const aiResult = await workersAiResult(env, messages);
+      const aiResult = await selfHostedAiResult(env, messages);
       const actualTokens = aiResult.promptTokens + aiResult.completionTokens;
       await recordAiUsage(
         env,
