@@ -264,11 +264,20 @@ async function selfHostedAiResult(env, messages) {
   const timeout = setTimeout(() => controller.abort(), 110000);
 
   try {
+    const headers = { "Content-Type": "application/json" };
+
+    // Cloudflare Access service-token credentials protect the private model tunnel.
+    if (env.FENN_ACCESS_CLIENT_ID && env.FENN_ACCESS_CLIENT_SECRET) {
+      headers["CF-Access-Client-Id"] = env.FENN_ACCESS_CLIENT_ID;
+      headers["CF-Access-Client-Secret"] = env.FENN_ACCESS_CLIENT_SECRET;
+    }
+
     const response = await fetch(endpoint + "/v1/chat/completions", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify({
-        model: "Fenn v2",
+        // Ollama needs its actual local model tag, not Fenn's public-facing name.
+        model: env.FENN_MODEL_NAME || "qwen2.5:3b",
         messages,
         max_tokens: AI_MAX_OUTPUT_TOKENS,
         stream: false
