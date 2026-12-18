@@ -1,58 +1,42 @@
-# Fenn v2 — original model development
+# Fenn v2 inference — NVIDIA NIM
 
-Fenn's model implementation is in `fenn-core/`. It is a decoder-only
-Transformer initialized from random weights and trained only on a corpus that
-Vibe supplies. No pretrained model weights, model provider, Ollama, Groq,
-OpenAI, Cloudflare Workers AI, or Cloudflare Containers are used.
+Fenn's chat backend currently uses NVIDIA's hosted NIM API for model inference.
+Cloudflare Workers handle authentication, routing, usage limits, and app logic.
+Cloudflare D1 stores accounts, conversations, memories, and usage only.
 
-## Architecture
+## Provider configuration
 
-- Android app — client UI.
-- Cloudflare Worker — authentication, API, usage limits, and routing.
-- Vibe-controlled machine — runs the original Fenn inference server.
-- Cloudflare D1 — accounts, conversations, memories, and usage only.
+The Worker calls:
 
-## Model status
+`POST https://integrate.api.nvidia.com/v1/chat/completions`
 
-The repository now contains the architecture, byte-level tokenizer, training
-loop, and authenticated inference server. **This does not mean a capable model
-has already been trained.** A checkpoint must be created by running the
-training process on licensed training data. The starter model is intentionally
-small and is not comparable to ChatGPT. The current laptop can be used for
-experiments, but CPU training will be slow and the resulting model will have
-limited ability.
+It authenticates using the `NVIDIA_API_KEY` Worker secret. The default model
+is `meta/llama-3.1-8b-instruct`; set the optional `NVIDIA_MODEL` Worker
+variable to another model currently enabled for the NVIDIA API key.
 
-See [fenn-core/README.md](../fenn-core/README.md) for setup, training, and
-inference instructions.
+NVIDIA documents this OpenAI-compatible chat-completions endpoint and Bearer
+authentication in its API reference:
+https://docs.api.nvidia.com/nim/reference/llm-apis
 
-## Connect the Worker after training
+## Configure the secret
 
-The inference server listens on loopback by default at port 8787. It requires
-a trained checkpoint and a long random bearer token. Do not expose the port
-directly to the public internet.
-
-After placing the server behind a secure HTTPS tunnel or reverse proxy, set
-these Worker settings:
-
-- `FENN_INFERENCE_URL`: HTTPS base URL for Vibe's server (no path suffix).
-- `FENN_INFERENCE_TOKEN`: same secret configured on the inference server.
-
-The Worker appends `/v1/chat/completions` and sends the token as a Bearer
-credential. This is Vibe's own server; the OpenAI-compatible route shape is
-only a wire format and does not call OpenAI.
-
-The Worker and D1 remain independently usable for authentication and storage
-while inference is not connected. Chat correctly returns HTTP 503 until the
-trained model server is configured.
-
-## Deployment
-
-Deploy the Worker from the `worker/` directory after reviewing its settings:
+If `NVIDIA_API_KEY` is already present in the Worker secrets, no key needs to
+be copied into source code. Otherwise add it as a Worker secret using the
+Cloudflare dashboard or Wrangler:
 
 ```powershell
-npm install
-npx wrangler deploy
+npx wrangler secret put NVIDIA_API_KEY
 ```
 
-Deployment does not train the model or create the inference server. Those are
-separate steps and must be completed and tested before chat can work.
+Never commit the key or put it in `wrangler.toml`.
+
+## Health and troubleshooting
+
+The Worker `/health` endpoint reports whether the NVIDIA secret is configured;
+it does not make a paid inference request. A chat request is the actual
+inference test. NVIDIA may reject a request if the key lacks access to the
+selected model or hosted inference endpoints, or if the model identifier is
+not available to the account.
+
+The original from-scratch Fenn model experiment remains in `fenn-core/`,
+but it is not the active chat inference path while NVIDIA NIM is enabled.
