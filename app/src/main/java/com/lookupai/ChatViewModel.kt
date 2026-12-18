@@ -51,6 +51,11 @@ class ChatViewModel : ViewModel() {
     val aiUsage: StateFlow<FennAiUsage?> =
         _aiUsage.asStateFlow()
 
+    private val _guestMessagesRemaining =
+        MutableStateFlow(AIClient.getGuestMessagesRemaining())
+    val guestMessagesRemaining: StateFlow<Int> =
+        _guestMessagesRemaining.asStateFlow()
+
     private val _thinkingMode =
         MutableStateFlow(AIClient.getThinkingMode())
     val thinkingMode: StateFlow<FennThinkingMode> =
@@ -140,6 +145,7 @@ class ChatViewModel : ViewModel() {
 
         AIClient.startGuestMode()
         _authState.value = FennAuthState.GUEST
+        _guestMessagesRemaining.value = AIClient.getGuestMessagesRemaining()
         _account.value = null
         _messages.value = emptyList()
         _conversations.value = emptyList()
@@ -168,6 +174,11 @@ class ChatViewModel : ViewModel() {
         if ((question.isBlank() && imageUri == null) || _loading.value) return
         if (_authState.value == FennAuthState.SIGNED_OUT) return
 
+        if (_authState.value == FennAuthState.GUEST && _guestMessagesRemaining.value <= 0) {
+            _error.value = "You have used all 10 guest messages."
+            return
+        }
+
         _error.value = null
 
         val previousMessages = _messages.value
@@ -195,6 +206,10 @@ class ChatViewModel : ViewModel() {
                 )
 
                 _currentConversationId.value = response.conversationId
+
+                if (_authState.value == FennAuthState.GUEST) {
+                    _guestMessagesRemaining.value = AIClient.consumeGuestMessage()
+                }
 
                 _messages.value += ChatMessage(
                     text = response.answer,
