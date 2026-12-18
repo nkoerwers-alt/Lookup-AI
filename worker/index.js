@@ -18,11 +18,8 @@ function missingConfig(env, includeInference = false) {
 
   if (!env.SESSION_SECRET) missing.push("SESSION_SECRET (secret)");
   if (!env.DB) missing.push("DB (D1 binding to database fenn-memory)");
-  if (includeInference && !env.FENN_INFERENCE_URL) {
-    missing.push("FENN_INFERENCE_URL (Vibe-hosted Fenn inference server)");
-  }
-  if (includeInference && !env.FENN_INFERENCE_TOKEN) {
-    missing.push("FENN_INFERENCE_TOKEN (shared secret)");
+  if (includeInference && !env.NVIDIA_API_KEY) {
+    missing.push("NVIDIA_API_KEY (NVIDIA NIM inference secret)");
   }
 
   return missing;
@@ -249,48 +246,40 @@ async function verifyGoogleIdToken(idToken, clientId) {
 }
 
 async function selfHostedAiResult(env, messages) {
-  if (!env.FENN_INFERENCE_URL || !env.FENN_INFERENCE_TOKEN) {
-    throw new Error("Vibe's Fenn inference server is not configured.");
+  if (!env.NVIDIA_API_KEY) {
+    throw new Error("NVIDIA inference is not configured. Add the NVIDIA_API_KEY Worker secret.");
   }
 
-  let endpoint;
-  try {
-    const base = new URL(env.FENN_INFERENCE_URL);
-    if (base.protocol !== "https:") {
-      throw new Error("Inference endpoint must use HTTPS.");
-    }
-    endpoint = base.toString().replace(/\/+$/, "") + "/v1/chat/completions";
-  } catch {
-    throw new Error("FENN_INFERENCE_URL must be a valid HTTPS URL.");
-  }
-
+  const model = env.NVIDIA_MODEL || "meta/llama-3.1-8b-instruct";
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 110000);
 
   try {
-    const response = await fetch(endpoint, {
+    const response = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": "Bearer " + env.FENN_INFERENCE_TOKEN
+        "Authorization": "Bearer " + env.NVIDIA_API_KEY
       },
       body: JSON.stringify({
-        model: "Fenn v2",
+        model,
         messages,
         max_tokens: AI_MAX_OUTPUT_TOKENS,
+        temperature: 0.7,
         stream: false
       }),
       signal: controller.signal
     });
 
     if (!response.ok) {
-      throw new Error("Vibe's Fenn inference server returned HTTP " + response.status + ".");
+      const detail = (await response.text()).slice(0, 500);
+      throw new Error("NVIDIA inference returned HTTP " + response.status + ": " + detail);
     }
 
     const data = await response.json();
     const answer = data?.choices?.[0]?.message?.content;
     if (typeof answer !== "string" || !answer.trim()) {
-      throw new Error("Fenn's model returned an empty response.");
+      throw new Error("NVIDIA returned an empty response.");
     }
 
     return {
@@ -300,7 +289,7 @@ async function selfHostedAiResult(env, messages) {
     };
   } catch (error) {
     if (error?.name === "AbortError") {
-      throw new Error("Fenn's model took too long to respond.");
+      throw new Error("NVIDIA inference timed out.");
     }
     throw error;
   } finally {
@@ -840,7 +829,7 @@ export default {
         ok: missing.length === 0,
         missing,
         database: Boolean(env.DB),
-        inferenceConfigured: Boolean(env.FENN_INFERENCE_URL && env.FENN_INFERENCE_TOKEN),
+        inferenceConfigured: Boolean(env.NVIDIA_API_KEY),
         webSearch: Boolean(env.EXA_API_KEY)
       }, missing.length === 0 ? 200 : 503);
     }
@@ -855,14 +844,14 @@ export default {
         }, 500);
       }
 
-      // AI routes need an inference server; authentication and database routes do not.
+      // AI routes use NVIDIA NIM; authentication and database routes do not.
       if (
         ((path === "/guest/chat" || path === "/chat") && request.method === "POST") &&
-        (!env.FENN_INFERENCE_URL || !env.FENN_INFERENCE_TOKEN)
+        !env.NVIDIA_API_KEY
       ) {
         return json({
-          error: "Vibe's Fenn inference server is not connected yet.",
-          missing: ["FENN_INFERENCE_URL", "FENN_INFERENCE_TOKEN"]
+          error: "NVIDIA inference is not configured yet.",
+          missing: ["NVIDIA_API_KEY"]
         }, 503);
       }
 
