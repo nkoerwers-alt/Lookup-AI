@@ -85,6 +85,8 @@ object AIClient {
     private const val NAME_KEY = "account_name"
     private const val PICTURE_KEY = "account_picture"
     private const val THINKING_KEY = "thinking_mode"
+    private const val GUEST_MESSAGES_KEY = "guest_messages_remaining"
+    private const val GUEST_MESSAGE_LIMIT = 10
 
     private lateinit var appContext: Context
 
@@ -97,6 +99,19 @@ object AIClient {
 
     fun isGuest(): Boolean =
         preferences().getBoolean(GUEST_KEY, false)
+
+    fun getGuestMessagesRemaining(): Int =
+        preferences().getInt(GUEST_MESSAGES_KEY, GUEST_MESSAGE_LIMIT).coerceIn(0, GUEST_MESSAGE_LIMIT)
+
+    fun consumeGuestMessage(): Int {
+        val prefs = preferences()
+        val remaining = prefs.getInt(GUEST_MESSAGES_KEY, GUEST_MESSAGE_LIMIT)
+            .coerceIn(0, GUEST_MESSAGE_LIMIT)
+        if (remaining <= 0) return 0
+        val updated = remaining - 1
+        prefs.edit().putInt(GUEST_MESSAGES_KEY, updated).apply()
+        return updated
+    }
 
     fun isSignedIn(): Boolean =
         !preferences().getString(TOKEN_KEY, null).isNullOrBlank()
