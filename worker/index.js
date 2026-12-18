@@ -1,3 +1,9 @@
+import { DurableObject } from "cloudflare:workers";
+
+// Retain the legacy Durable Object class binding during the inference migration.
+// Chat inference no longer calls this class; NVIDIA NIM handles inference.
+export class FennModel extends DurableObject {}
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
