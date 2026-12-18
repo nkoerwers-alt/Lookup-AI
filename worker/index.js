@@ -256,7 +256,7 @@ async function selfHostedAiResult(env, messages) {
     throw new Error("NVIDIA inference is not configured. Add the NVIDIA_API_KEY Worker secret.");
   }
 
-  const model = env.NVIDIA_MODEL || "meta/llama-3.1-8b-instruct";
+  const model = env.NVIDIA_MODEL || "qwen/qwen3-next-80b-a3b-instruct";
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 110000);
 
