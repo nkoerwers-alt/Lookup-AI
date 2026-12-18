@@ -102,6 +102,7 @@ fun ChatScreen(
     val webSearch by viewModel.webSearch.collectAsState()
     val webUsage by viewModel.webUsage.collectAsState()
     val aiUsage by viewModel.aiUsage.collectAsState()
+    val guestMessagesRemaining by viewModel.guestMessagesRemaining.collectAsState()
     val thinkingMode by viewModel.thinkingMode.collectAsState()
 
     val context = LocalContext.current
@@ -270,6 +271,7 @@ fun ChatScreen(
                             webSearch = webSearch,
                             webUsage = webUsage,
                             aiUsage = aiUsage,
+                            guestMessagesRemaining = guestMessagesRemaining,
                             authState = authState,
                             input = input,
                             onInputChange = { input = it },
@@ -691,6 +693,7 @@ private fun ChatTabContent(
     webSearch: Boolean,
     webUsage: FennWebUsage?,
     aiUsage: FennAiUsage?,
+    guestMessagesRemaining: Int,
     authState: FennAuthState,
     input: String,
     onInputChange: (String) -> Unit,
@@ -811,6 +814,8 @@ private fun ChatTabContent(
             webSearch = webSearch,
             webUsage = webUsage,
             aiUsage = aiUsage,
+            guestMessagesRemaining = guestMessagesRemaining,
+            authState = authState,
             onSetWebSearch = onSetWebSearch,
             onSend = onSend,
             thinkingMode = thinkingMode,
@@ -1019,6 +1024,8 @@ private fun Composer(
     webSearch: Boolean,
     webUsage: FennWebUsage?,
     aiUsage: FennAiUsage?,
+    guestMessagesRemaining: Int,
+    authState: FennAuthState,
     onSetWebSearch: (Boolean) -> Unit,
     onSend: (String, Uri?) -> Unit,
     thinkingMode: FennThinkingMode,
@@ -1046,6 +1053,15 @@ private fun Composer(
             .padding(horizontal = FennSpace.Lg)
             .padding(top = FennSpace.Sm, bottom = FennSpace.Sm)
     ) {
+        if (authState == FennAuthState.GUEST) {
+            Text(
+                "$guestMessagesRemaining guest messages remaining",
+                color = if (guestMessagesRemaining <= 2) palette.danger else palette.muted,
+                style = FennType.Caption,
+                modifier = Modifier.padding(bottom = FennSpace.Xs)
+            )
+        }
+
         ModeSelector(
             webSearch = webSearch,
             enabled = !loading,
