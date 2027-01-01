@@ -343,10 +343,9 @@ fun OwnerMode(
                     )
                 ) {
                     if (loading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = Color.Black,
-                            strokeWidth = 2.dp
+                        FennOrb(
+                            size = 22.dp,
+                            color = Color.Black
                         )
                     } else {
                         Text("Unlock Owner Mode")
@@ -676,9 +675,11 @@ private fun OwnerDashboard(
             Spacer(Modifier.height(12.dp))
 
             if (loading) {
-                LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = OwnerWhite
+                FennLoader(
+                    message = "Loading conversations…",
+                    orbSize = 24.dp,
+                    color = OwnerWhite,
+                    textColor = OwnerMuted
                 )
             }
 

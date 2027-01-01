@@ -355,10 +355,9 @@ fun FennVoiceMode(
         if (loading) {
             Spacer(Modifier.height(20.dp))
 
-            CircularProgressIndicator(
-                color = VoiceWhite,
-                modifier = Modifier.size(25.dp),
-                strokeWidth = 2.dp
+            FennOrb(
+                size = 28.dp,
+                color = VoiceWhite
             )
         }
 

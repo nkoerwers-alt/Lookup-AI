@@ -401,10 +401,9 @@ private fun SignInScreen(
                     )
                 ) {
                     if (signingIn) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = palette.accent,
-                            strokeWidth = 2.dp
+                        FennOrb(
+                            size = 22.dp,
+                            color = palette.accent
                         )
                     } else {
                         Text("Continue with Google", style = FennType.BodyStrong)
@@ -771,8 +770,8 @@ private fun ChatTabContent(
 
                     if (loading) {
                         item(key = "fenn_thinking") {
-                            FennAIThinking(
-                                cubeSize = 29.dp,
+                            FennLoader(
+                                orbSize = 34.dp,
                                 message = if (webSearch) {
                                     "Searching the web…"
                                 } else {
